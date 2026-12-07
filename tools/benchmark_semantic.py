@@ -44,16 +44,25 @@ def main():
     parser.add_argument('target', type=Path)
     parser.add_argument('labels', type=Path)
     parser.add_argument('reference', type=Path, nargs='+')
+    parser.add_argument('--profile', default='interview')
+    parser.add_argument('--minimum', type=float, default=24)
+    parser.add_argument('--maximum', type=float, default=62)
+    parser.add_argument('--source-id')
     args = parser.parse_args()
     target = json.loads(args.target.read_text(encoding='utf-8'))
     transcript = target['segments']
     duration = target.get('duration') or max(row['end'] for row in transcript)
     ratings = json.loads(args.labels.read_text(encoding='utf-8'))
+    if isinstance(ratings, dict):
+        ratings = [row for row in ratings['windows'] if row['source'] == args.source_id]
+    if not ratings:
+        raise SystemExit('No ratings match this recording.')
     def key(hit):
         return round(hit['start'], 2), round(hit['end'], 2)
     grades = {key(row): sum(row[field] for field in ('relevance', 'standalone', 'payoff')) / 3
               for row in ratings}
-    baseline = [hit for hit in story.select(transcript, 24, 62, duration) if key(hit) in grades]
+    baseline = [hit for hit in story.select(transcript, args.minimum, args.maximum, duration,
+                                           profile=args.profile) if key(hit) in grades]
     if len(baseline) != len(ratings):
         raise SystemExit('The fixed corpus no longer matches the baseline candidate windows.')
     docs = [text for ref in args.reference for text in semantic_editor.read_reference(ref)]
@@ -75,6 +84,10 @@ def main():
           gpu_device_used_mib_after=gpu_memory(), gpu_compute='none: NumPy CPU',
           baseline_ndcg_at_5=round(dcg([grades[key(hit)] for hit in baseline])/ideal, 4),
           experimental_ndcg_at_5=round(dcg([grades[key(hit)] for hit in candidate])/ideal, 4),
+          answer_completeness=dict(applicable=sum(r.get('answer_completeness') is not None for r in ratings),
+                                   partial=sum(r.get('answer_completeness') == 1 for r in ratings),
+                                   complete=sum(r.get('answer_completeness') == 2 for r in ratings),
+                                   verified_by_provider=False),
           baseline_order=[key(hit) for hit in baseline], experimental_order=[key(hit) for hit in candidate]),
           indent=2))
 

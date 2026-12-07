@@ -1,22 +1,72 @@
-"""Source-bound editorial cards rendered in the upper portrait safe area."""
+"""Source-bound editorial cards and temporary portrait compositions."""
 import re
 
 
 PRODUCT = re.compile(r'\bquest\s*3(?:\s*(s)\b|\b)', re.I)
 PRICE = re.compile(r'\$\s*(\d{2,4})(?![\d,]|\.\d)')
+HISTORICAL_PRICE = re.compile(
+    r'^(?i:at launch|last year),\s+(?P<label>[A-Z][\w-]*(?:\s+[\w-]+){0,2})'
+    r'\s+(?:was|cost)\s+\$(?P<price>\d{2,4})[.!]$')
+
+
+def named_comparison(event, cue_rows):
+    """Activate only for two distinct, explicitly named historical dollar prices."""
+    found = [(index, cue, HISTORICAL_PRICE.fullmatch(cue['text'].strip()))
+             for index, cue in cue_rows if cue['start'] >= event['start']]
+    found = [(i, c, match) for i, c, match in found if match]
+    if len(found) != 2:
+        return []
+    a, b = found
+    names = [entry[2]['label'] for entry in found]
+    if names[0].casefold() == names[1].casefold() or any(len(name) > 20 for name in names):
+        return []
+    prices = [int(entry[2]['price']) for entry in found]
+    start = b[1]['end'] - event['start'] - .3
+    end = min(start + 4, event['end'] - event['start'])
+    if end - start < 2.5:
+        return []
+    return [dict(kind='price', layout='panel', start=start, end=end,
+                 rows=[f'{name}  ${price}' for name, price in zip(names, prices)],
+                 difference=f'${abs(prices[0]-prices[1])} difference', cues=[a[0], b[0]],
+                 reason='Compare explicit historical prices stated for distinct products')]
+
+
+def illustration(event, cue_rows):
+    """Use a labeled diagram only when the source names the action and outcome."""
+    for index, cue in cue_rows:
+        if not re.search(r'\bdropped\b.*\bping[ -]pong paddle\b.*\bvirtual table\b', cue['text'], re.I):
+            continue
+        for outcome_index, outcome in cue_rows:
+            if cue['end'] - .1 <= outcome['start'] <= cue['end'] + 1.2 and re.match(
+                    r'\s*(?:and )?it shattered[.!]', outcome['text'], re.I):
+                start = cue['start'] - event['start']
+                end = min(event['end'], outcome['end'] + 1.2) - event['start']
+                return [dict(kind='illustration', layout='panel', start=start, end=end,
+                             impact=outcome['start'] - event['start'], title='Virtual ping-pong',
+                             detail='Illustration of the story', cues=[index, outcome_index],
+                             reason='Illustrate the narrated drop without implying recorded demo footage')]
+    return []
 
 
 def plan(event, transcript):
     start, end = event['start'], event['end']
     cue_rows = [(i, cue) for i, cue in enumerate(transcript)
-                if start <= cue['start'] and cue['end'] <= end]
+                if start < cue['end'] and cue['end'] <= end]
+    illustration_cards = illustration(event, cue_rows)
+    if illustration_cards:
+        return illustration_cards
+    comparison = named_comparison(event, cue_rows)
+    if comparison:
+        return comparison
     seen = {}
     current = None
     for i, cue in cue_rows:
-        products = list(PRODUCT.finditer(cue['text']))
+        part = cue['text'] if cue['start'] >= start else ' '.join(
+            word['text'] for word in cue.get('words', []) if word['start'] >= start)
+        products = list(PRODUCT.finditer(part))
         if products:
             current = (bool(products[-1][1]), i, cue['start']) if len(products) == 1 else None
-        prices = list(PRICE.finditer(cue['text']))
+        prices = list(PRICE.finditer(part))
         if current and len(prices) == 1 and cue['start'] - current[2] <= 9:
             row = (int(prices[0][1]), current[1], i, cue['end'])
             if current[0] in seen and seen[current[0]][0] != row[0]:
@@ -36,16 +86,43 @@ def plan(event, transcript):
         dict(kind='context', start=.35, end=3.8, title='Quest 3 vs Quest 3S',
              detail='Mixed reality headsets', cues=proof,
              reason='Name the products before the spoken comparison'),
-        dict(kind='price', start=at, end=min(at + 4, end-start), title=f'Quest 3  ${old[0]}   |   Quest 3S  ${new[0]}',
+        dict(kind='price', layout='panel', start=at, end=min(at + 4, end-start), title=f'Quest 3  ${old[0]}   |   Quest 3S  ${new[0]}',
+             rows=[f'Quest 3     ${old[0]}', f'Quest 3S  ${new[0]}'],
              detail=f'${old[0]-new[0]} difference • Prices cited in interview',
+             difference=f'${old[0]-new[0]} difference',
              cues=proof, reason='Compare the two spoken historical prices'),
     ]
     shots = event.get('render', {}).get('shots', [])
-    return [card for card in candidates if not any(
+    return [card for card in candidates if card.get('layout') == 'panel' or not any(
         shot['start'] < start + card['end'] and shot['end'] > start + card['start']
         and (shot['fit'] == 'stack' or shot.get('focus_fraction', 0) > .75)
         for shot in shots
     )]
+
+
+def layout_filter(events, width, height, *, clip=None, source=None):
+    panels = [event for event in events or [] if event.get('layout') == 'panel']
+    if not panels or width >= height:
+        return ''
+    active = '+'.join(f"between(t,{e['start']:.3f},{e['end']:.3f})" for e in panels)
+    tile_width = round(width * .37) * 2
+    tile_height = round(height * .37) * 2
+    if clip and source and len(clip['segments']) == 1 and source['width'] > source['height']:
+        offset = clip['segments'][0]['start']
+        spans = [(max(e['start'], shot['start'] - offset), min(e['end'], shot['end'] - offset))
+                 for e in panels for shot in clip.get('shots', []) if shot['fit'] == 'blur']
+        wide = '+'.join(f'between(t,{a:.3f},{b:.3f})' for a, b in spans if b > a)
+        if wide:
+            sharp_height = round(width * source['height'] / source['width'] / 2) * 2
+            return (f'split=3[normal][small][wide];[small]scale={tile_width}:{tile_height},'
+                    f'pad={width}:{height}:(ow-iw)/2:oh-ih:color=0x101923[pane];'
+                    f'[wide]crop={width}:{sharp_height}:0:(ih-oh)/2,'
+                    f'pad={width}:{height}:0:{round(height*.34)}:color=0x101923[widepane];'
+                    f"[normal][pane]overlay=0:0:enable='{active}'[combined];"
+                    f"[combined][widepane]overlay=0:0:enable='{wide}'")
+    return (f"split[normal][small];[small]scale={tile_width}:{tile_height},"
+            f"pad={width}:{height}:(ow-iw)/2:oh-ih:color=0x101923[pane];"
+            f"[normal][pane]overlay=0:0:enable='{active}'")
 
 
 def timestamp(seconds):
@@ -67,8 +144,39 @@ def build(events, width, height):
     for event in events:
         if event['end'] - event['start'] < 1:
             continue
-        position = rf'{{\an8\pos({width//2},{round(height*.093)})\fad(220,240)}}'
-        detail = rf'\N{{\fs{round(size*.71)}\1c&H00C9E9&}}'
-        rows.append(f"Dialogue: 0,{timestamp(event['start'])},{timestamp(event['end'])},Fact,,0,0,0,,"
-                    + position + event['title'] + detail + event['detail'])
+        def line(y, font, label, start=None, end=None, x=.5):
+            a = event['start'] if start is None else start
+            b = event['end'] if end is None else end
+            tag = rf'{{\an8\pos({round(width*x)},{round(height*y)})\fs{font}\fad(170,180)}}'
+            rows.append(f'Dialogue: 0,{timestamp(a)},{timestamp(b)},Fact,,0,0,0,,' + tag + label)
+
+        if event.get('layout') == 'panel' and event['kind'] == 'price':
+            longest = max(len(row) for row in event['rows'])
+            large = min(round(width * .057), round(width * 1.15 / longest))
+            line(.055, large, event['rows'][0])
+            line(.102, large, event['rows'][1])
+            line(.151, round(width*.048), event['difference'])
+            line(.194, round(width*.039), 'Prices cited in interview')
+        elif event['kind'] == 'illustration':
+            line(.057, round(width*.057), event['title'])
+            line(.112, round(width*.041), event['detail'])
+            line(.178, round(width*.043), 'Paddle drops to table', end=event['impact'], x=.38)
+            line(.178, round(width*.043), 'Paddle shatters', start=event['impact'], x=.38)
+            x, y = round(width*.73), round(height*.217)
+            u = max(3, round(width*.008))
+
+            def shape(a, b, location, points):
+                drawing = ' '.join(str(round(value*u)) if isinstance(value, int) else value for value in points)
+                style = rf'{{\an7{location}\p1\bord0\shad0\1c&H00C9E9&}}'
+                rows.append(f'Dialogue: 1,{timestamp(a)},{timestamp(b)},Fact,,0,0,0,,' + style + drawing)
+
+            shape(event['start'], event['end'], rf'\pos({x-u},{y+u})',
+                  ('m',0,0,'l',14,0,14,1,0,1))
+            shape(event['start'], event['impact'], rf'\move({x},{y-8*u},{x},{y-3*u},0,750)',
+                  ('m',0,1,'l',1,0,5,0,7,2,7,4,5,6,1,6,0,5,'m',7,2,'l',11,2,11,4,7,4))
+            shape(event['impact'], event['end'], rf'\pos({x},{y-3*u})',
+                  ('m',0,0,'l',5,1,1,3,'m',6,0,'l',10,2,7,4,'m',2,3,'l',5,2,6,4))
+        else:
+            line(.083, round(width*.051), event['title'])
+            line(.12, round(width*.038), event['detail'])
     return '\n'.join(rows) + '\n'
