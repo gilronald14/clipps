@@ -1,6 +1,7 @@
 """Source-time camera decisions shared by project renders and rendered previews."""
 import json
 import math
+import re
 import statistics
 import subprocess
 import sys
@@ -34,12 +35,13 @@ def inspect(source, hits):
         legacy._load_detector()
     except (ImportError, RuntimeError, OSError) as exc:
         return [{} for _ in hits], str(exc)
-    width=min(640,source['width'])
+    width=min(640,source['width']) // 2 * 2
     height=max(2,round(width*source['height']/source['width']/2)*2)
     result=[]
     for hit in hits:
         length=hit['end']-hit['start']
-        step=max(.5,length/32)
+        shot_aware = hit.get('shot_aware', False) and hit['profile_used'] in ('podcast', 'interview')
+        step=max(.2,length/240) if shot_aware else max(.5,length/32)
         cmd=['ffmpeg','-nostdin','-v','error','-ss',str(hit['start']),'-i',source['path'],
              '-t',str(length),'-an','-vf',f'fps={1/step},scale={width}:{height}',
              '-pix_fmt','bgr24','-f','rawvideo','-']
@@ -54,8 +56,135 @@ def inspect(source, hits):
                 samples.append((hit['start']+len(samples)*step,boxes))
             if proc.wait():
                 raise ValueError('Camera analysis could not decode this clip')
-        result.append(decide(samples,hit['profile_used'],width,height))
+        if shot_aware:
+            boundaries = find_cuts(source['path'], hit['start'], hit['end'])
+            result.append(dict(shots=direct_shots(samples, boundaries, hit['start'], hit['end'],
+                                                  source['width'], source['height'])))
+        else:
+            result.append(decide(samples,hit['profile_used'],width,height))
     return result,''
+
+
+def find_cuts(path, start, end):
+    """Measure source cuts at the original frame rate, on bounded thumbnails."""
+    command = ['ffmpeg', '-nostdin', '-hide_banner', '-v', 'info', '-ss', str(start),
+               '-t', str(end-start), '-i', path, '-an',
+               '-vf', "scale=160:-2,select='gt(scene,0.32)',showinfo", '-f', 'null', '-']
+    result = subprocess.run(command, capture_output=True, text=True, errors='replace', timeout=180)
+    if result.returncode:
+        return None
+    cuts = [start + float(pts) for pts in re.findall(r'showinfo[^\n]*pts_time:([\d.]+)', result.stderr)]
+    # Skip imperceptibly short inserts rather than synthesizing a framing change
+    # on them. Such a gap stays part of the next stable composition decision.
+    accepted = []
+    for t in cuts:
+        if t - (accepted[-1] if accepted else start) >= .65 and end-t >= .65:
+            accepted.append(t)
+    # Extreme montage shots are better retained full-frame than recropped.
+    return accepted if len(accepted) <= 23 else None
+
+
+def direct_shots(samples, cuts, start, end, width, height):
+    """Choose conservative framing independently for each source shot."""
+    if cuts is None:
+        return [dict(start=start, end=end, fit='blur',
+                     camera_reason='Full image retained when source cuts cannot be tracked reliably')]
+    bounds = [start, *cuts, end]
+    shots = []
+    for a, b in zip(bounds, bounds[1:]):
+        frames = [(t, boxes) for t, boxes in samples if a <= t < b]
+        decision = direct_shot(frames, width, height)
+        shots.append(dict(start=a, end=b, **decision))
+    return shots
+
+
+def direct_shot(samples, width, height):
+    fallback = dict(fit='blur', camera_reason='Full image retained when no portrait crop is reliable',
+                    camera_evidence={'sample_count': len(samples)})
+    if height >= width:
+        return dict(fit='fit', camera_reason='Existing portrait composition retained')
+    if height < 360 or len(samples) < 2:
+        return fallback
+    visible = [(t, [box for box in boxes if box[3] >= .12]) for t, boxes in samples]
+    visible = [(t, boxes) for t, boxes in visible if boxes]
+    evidence = dict(sample_count=len(samples), face_samples=len(visible))
+    fallback['camera_evidence'] = evidence
+    if len(visible) / len(samples) < .75:
+        return fallback
+    if sum(len(boxes) == 2 for _, boxes in visible) / len(samples) >= .75:
+        paired = decide(visible, 'interview', width, height)
+        if paired.get('fit') == 'stack':
+            panel_width = min(1, height / width * 9/8)
+            safe_pairs = 0
+            for _, boxes in visible:
+                if len(boxes) != 2:
+                    continue
+                safe = True
+                for (x, _, face_w, _), anchor in zip(sorted(boxes), paired['anchors']):
+                    left = min(1-panel_width, max(0, anchor[0]-panel_width/2))
+                    margin = min(face_w*.15, .035)
+                    safe &= left + margin <= x and x+face_w <= left+panel_width-margin
+                safe_pairs += safe
+            if safe_pairs / len(samples) >= .75:
+                evidence['safe_pair_samples'] = safe_pairs
+                return dict(paired, camera_reason='Two consistently visible subjects retained together',
+                            camera_evidence=evidence)
+        return fallback
+    single = [(t, boxes[0]) for t, boxes in visible if len(boxes) == 1]
+    if len(single) / len(samples) < .8:
+        return fallback
+
+    # Height bounds enlargement. A 480p source uses a taller sharp window than
+    # fitting the landscape image, while keeping more source pixels per face.
+    focus_fraction = min(1, max(.58, height / 720))
+    crop_width = min(1, height / width * (9/16) / focus_fraction)
+    centers = [x+w/2 for _, (x, _, w, _) in single]
+    center = statistics.median(centers)
+    half = crop_width / 2
+
+    def fits(anchor, box):
+        left = min(1-crop_width, max(0, anchor-half))
+        x, _, w, _ = box
+        margin = min(w*.22, .04)
+        return left + margin <= x and x+w <= left+crop_width-margin
+
+    if all(fits(center, box) for _, box in single):
+        camera = [[single[0][0], round(center, 4), .5]]
+    else:
+        # Filter adjacent positions within a shot. Insufficient headroom or
+        # a detector jump makes the full-frame option safer.
+        if max(abs(a-b) for a, b in zip(centers, centers[1:])) > .18:
+            return fallback
+        camera = []
+        for i, (t, box) in enumerate(single):
+            x = statistics.median(centers[max(0, i-2):i+3])
+            if not fits(x, box):
+                return fallback
+            if not camera or abs(x - camera[-1][1]) > .025:
+                camera.append([round(t, 3), round(x, 4), .5])
+        if len(camera) > 128:
+            return fallback
+    evidence['crop_fit_samples'] = len(single)
+    evidence['face_area_ratio'] = round(statistics.median(box[2]*box[3] for _, box in single), 4)
+    return dict(fit='follow', camera=camera, focus_fraction=round(focus_fraction, 3),
+                camera_evidence=evidence,
+                camera_reason='Stable single-subject crop within the original camera shot')
+
+
+def render_parts(segments, clip):
+    """Expand source EDL only where a shot-specific rendering decision applies."""
+    shots = clip.get('shots', [])
+    for segment in segments:
+        pts = {segment['start'], segment['end']}
+        for shot in shots:
+            pts.update(t for t in (shot['start'], shot['end']) if segment['start'] < t < segment['end'])
+        points = sorted(pts)
+        for a, b in zip(points, points[1:]):
+            middle = (a+b)/2
+            shot = next((item for item in shots if item['start'] <= middle < item['end']), None)
+            part = dict(clip, **{key: value for key, value in shot.items()
+                                 if key not in ('start', 'end')}) if shot else clip
+            yield dict(segment, start=a, end=b), part
 
 
 def validate(clip):
@@ -70,6 +199,21 @@ def validate(clip):
     anchors=clip.get('anchors',[[.25,.5],[.75,.5]])
     if len(anchors)!=2 or any(len(a)!=2 or any(not 0<=v<=1 for v in a) for a in anchors):
         raise ValueError('Invalid stack positions')
+    fraction = clip.get('focus_fraction', 1)
+    if not math.isfinite(fraction) or not .5 <= fraction <= 1:
+        raise ValueError('Invalid sharp picture height')
+    shots = clip.get('shots', [])
+    if len(shots) > 24:
+        raise ValueError('Too many shot decisions')
+    previous_end = 0
+    for shot in shots:
+        start, end = shot['start'], shot['end']
+        if not (math.isfinite(start) and math.isfinite(end) and previous_end <= start < end):
+            raise ValueError('Invalid shot timing')
+        if shot.get('fit') not in ('fit', 'blur', 'follow', 'stack') or 'shots' in shot:
+            raise ValueError('Invalid shot layout')
+        validate(shot)
+        previous_end = end
 
 
 def graph(clip, start, w, h):
@@ -87,7 +231,13 @@ def graph(clip, start, w, h):
         return (f'scale={ow}:{oh}:force_original_aspect_ratio=increase,'
                 f"crop={ow}:{oh}:'clip(iw*({x})-ow/2,0,iw-ow)':'clip(ih*({y})-oh/2,0,ih-oh)',setsar=1")
     if clip['fit']=='follow':
-        return crop(w,h,axis(1,clip['x']),axis(2,clip['y']))
+        focus_h = max(2, round(h * clip.get('focus_fraction', 1) / 2) * 2)
+        x, y = axis(1,clip['x']), axis(2,clip['y'])
+        if focus_h == h:
+            return crop(w,h,x,y)
+        return (f"split[ambient][sharp];[ambient]scale={w//4}:{h//4}:force_original_aspect_ratio=increase,"
+                f"crop={w//4}:{h//4},boxblur=8:2,scale={w}:{h},setsar=1,eq=brightness=-0.18[base];"
+                f"[sharp]{crop(w,focus_h,x,y)}[main];[base][main]overlay=0:(H-h)/2")
     if clip['fit']=='webcam':
         top=h//3//2*2
         return (f"split[a][b];[a]{crop(w,top,axis(1,clip['x']),axis(2,clip['y']))}[face];"

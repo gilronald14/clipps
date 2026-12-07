@@ -35,7 +35,7 @@ details.advanced[open] summary{margin-bottom:12px}
 #studio.automatic .job video{max-height:550px}
 #drop{padding:24px}
 </style>
-<header><h1>Clipps <span class="muted">/ Automatic clipping studio</span></h1><span id="saved" role="status">No project open</span><button id="manualToggle" aria-expanded="false" aria-controls="manualPanel">Manual editor</button><a href="/">Legacy generator</a></header>
+<header><h1>Clipps <span class="muted">/ Automatic clipping studio</span></h1><span id="saved" role="status">No project open</span><button id="prefsOpen">Editing preferences</button><button id="manualToggle" aria-expanded="false" aria-controls="manualPanel">Manual editor</button><a href="/">Legacy generator</a></header>
 <div id="message" role="status" aria-live="polite">Import a source to start, or reopen a saved project.</div>
 <section id="quickStart" aria-label="Quick start">
 <h2>Make Shorts in a few steps</h2>
@@ -84,6 +84,11 @@ details.advanced[open] summary{margin-bottom:12px}
 <p class="muted">Exports: H.264 MP4 with SRT/VTT sidecars. Loudness normalization is applied on export.</p></details><h3>Completed clips &amp; downloads</h3><div id="jobs"></div><p class="muted">Projects autosave locally on this server. Export jobs use an edit snapshot; later changes apply to the next export. Original sources are unchanged.</p>
 </aside></main>
 
+<dialog id="prefsDialog"><h2>Future project preferences</h2>
+<pre id="prefsValues"></pre><div class="row">
+<button data-pref="enable">Enable</button><button data-pref="disable">Disable</button>
+<button data-pref="reset">Reset</button><button id="prefsClose">Close</button>
+</div></dialog>
 <div id="modal"><div class="dialog">
 <header><b id="dlgTitle">Choose a folder</b><button id="dlgUp">Up</button></header>
 <div id="crumbs">This PC</div><div id="listing"></div>
@@ -159,6 +164,22 @@ function syncMode(){const smart=$('mode').value==='analyze';$('model').disabled=
 $('mode').onchange=syncMode;syncMode();
 function render(){if(!p)return;guide();drawWaveform();$('projectTitle').textContent=p.title;$('meta').textContent=`${p.source.width}×${p.source.height} · ${p.source.duration.toFixed(1)}s · ${p.source.fps.toFixed(2)} fps · ${p.source.audio?'audio':'no audio'}`;$('clips').replaceChildren();for(const c of p.clips){const b=document.createElement('button');b.className='clip'+(c.id===selected?' active':'');b.textContent=c.title+' · '+duration(c).toFixed(1)+'s';b.onclick=()=>{selected=c.id;segmentIndex=0;render();seek(0);};$('clips').append(b);}const c=clip();$('publishNote').textContent=c?shortsNote(duration(c),c.aspect):'';$('suggestion').textContent=c?.suggestion ? c.suggestion.reason+' '+c.suggestion.warning+' '+c.suggestion.excerpt : '';for(const key of ['trimStart','trimEnd']){const el=$(key);el.disabled=!c;el.max=p.source.duration;if(c)el.value=c.segments[0][key==='trimStart'?'start':'end'];}for(const id of ['title','caption_style','platform','crf','resolution','aspect','fit','x','y','gain','mute','normalize','captions','font_size','color']){const el=$(id);el.disabled=!c;if(c){if(el.type==='checkbox')el.checked=!!c[id];else el.value=c[id]??(id==='resolution'?'720p':id==='crf'?20:id==='platform'?'custom':id==='caption_style'?'plain':'');}}$('segments').replaceChildren();if(c)c.segments.forEach((s,i)=>{const row=document.createElement('div');row.className='segment';for(const key of ['start','end']){const el=document.createElement('input');el.type='number';el.step='0.033333';el.min=0;el.max=p.source.duration;el.value=s[key];el.setAttribute('aria-label',`Segment ${i+1} ${key}, source seconds`);el.onchange=()=>{const n=+el.value,a=key==='start'?n:s.start,b=key==='end'?n:s.end;if(!Number.isFinite(n)||a<0||b>p.source.duration||b-a<1/30){tell('Invalid trim. Keep at least one frame within source duration.');el.value=s[key];return;}checkpoint();s[key]=n;delete s.words;changed();render();seek(0);};row.append(el);}for(const [label,fn] of [['↑',()=>{if(i){[c.segments[i-1],c.segments[i]]=[c.segments[i],c.segments[i-1]];}}],['↓',()=>{if(i<c.segments.length-1){[c.segments[i+1],c.segments[i]]=[c.segments[i],c.segments[i+1]];}}],['×',()=>{if(c.segments.length>1)c.segments.splice(i,1);} ]]){const b=document.createElement('button');b.textContent=label;b.setAttribute('aria-label',label==='×'?`Remove segment ${i+1}`:`Move segment ${i+1} ${label==='↑'?'up':'down'}`);b.onclick=()=>{checkpoint();fn();changed();segmentIndex=0;render();seek(0);};row.append(b);}$('segments').append(row);});transcript();jobs();refreshFraming();}
 function transcript(){if(!p)return;const search=$('search').value.toLowerCase();$('transcript').replaceChildren();const matches=p.transcript.map((c,i)=>[c,i]).filter(([c])=>c.text.toLowerCase().includes(search));for(const [s,i] of matches.slice(0,150)){const row=document.createElement('div');row.className='cue';const btn=document.createElement('button');btn.textContent=s.start.toFixed(2)+' → '+s.end.toFixed(2)+' · seek source';btn.onclick=()=>{v.pause();v.currentTime=s.start;};const text=document.createElement('textarea');text.value=s.text;text.setAttribute('aria-label','Caption '+(i+1));text.onchange=()=>{checkpoint();s.text=text.value;changed();updatePreview();};row.append(btn,text);const times=document.createElement('div');times.className='row';for(const key of ['start','end']){const input=document.createElement('input');input.type='number';input.step='.01';input.value=s[key];input.setAttribute('aria-label',`Caption ${i+1} ${key}`);input.onchange=()=>{const n=+input.value;if(!Number.isFinite(n)||n<0||n>p.source.duration||(key==='start'?n>=s.end:n<=s.start)){input.value=s[key];tell('Caption timing must be a positive interval within the source.');return;}checkpoint();s[key]=n;delete s.words;changed();};times.append(input);}const remove=document.createElement('button');remove.textContent='Remove';remove.onclick=()=>{checkpoint();p.transcript.splice(i,1);changed();transcript();};times.append(remove);row.append(times);$('transcript').append(row);}if(matches.length>150){const hint=document.createElement('p');hint.textContent='Showing 150 matches. Search to narrow the transcript.';$('transcript').append(hint);}}
+async function loadPreferences(){
+  const registry=await api('preferences',undefined,null);
+  const values=Object.entries(registry.profiles).map(([profile,entry])=>
+    profile+': '+Object.entries(entry.changes).map(([key,value])=>key+' '+value).join(', '));
+  $('prefsValues').textContent=[registry.enabled?'Enabled':'Disabled',...values].join('\n');
+}
+$('prefsOpen').onclick=safe(async()=>{await loadPreferences();$('prefsDialog').showModal();});
+$('prefsClose').onclick=()=>$('prefsDialog').close();
+document.querySelectorAll('[data-pref]').forEach(button=>{
+  button.onclick=safe(async()=>{
+    const action=button.dataset.pref;
+    if(action==='reset'&&!confirm('Clear saved preferences for future projects?'))return;
+    await api('preferences',{action},null);
+    await loadPreferences();
+  });
+});
 function revisionControls(job,clip,player){
   const box=document.createElement('details');
   const title=document.createElement('summary');
@@ -179,10 +200,11 @@ function revisionControls(job,clip,player){
   captions.setAttribute('aria-label','Captions');
   captions.add(new Option('Plain captions','plain'));
   captions.add(new Option('Highlight spoken words','word'));
-  const remember=document.createElement('input');
-  remember.type='checkbox';
-  const preference=document.createElement('label');
-  preference.append(remember,' Remember these choices for this project');
+  const scope=document.createElement('select');
+  scope.setAttribute('aria-label','Preference scope');
+  scope.add(new Option('This clip only','clip'));
+  scope.add(new Option('This project','project'));
+  scope.add(new Option('Future projects of this type','global'));
   const keep=document.createElement('button');
   keep.textContent='Approve';
   const revise=document.createElement('button');
@@ -191,7 +213,7 @@ function revisionControls(job,clip,player){
   reject.textContent='Reject';
   const submit=async(verdict)=>{
     await flush();
-    const history=await api('feedback',{job:job.id,clip,verdict,note:note.value,rating:rating.value?+rating.value:null,timestamp:player.currentTime,framing:framing.value,captions:captions.value,remember:remember.checked});
+    const history=await api('feedback',{job:job.id,clip,verdict,note:note.value,rating:rating.value?+rating.value:null,timestamp:player.currentTime,framing:framing.value,captions:captions.value,scope:scope.value});
     if(verdict==='revise'){
       await api('auto',{...job.options,revision_of:job.id,feedback_id:history.at(-1).id});
       await poll();
@@ -200,7 +222,7 @@ function revisionControls(job,clip,player){
   keep.onclick=safe(()=>submit('keep'));
   revise.onclick=safe(()=>submit('revise'));
   reject.onclick=safe(()=>submit('reject'));
-  box.append(title,note,rating,framing,captions,preference,keep,revise,reject);
+  box.append(title,note,rating,framing,captions,scope,keep,revise,reject);
   return box;
 }
 function jobs(){if(!p)return;$('jobs').replaceChildren();for(const j of [...p.jobs].reverse()){const row=document.createElement('div');row.className='job';const title=document.createElement('div');title.textContent=j.action+' · '+j.state+' · '+j.stage;row.append(title);if(j.exported_to){const note=document.createElement('p');note.style.color='#9fe0a8';note.textContent='Copies saved in: '+j.exported_to;row.append(note);}if(j.state==='running'||j.state==='queued'){const bar=document.createElement('progress');if(j.progress!==null)bar.value=j.progress;row.append(bar);const stop=document.createElement('button');stop.textContent='Cancel';stop.onclick=safe(()=>api('cancel',{job:j.id}));row.append(stop);}if(j.action==='auto'&&['interrupted','failed'].includes(j.state)){const resume=document.createElement('button');resume.textContent='Resume';resume.onclick=safe(async()=>{await api('resume',{job:j.id});await poll();});row.append(resume);}if(j.analysis_warning){const note=document.createElement('p');note.textContent=j.analysis_warning;row.append(note);}if(j.camera_warning){const note=document.createElement('p');note.textContent='Camera fallback: '+j.camera_warning;row.append(note);}if(j.error){const err=document.createElement('p');err.textContent=j.error;row.append(err);}for(const [clip,file] of (j.files||[]).entries()){const player=document.createElement('video');player.controls=true;player.preload='none';player.src=fileUrl(file);player.setAttribute('aria-label','Rendered composition');row.append(player);if(j.action==='auto')row.append(revisionControls(j,clip,player));for(const ext of ['mp4','srt','vtt','json']){const path=file.replace(/\.mp4$/,'.'+ext);const link=document.createElement('a');link.href=fileUrl(path);link.download=path.split(/[\\/]/).pop();link.textContent=link.download;link.style.display='block';row.append(link);}}$('jobs').append(row);}}

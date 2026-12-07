@@ -4,6 +4,7 @@ import copy
 import json
 import re
 import uuid
+import editorial_assets
 from pathlib import Path
 
 
@@ -89,6 +90,8 @@ def plan(job, source, hits, layouts, transcript):
     lessons = catalog['modules']
     clips = []
     for hit, layout in zip(hits, layouts):
+        if len(clips) >= options['count']:
+            break
         start, end = hit['start'], hit['end']
         spoken = [
             {'cue': index, 'start': cue['start'], 'end': cue['end'], 'text': cue['text']}
@@ -108,7 +111,7 @@ def plan(job, source, hits, layouts, transcript):
         if source['audio']:
             applicable.append('dialogue')
         reasons = ['Preserve the selected source sequence']
-        if interview and spoken:
+        if interview and spoken and not hit.get('story'):
             # Avoid publishing a window that visibly severs its first or last cue.
             snapped_start = min(start, spoken[0]['start'])
             snapped_end = max(end, spoken[-1]['end'])
@@ -132,6 +135,13 @@ def plan(job, source, hits, layouts, transcript):
         if layout.get('fit') == 'stack' and aspect == '9:16' and options.get('framing') != 'full':
             settings.update(layout)
             reasons[-1] = 'Keep both consistently visible subjects in frame'
+        if aspect == '9:16' and layout.get('shots') and options.get('framing') != 'full':
+            settings['shots'] = layout['shots']
+            applicable.append('camera')
+            reasons.append('Frame each source shot independently, with safe full-frame fallback')
+        if spoken:
+            settings['caption_engine'] = 'professional'
+            settings['caption_emphasis'] = options.get('captions') != 'plain'
         if options.get('captions') == 'word' and any(cue.get('words') for cue in transcript):
             settings['caption_style'] = 'word'
         clips.append(dict(
@@ -143,6 +153,11 @@ def plan(job, source, hits, layouts, transcript):
             render=settings,
             enhancements={'music': None, 'b_roll': None, 'graphics': None, 'color': 'preserve'},
         ))
+        if spoken:
+            clips[-1]['enhancements'].update(editorial_assets.select(
+                clips[-1], transcript, hit.get('profile_used', options['profile']), source['audio']))
+            if any(clips[-1]['enhancements'].get(key) for key in ('music', 'b_roll')):
+                applicable.append('licensed_assets')
     referenced = {key for event in clips for key in event['lessons']}
     payload = dict(version=VERSION, lesson_version=catalog['version'], key=job_key(job),
                    lessons={key: lessons[key] for key in sorted(referenced)},
@@ -162,16 +177,29 @@ def revise(original, job):
     event = result['clips'][index]
     settings = event['render']
     changes = options['changes']
-    if changes.get('framing') == 'full' and settings.get('fit') == 'stack':
+    if changes.get('framing') == 'full' and (settings.get('fit') == 'stack' or settings.get('shots')):
         settings['fit'] = 'blur'
-        for key in ('anchors', 'camera'):
+        for key in ('anchors', 'camera', 'shots'):
             settings.pop(key, None)
     if 'captions' in changes:
         if changes['captions'] == 'word' and not any(cue.get('words') for cue in result['transcript']):
             raise ValueError('Word emphasis requires a transcript with word timing')
         settings['caption_style'] = changes['captions']
+        if settings.get('caption_engine') == 'professional':
+            settings['caption_emphasis'] = changes['captions'] != 'plain'
     if 'caption_scale' in changes:
-        settings['font_size'] = max(12, min(100, round(settings['font_size'] * changes['caption_scale'])))
+        current = settings['font_size']
+        proposed = round(current * changes['caption_scale'])
+        if settings.get('caption_engine') == 'professional':
+            width = 1280 if settings['aspect'] == '16:9' else 720
+            if settings['resolution'] == '1080p':
+                width = width * 3 // 2
+            minimum, maximum = round(52 * width / 1080), round(76 * width / 1080)
+            normalized = lambda size: max(minimum, min(maximum, size))
+            if normalized(current) != normalized(proposed):
+                settings['font_size'] = normalized(proposed)
+        else:
+            settings['font_size'] = max(12, min(100, proposed))
     if settings == original['clips'][index]['render']:
         raise ValueError('The requested change would leave this clip unchanged')
     event['revision'] = {'job': options['revision_of'], 'clip': index,
@@ -242,10 +270,13 @@ def feedback(path, body):
     rating = body.get('rating')
     if rating is not None and (type(rating) is not int or not 1 <= rating <= 5):
         raise ValueError('Choose a rating from one to five')
+    scope = body.get('scope', 'project' if body.get('remember') is True else 'clip')
+    if scope not in ('clip', 'project', 'global'):
+        raise ValueError('Unknown preference scope')
     history = json.loads(path.read_text(encoding='utf-8')) if path.exists() else []
     history.append(dict(id=uuid.uuid4().hex, verdict=verdict, note=note, rating=rating,
                         clip=body['clip'], timestamp=body.get('timestamp'),
-                        scope='project' if body.get('remember') is True else 'clip',
+                        scope=scope,
                         changes=changes, status={'keep': 'approved', 'reject': 'rejected',
                                                  'revise': 'proposed'}[verdict]))
     return history

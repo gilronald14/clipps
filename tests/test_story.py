@@ -1,0 +1,46 @@
+import unittest
+import story
+
+
+class StoryTests(unittest.TestCase):
+    def test_discard_deictic_openers_and_subordinate_endings(self):
+        cues = [
+            dict(start=0, end=3, text="So it's not an ordinary camera anymore."),
+            dict(start=3, end=12, text='The camera records movement because the floor has reflective markers.'),
+            dict(start=12, end=20, text="And even if there are no markers, if it's a different camera."),
+        ]
+        self.assertEqual(story.select(cues, 7, 20, 20), [])
+
+    def test_multipart_answer_requires_every_part_and_extends_to_payoff(self):
+        cues = [
+            dict(start=0, end=3, text='How did the repair reduce noise and why did testing take weeks?'),
+            dict(start=3, end=11, text='The repair reduced noise because a rubber mount isolated the motor from the cabinet.'),
+            dict(start=11, end=16, text='Testing took weeks because the adhesive needed time to cure at several different temperatures.'),
+        ]
+        self.assertEqual(story.select(cues[:2], 10, 20, 20), [])
+        best = story.select(cues, 10, 20, 20)[0]
+        self.assertGreaterEqual(best['end'], 16)
+        self.assertEqual(len(best['story']['answer_topic_matches']), 2)
+        self.assertEqual(best['story']['closing_cues'], [2])
+        self.assertFalse(best['story']['verified'])
+
+    def test_does_not_cross_turn_into_unrelated_answer(self):
+        cues = [
+            dict(start=0, end=2, text='Why was the engine replaced before the test?'),
+            dict(start=2, end=5, text='I cannot remember much about that.'),
+            dict(start=5, end=7, text='How did the new engine produce more power?'),
+            dict(start=7, end=13, text='The engine produced more power because the valve timing improved under load and torque increased substantially.'),
+        ]
+        hits = story.select(cues, 6, 18, 18)
+        self.assertEqual([hit['story']['opening_cues'] for hit in hits], [[2]])
+
+    def test_story_does_not_require_a_question(self):
+        cues = [
+            dict(start=1, end=4, text='Our company nearly collapsed over a failed battery prototype.'),
+            dict(start=4, end=8, text='I remember thinking the whole project was finished'),
+            dict(start=8, end=12, text='but the battery recovered after we isolated a faulty controller.'),
+        ]
+        hit, = story.select(cues, 7, 15, 15)
+        self.assertEqual(hit['story']['closing_cues'], [1, 2])
+        self.assertEqual(hit['story']['question_parts'], [])
+        self.assertTrue(hit['story']['emotional_signal'])

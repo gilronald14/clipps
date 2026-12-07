@@ -17,6 +17,8 @@ import uuid
 import offline_scan
 import composition
 import editorial
+import story
+import editorial_assets
 
 ROOT = Path(__file__).resolve().parent
 DATA = Path(os.environ.get('CLIPPS_PROJECTS', ROOT / 'projects')).resolve()
@@ -345,6 +347,9 @@ def start(pid, action, clip_ids=None, language='auto', model='base', count=7, mi
                     platform=platform, resolution=resolution, out_dir=export_dir)
         if action == 'auto':
             opts.update(mode=mode, language=language, model=model)
+            registry = global_preferences()
+            if registry['enabled']:
+                opts.update(registry['profiles'].get(profile, {}).get('changes', {}))
             preferences = folder(pid) / 'editorial-preferences.json'
             if preferences.exists():
                 saved = json.loads(preferences.read_text(encoding='utf-8'))
@@ -519,10 +524,12 @@ def worker(p, job, selected, language, model):
             hits = offline_scan.rank(p['source'], data['signals'], cues_for_ranking, opts['count'],
                                      opts['min_sec'], opts['max_sec'], opts['profile'])
             if job['action'] == 'auto' and cues_for_ranking and opts['profile'] in ('auto', 'podcast', 'interview'):
-                passages = editorial.speech_candidates(cues_for_ranking, opts['min_sec'],
-                                                      opts['max_sec'], p['source']['duration'])
-                if passages:
-                    hits = passages[:opts['count']]
+                passages = story.select(cues_for_ranking, opts['min_sec'], opts['max_sec'],
+                                        p['source']['duration'],
+                                        profile='podcast' if opts['profile'] == 'podcast' else 'interview')
+                hits = [dict(hit, shot_aware=True) for hit in passages[:opts['count'] * 2]]
+                if not hits:
+                    update_job(pid, jid, analysis_warning='No transcript passages passed the offline story evidence checks.')
             layouts = [{} for _ in hits]
             if smart and hits and p['source'].get('video',True):
                 update_job(pid,jid,stage='Checking local face layouts')
@@ -638,7 +645,31 @@ def finish_auto(project, job, plan, work, run, control):
             clip = new_clip(event['start'], event['end'], event['title'])
             clip.update(event['render'])
             clip['suggestion'] = event
-            render(snapshot, clip, dest, run)
+            repairs = []
+            try:
+                render(snapshot, clip, dest, run)
+            except (ValueError, RuntimeError) as error:
+                if not clip.get('shots'):
+                    raise
+                repairs.append({'reason': str(error)[-500:], 'action': 'Retry with full-frame composition'})
+                clip.pop('shots')
+                clip['fit'] = 'blur'
+                update_job(pid, jid, stage=f'Correcting camera render {index}/{len(plan["clips"])}')
+                render(snapshot, clip, dest, run)
+            update_job(pid, jid, stage=f'Checking clip {index}/{len(plan["clips"])}')
+            run(['ffmpeg', '-nostdin', '-v', 'info', '-i', str(dest), '-an',
+                 '-vf', 'blackdetect=d=0.25:pix_th=0.10', '-f', 'null', '-'])
+            visual_report = (work / 'process.log').read_text(encoding='utf-8', errors='replace')
+            sidecar = json.loads(dest.with_suffix('.json').read_text(encoding='utf-8'))
+            sidecar['editorial_qc'] = {
+                'story_verified': False,
+                'black_intervals': [list(map(float, match)) for match in re.findall(
+                    r'black_start:([0-9.]+) black_end:([0-9.]+) black_duration:([0-9.]+)', visual_report)],
+                'repair_attempts': repairs,
+                'composition': clip.get('shots', [{'fit': clip['fit']}]),
+                'independent_review': 'pending',
+            }
+            atomic(dest.with_suffix('.json'), sidecar)
             if project['source']['audio']:
                 run(['ffmpeg', '-nostdin', '-v', 'info', '-i', str(dest), '-vn',
                      '-af', 'loudnorm=I=-16:TP=-1.5:LRA=11:print_format=json', '-f', 'null', '-'])
@@ -688,21 +719,25 @@ def render(p, c, dest, run):
     if c.get('resolution') == '1080p':
         w, h = w * 3 // 2, h * 3 // 2
     work = dest.parent
-    if c['fit'] == 'fit':
-        vf = f'scale={w}:{h}:force_original_aspect_ratio=decrease,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2'
-    elif c['fit'] == 'blur':
-        vf = (f'split[base][subject];[base]scale={w//4}:{h//4}:force_original_aspect_ratio=increase,'
-              f'crop={w//4}:{h//4},boxblur=8,scale={w}:{h},setsar=1[bg];'
-              f'[subject]scale={w}:{h}:force_original_aspect_ratio=decrease,setsar=1[fg];'
-              '[bg][fg]overlay=(W-w)/2:(H-h)/2')
-    else:
-        vf = (f'scale={w}:{h}:force_original_aspect_ratio=increase,'
-              f'crop={w}:{h}:(iw-ow)*{c["x"]}:(ih-oh)*{c["y"]}')
+    def video_filter(c, source_start):
+        if c['fit'] in ('stack', 'follow', 'webcam', 'portrait'):
+            return composition.graph(c, source_start, w, h)
+        if c['fit'] == 'fit':
+            vf = f'scale={w}:{h}:force_original_aspect_ratio=decrease,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2'
+        elif c['fit'] == 'blur':
+            vf = (f'split[base][subject];[base]scale={w//4}:{h//4}:force_original_aspect_ratio=increase,'
+                  f'crop={w//4}:{h//4},boxblur=8,scale={w}:{h},setsar=1[bg];'
+                  f'[subject]scale={w}:{h}:force_original_aspect_ratio=decrease,setsar=1[fg];'
+                  '[bg][fg]overlay=(W-w)/2:(H-h)/2')
+        else:
+            vf = (f'scale={w}:{h}:force_original_aspect_ratio=increase,'
+                  f'crop={w}:{h}:(iw-ow)*{c["x"]}:(ih-oh)*{c["y"]}')
+        return vf
+
     parts = []
-    for i, seg in enumerate(c['segments']):
+    for i, (seg, part_clip) in enumerate(composition.render_parts(c['segments'], c)):
         part = work / f'part_{i}.mp4'
-        if c['fit'] in ('stack','follow','webcam'):
-            vf = composition.graph(c,seg['start'],w,h)
+        vf = video_filter(part_clip, seg['start'])
         cmd = ['ffmpeg', '-v', 'error', '-nostdin', '-y', '-ss', str(seg['start']),
                '-i', p['source']['path'], '-t', str(seg['end'] - seg['start']),
                '-map', '0:v:0', '-vf', vf + ',setsar=1', '-r', '30',
@@ -724,8 +759,25 @@ def render(p, c, dest, run):
     (work / 'concat.txt').write_text(''.join(f"file '{x.name}'\n" for x in parts), encoding='utf-8')
     temp = dest.with_suffix('.partial.mp4')
     cmd = ['ffmpeg', '-v', 'error', '-nostdin', '-y', '-f', 'concat', '-safe', '1', '-i', 'concat.txt']
+    effects = (c.get('suggestion') or {}).get('enhancements', {})
+    final_input = ['-f', 'concat', '-safe', '1', '-i', 'concat.txt']
+    if effects.get('b_roll') or effects.get('music'):
+        assembly = work / 'asset-input.partial.mp4'
+        mixed = work / 'asset-mix.partial.mp4'
+        run(cmd + ['-c', 'copy', str(assembly)])
+        duration = sum(seg['end'] - seg['start'] for seg in c['segments'])
+        if editorial_assets.apply(assembly, mixed, effects, run, duration=duration, width=w, height=h):
+            final_input = ['-i', str(mixed)]
+            cmd = ['ffmpeg', '-v', 'error', '-nostdin', '-y'] + final_input
     mapped = cues(c, p['transcript'], emphasize=c.get('caption_style') in ('word', 'hype'))
-    if c['captions'] and mapped:
+    caption_qc = None
+    if c['captions'] and mapped and c.get('caption_engine') == 'professional':
+        import captions_professional
+        ass, caption_qc = captions_professional.build(c, p['transcript'], w, h)
+        (work / 'captions.ass').write_text(ass, encoding='utf-8')
+        cmd += ['-vf', 'subtitles=captions.ass', '-c:v', 'libx264', '-preset', 'veryfast',
+                '-crf', str(c.get('crf', 20)), '-c:a', 'copy']
+    elif c['captions'] and mapped:
         # ASS dialogue is plain text; strip override syntax and escape line breaks.
         def ts(t):
             cs = round(t * 100)
@@ -765,8 +817,8 @@ def render(p, c, dest, run):
         cmd += ['-c', 'copy']
     if c['normalize'] and not c['mute'] and p['source']['audio']:
         norm = 'loudnorm=I=-16:TP=-1.5:LRA=11'
-        run(['ffmpeg','-nostdin','-v','info','-f','concat','-safe','1','-i','concat.txt',
-             '-vn','-af',norm+':print_format=json','-f','null','-'])
+        run(['ffmpeg','-nostdin','-v','info'] + final_input +
+            ['-vn','-af',norm+':print_format=json','-f','null','-'])
         log = (work / 'process.log').read_text(encoding='utf-8',errors='replace')
         stats = re.search(r'\{\s*"input_i".*?\}',log,re.S)
         if stats:
@@ -796,7 +848,7 @@ def render(p, c, dest, run):
         shorts = 'Review rights before publishing.'
     atomic(dest.with_suffix('.json'), dict(source=identity(p['source']['path']), segments=c['segments'],
         dimensions=[w,h], duration=actual['duration'], fps=actual['fps'], codec=actual['codec'],
-        audio=actual['audio'], review_rights=True, youtube_shorts_note=shorts, suggestion=c.get('suggestion')))
+        audio=actual['audio'], review_rights=True, youtube_shorts_note=shorts, suggestion=c.get('suggestion'), caption_qc=caption_qc))
     for kind in ('srt', 'vtt'):
         dest.with_suffix('.' + kind).write_text(subtitles(c, p['transcript'], kind), encoding='utf-8')
 
@@ -828,6 +880,13 @@ def recover():
             continue
 
 
+def global_preferences():
+    path = DATA / 'global-editorial-preferences.json'
+    if path.exists():
+        return json.loads(path.read_text(encoding='utf-8'))
+    return {'enabled': False, 'profiles': {}}
+
+
 def api(handler, method, route, query):
     """Return True when a workspace route was handled."""
     if route == '/editor' and method == 'GET':
@@ -848,6 +907,8 @@ def api(handler, method, route, query):
                     except (ValueError, OSError, KeyError):
                         continue
                 handler._send(200, sorted(result, key=lambda p: p['updated'], reverse=True))
+            elif op == 'preferences':
+                handler._send(200, global_preferences())
             elif op == 'project':
                 handler._send(200, load(pid))
             elif op == 'file':
@@ -880,12 +941,25 @@ def api(handler, method, route, query):
                 result = start(pid, op, body.get('clips'), body.get('language', 'auto'), body.get('model', 'base'), body.get('count', 7), body.get('min_sec', 20), body.get('max_sec', 45), body.get('profile','auto'), body.get('platform','YouTube Shorts'), body.get('resolution','720p'), body.get('out_dir'), body.get('mode', 'scan'), body.get('revision_of'), body.get('feedback_id'))
             elif op == 'resume':
                 result = resume(pid, body['job'])
+            elif op == 'preferences':
+                with LOCK:
+                    result = global_preferences()
+                    action = body.get('action')
+                    if action == 'reset':
+                        result = {'enabled': False, 'profiles': {}}
+                    elif action in ('enable', 'disable'):
+                        result['enabled'] = action == 'enable'
+                    else:
+                        raise ValueError('Choose enable, disable or reset')
+                    atomic(DATA / 'global-editorial-preferences.json', result)
             elif op == 'feedback':
                 with LOCK:
                     project = load(pid)
                     job = next((j for j in project['jobs'] if j['id'] == body['job'] and j['action'] == 'auto'), None)
                     if not job or not job['files']:
                         raise ValueError('No automatic delivery found')
+                    if body.get('scope') == 'global' and body.get('verdict') == 'keep' and job['options']['profile'] == 'auto':
+                        raise ValueError('Choose a content profile before saving a preference for future projects')
                     clip = body.get('clip')
                     if type(clip) is not int or not 0 <= clip < len(job['files']):
                         raise ValueError('Choose a delivered clip')
@@ -897,15 +971,26 @@ def api(handler, method, route, query):
                                       technical_verification='completed' if job['state'] == 'completed' else job['state'])
                     atomic(path, result)
                     latest = result[-1]
-                    if latest['scope'] == 'project' and latest['status'] == 'approved':
+                    if latest['scope'] in ('project', 'global') and latest['status'] == 'approved':
                         preferences = folder(pid) / 'editorial-preferences.json'
                         saved = json.loads(preferences.read_text(encoding='utf-8')) if preferences.exists() else {}
                         profile = job['options']['profile']
                         changes = latest['changes']
                         if job['options'].get('changes'):
                             changes = dict(job['options']['changes'], **changes)
-                        saved.setdefault(profile, {}).update(changes)
-                        atomic(preferences, saved)
+                        if latest['scope'] == 'project':
+                            saved.setdefault(profile, {}).update(changes)
+                            atomic(preferences, saved)
+                        elif changes and profile != 'auto':
+                            first_registry = not (DATA / 'global-editorial-preferences.json').exists()
+                            registry = global_preferences()
+                            entry = registry['profiles'].setdefault(profile, {'changes': {}, 'evidence': []})
+                            entry['changes'].update(changes)
+                            entry['evidence'].append({'project': pid, 'job': job['id'], 'clip': clip,
+                                                      'feedback': latest['id'], 'changes': changes})
+                            if first_registry:
+                                registry['enabled'] = True
+                            atomic(DATA / 'global-editorial-preferences.json', registry)
             elif op == 'cancel':
                 with LOCK:
                     j = ACTIVE.get(body['job'])

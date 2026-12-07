@@ -1,0 +1,152 @@
+"""Offline, explainable interview story ranking. Lexical evidence is not entailment."""
+import math
+import re
+from collections import Counter
+
+WORDS = re.compile(r"[a-z]+(?:'[a-z]+)?|\d+", re.I)
+STOP = set("""a an and are as at be been but by can could did do does for from had has have
+he her here him his how i if in is it its just like me more my of on or our really
+say she so some than that the their them then there these they this those to too up
+us very was we were what when where which who why will with would you your
+feel think most much about also know right things thing get going don't that's""".split())
+CONTEXT_DEPENDENT = re.compile(
+    r"^(?:(?:so|and|but|well|yeah|right|okay)[, ]+)*(?:and then|but then|because|what about|"
+    r"what do you mean|why is that|how does that|how do you do that|are there ones|"
+    r"why do you think that's|(?:i think\s+)?(?:it(?:'s| is)|they(?:'re| are)|"
+    r"that(?:'s| is)|this(?:'s| is)))\b", re.I)
+VAGUE_REFERENCE = re.compile(
+    r"\b(?:all of those|those two things|between these|what i mean by that|things that people want|"
+    r"it(?:'s| is) rolled out|going to be all of|a bunch of different things|"
+    r"where this is going to|the same thing|rough version of that|end of the spectrum|"
+    r"people need that|we just showed too|leads to this dynamic)\b", re.I)
+SUBORDINATE = re.compile(r"^(?:(?:and|but|so)[, ]+)*(?:(?:even if|if|which|that we're)\b|mean,)", re.I)
+INTRO = ('about to interview', 'coming up', 'stay tuned', 'my goal for this conversation',
+         'my goal in this conversation', 'please watch my', 'link in the description',
+         'subscribe to the channel', 'this episode is sponsored', 'promo code',
+         'join our patreon', 'join us patreon', 'on patreon', 'our patreon',
+         'support the show', 'before we get into the episode')
+QUESTION_START = re.compile(r"^(?:so[, ]+)?(?:who|what|where|when|why|how|is|are|can|could|do|did|does|would|will)\b", re.I)
+SECOND_QUESTION = re.compile(r"\b(?:and|or)\s+(?=(?:who|what|where|when|why|how|can|could|do|did|does|would|will)\b)", re.I)
+EXPLANATION = re.compile(r"\b(?:because|for example|that means|so that|the reason|as a result|which means|turns out|instead)\b", re.I)
+EXPERIENCE = re.compile(r"\b(?:i remember|i realized|i learned|i felt|i was afraid|we discovered|never expected)\b", re.I)
+
+
+def words(text):
+    return WORDS.findall(text.casefold())
+
+
+def topics(text):
+    return {word.removesuffix('s') if len(word) > 4 else word
+            for word in words(text) if word not in STOP and len(word) > 2}
+
+
+def is_intro(text):
+    return any(phrase in text.casefold() for phrase in INTRO)
+
+
+def question_parts(text):
+    if not text.endswith('?') or not QUESTION_START.match(text):
+        return []
+    return [part.strip() for part in SECOND_QUESTION.split(text) if part.strip()]
+
+
+def sentence_spans(transcript):
+    """Group ASR cues into sentence-shaped spans with original source indices."""
+    result, pending = [], []
+    for i, cue in sorted(enumerate(transcript), key=lambda entry: entry[1]['start']):
+        text = cue['text'].strip()
+        if not text:
+            continue
+        if pending and cue['start'] - pending[-1][1]['end'] > 1.5:
+            pending = []
+        pending.append((i, cue))
+        if text.endswith(('.', '?', '!')):
+            result.append(dict(start=pending[0][1]['start'], end=cue['end'],
+                               text=' '.join(item['text'].strip() for _, item in pending),
+                               cues=[n for n, _ in pending]))
+            pending = []
+    return result
+
+
+def select(transcript, minimum, maximum, duration, profile='interview'):
+    """Return non-overlapping candidates with source evidence and explicit uncertainty."""
+    sentences = sentence_spans(transcript)
+    counts = Counter(word for sentence in sentences for word in topics(sentence['text']))
+    weight = {word: 1 + math.log((1+len(sentences))/(1+n)) for word, n in counts.items()}
+    candidates = []
+    for i, opening in enumerate(sentences):
+        text = opening['text']
+        opening_words = words(text)
+        if (len(opening_words) < 6 or CONTEXT_DEPENDENT.match(text) or VAGUE_REFERENCE.search(text)
+                or SUBORDINATE.match(text) or is_intro(text)
+                or (len(opening_words) <= 10 and {'them', 'that', 'those'} & set(opening_words))):
+            continue
+        parts = question_parts(text)
+        if text.endswith('?') and not parts:
+            continue
+        question_topics = [topics(part) for part in parts]
+        if parts and any(not part for part in question_topics):
+            continue
+        initial = topics(text)
+        if len(initial) < 2:
+            continue
+        start = max(0, opening['start'] - .12, sentences[i-1]['end'] if i else 0)
+        body = []
+        for j in range(i+1, len(sentences)):
+            closing = sentences[j]
+            if closing['end'] > start + maximum or is_intro(closing['text']):
+                break
+            if question_parts(closing['text']):
+                break
+            body.append(closing)
+            end = min(duration, closing['end'] + .12, sentences[j+1]['start'] if j+1 < len(sentences) else duration)
+            if end - start < minimum:
+                continue
+            body_text = ' '.join(item['text'] for item in body)
+            body_topics = topics(body_text)
+            if len(words(body_text)) < 14:
+                continue
+            covered = [sorted(part & body_topics) for part in question_topics]
+            # Each part needs distinct topical evidence. Bare agreement and
+            # unrelated conclusions cannot qualify as an answer.
+            if parts and (any(not match for match in covered)
+                          or len(set().union(*(set(m) for m in covered))) < len(covered)):
+                continue
+            overlap = initial & body_topics
+            if not parts and not overlap:
+                continue
+            payoff = closing['text']
+            if (len(words(payoff)) < 6 or payoff.endswith('?') or VAGUE_REFERENCE.search(payoff)
+                    or SUBORDINATE.match(payoff)
+                    or len(topics(payoff)) < 3
+                    or payoff.casefold().startswith(('i don\'t know.', 'it depends.'))):
+                continue
+            explained = bool(EXPLANATION.search(body_text))
+            emotional = bool(EXPERIENCE.search(text + ' ' + body_text))
+            relevance = sum(weight[word] for word in overlap) / sum(weight[word] for word in initial)
+            if parts and len(body_topics - initial) < 5:
+                continue
+            if not parts and relevance < .09:
+                continue
+            score = 1.0 + relevance + .18*explained + .13*emotional
+            score += .15 * bool(topics(payoff) & initial)
+            score += .28 * bool(parts)
+            score += min(len(body_topics-initial), 20) * .009
+            score -= (end-start-minimum) * .006
+            answer_cues = [[cue for sentence in body if topics(sentence['text']) & part
+                            for cue in sentence['cues']] for part in question_topics]
+            candidates.append(dict(start=start, end=end, peak=opening['start'], score=score,
+                                   profile_used=profile, reason='Offline story evidence: lexical correspondence',
+                                   story=dict(method='offline_lexical_heuristic', verified=False,
+                                              opening_cues=opening['cues'],
+                                              closing_cues=closing['cues'],
+                                              question_parts=parts, answer_topic_matches=covered,
+                                              answer_cue_matches=answer_cues,
+                                              topic_continuity=round(relevance, 3),
+                                              explanation_signal=explained, emotional_signal=emotional,
+                                              source_order_preserved=True)))
+    selected = []
+    for hit in sorted(candidates, key=lambda entry: entry['score'], reverse=True):
+        if not any(min(hit['end'], old['end']) > max(hit['start'], old['start']) for old in selected):
+            selected.append(hit)
+    return selected

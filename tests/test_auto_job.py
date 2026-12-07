@@ -1,5 +1,6 @@
 from pathlib import Path
 import subprocess
+import shutil
 import tempfile
 import time
 import unittest
@@ -43,7 +44,7 @@ class AutomaticJobTests(unittest.TestCase):
                             str(source)], check=True)
             pid = w.create(source)['id']
             with w.LOCK:
-                options = dict(count=1, min_sec=2, max_sec=4, profile='gameplay', out_dir=root / 'outputs')
+                options = dict(count=1, min_sec=2, max_sec=4, profile='podcast', out_dir=root / 'outputs')
                 jid = w.start(pid, 'auto', **options)['id']
                 self.assertEqual(w.start(pid, 'auto', **options)['id'], jid)
             job = self.wait(pid, jid)
@@ -81,6 +82,21 @@ class AutomaticJobTests(unittest.TestCase):
             learned_event, = editorial.load_checkpoint(
                 Path(learned['files'][0]).parent / 'plan.json', learned)['clips']
             self.assertEqual(learned_event['render']['font_size'], revision['render']['font_size'])
+
+            class GlobalApproval(Approval):
+                def _json_body(self):
+                    return {'job': revised_id, 'clip': 0, 'verdict': 'keep', 'scope': 'global'}
+
+            global_reply = GlobalApproval()
+            w.api(global_reply, 'POST', '/api/workspace/feedback', {'id': [pid]})
+            self.assertEqual(global_reply.status, 200)
+            self.assertIn('podcast', w.global_preferences()['profiles'])
+            second_source = root / 'second-podcast.mp4'
+            shutil.copyfile(source, second_source)
+            second_project = w.create(second_source)['id']
+            another = w.start(second_project, 'auto', **options)['id']
+            production = self.wait(second_project, another)
+            self.assertEqual(production['options']['caption_scale'], .8)
             original_mtime = dest.stat().st_mtime_ns
 
             w.update_job(pid, jid, state='running')
