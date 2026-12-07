@@ -16,11 +16,13 @@ import time
 import uuid
 import offline_scan
 import composition
+import editorial
 
 ROOT = Path(__file__).resolve().parent
-DATA = ROOT / 'projects'
+DATA = Path(os.environ.get('CLIPPS_PROJECTS', ROOT / 'projects')).resolve()
 LOCK = threading.RLock()
 ACTIVE = {}
+LEGACY_BUSY = lambda: False
 
 
 def number(value, low, high):
@@ -215,6 +217,12 @@ def cues(clip, transcript, emphasize=False):
 HYPE_ACCENTS = ('00D7FF', '4040FF', '78FF50', 'FF78AA')
 
 
+def ass_text(text):
+    """Keep subtitle control characters from becoming format commands."""
+    return (text.replace(chr(92), chr(0xff3c)).replace('{', chr(0xff5b))
+            .replace('}', chr(0xff5d)).replace(chr(13), '').replace(chr(10), chr(92) + 'N'))
+
+
 def hype_events(cues):
     """Group word-level cues into short chunks shown together.
 
@@ -239,7 +247,7 @@ def hype_events(cues):
                 w_end = w['start'] + .05
             words = []
             for j, other in enumerate(chunk):
-                word = other['text'].replace('\\', '＼').replace('{', '｛').replace('}', '｝').upper()
+                word = ass_text(other['text']).upper()
                 if j == i and len(other['text'].strip()) >= 3:
                     word = (f'{{\\c&H{HYPE_ACCENTS[accent_i % len(HYPE_ACCENTS)]}&'
                             f'\\fscx115\\fscy115\\t(0,80,\\fscx100\\fscy100)}}{word}{{\\r}}')
@@ -284,13 +292,10 @@ def update_job(pid, jid, **values):
         atomic(folder(pid) / 'project.json', p)
 
 
-def start(pid, action, clip_ids=None, language='auto', model='base', count=7, min_sec=20, max_sec=45, profile='auto', platform='YouTube Shorts', resolution='720p', out_dir=None):
+def start(pid, action, clip_ids=None, language='auto', model='base', count=7, min_sec=20, max_sec=45, profile='auto', platform='YouTube Shorts', resolution='720p', out_dir=None, mode='scan', revision_of=None):
     with LOCK:
-        legacy = __import__('sys').modules.get('webapp')
-        if legacy and legacy.JOB.state == 'running':
+        if LEGACY_BUSY():
             raise ValueError('The automatic generator is running. Wait or stop it first.')
-        if ACTIVE:
-            raise ValueError('A workspace job is already running. Wait or cancel it first.')
         p = load(pid)
         if identity(p['source']['path']) != {k: p['source'][k] for k in ('path', 'size', 'mtime_ns')}:
             raise ValueError('Source file changed. Import it as a new project to protect timing.')
@@ -300,20 +305,25 @@ def start(pid, action, clip_ids=None, language='auto', model='base', count=7, mi
             raise ValueError('Unknown export platform')
         if resolution not in ('720p', '1080p'):
             raise ValueError('Unknown export resolution')
-        if action not in ('export', 'preview', 'analyze', 'scan', 'proxy', 'waveform'):
+        if action not in ('export', 'preview', 'analyze', 'scan', 'proxy', 'waveform', 'auto'):
             raise ValueError('Unknown action')
         selected = [c for c in p['clips'] if c['id'] in (clip_ids or [])]
         if action in ('export','preview') and not selected:
             raise ValueError('Select at least one clip')
         if action == 'waveform' and not p['source']['audio']:
             raise ValueError('This source has no audio waveform')
-        if action == 'analyze' and p['source']['audio'] and not p['transcript']:
+        if mode not in ('scan', 'analyze'):
+            raise ValueError('Unknown analysis mode')
+        smart = action == 'analyze' or (action == 'auto' and mode == 'analyze')
+        if smart and p['source']['audio'] and not p['transcript']:
             # Smart transcription is optional. Detect missing packages before
             # creating a background job so the UI shows actionable advice.
             from importlib.util import find_spec
             missing = [name for name in ('numpy', 'faster_whisper')
                        if find_spec(name) is None]
-            if missing:
+            if missing and action == 'auto':
+                mode = 'scan'
+            elif missing:
                 raise ValueError(
                     'Offline Smart needs local Python packages: ' + ', '.join(missing)
                     + '. Install them in the Python environment launching Clipps'
@@ -325,20 +335,68 @@ def start(pid, action, clip_ids=None, language='auto', model='base', count=7, mi
         min_sec = number(min_sec, 1, 600)
         max_sec = number(max_sec, min_sec, 600)
         export_dir = None
-        if action == 'export' and out_dir:
+        if action in ('export', 'auto') and out_dir:
             export_dir = str(Path(out_dir))
             try:
                 Path(export_dir).mkdir(parents=True, exist_ok=True)
             except OSError as e:
                 raise ValueError(f'Cannot use that export folder: {e}')
+        opts = dict(count=count, min_sec=min_sec, max_sec=max_sec, profile=profile,
+                    platform=platform, resolution=resolution, out_dir=export_dir)
+        if action == 'auto':
+            opts.update(mode=mode, language=language, model=model)
+            preferences = folder(pid) / 'editorial-preferences.json'
+            if preferences.exists():
+                saved = json.loads(preferences.read_text(encoding='utf-8'))
+                opts.update(framing=saved['framing'], captions=saved['captions'])
+            if revision_of:
+                previous = next((j for j in p['jobs'] if j['id'] == revision_of and j['action'] == 'auto'), None)
+                if not previous or not previous['files']:
+                    raise ValueError('Choose a completed automatic job to revise')
+                history_path = folder(pid) / previous['id'] / 'feedback.json'
+                if not history_path.exists():
+                    raise ValueError('Save revision feedback first')
+                feedback = json.loads(history_path.read_text(encoding='utf-8'))[-1]
+                opts.update(revision_of=revision_of, feedback_id=feedback['id'],
+                            framing=feedback['framing'], captions=feedback['captions'])
+            for existing in reversed(p['jobs']):
+                if existing['id'] in ACTIVE and existing['action'] == 'auto' and existing['options'] == opts:
+                    return existing
+        if ACTIVE:
+            raise ValueError('A workspace job is already running. Wait or cancel it first.')
         jid = uuid.uuid4().hex
-        job = dict(id=jid, action=action, state='queued', stage='queued',
-                   progress=None, files=[], error='', options=dict(count=count, min_sec=min_sec, max_sec=max_sec, profile=profile, platform=platform, resolution=resolution, out_dir=export_dir), revision=p['revision'], created=time.time())
+        job = dict(id=jid, action=action, state='queued', stage='queued', progress=None,
+                   files=[], error='', options=opts, revision=p['revision'], created=time.time())
+        if action == 'auto':
+            job['source_identity'] = identity(p['source']['path'])
         p['jobs'] = (p['jobs'] + [job])[-30:]
         atomic(folder(pid) / 'project.json', p)
-        cancel = threading.Event()
-        ACTIVE[jid] = dict(cancel=cancel, proc=None)
-        threading.Thread(target=worker, args=(p, job, selected, language, model), daemon=True).start()
+        launch(p, job, selected, language, model)
+        return job
+
+
+def launch(p, job, selected, language, model):
+    ACTIVE[job['id']] = dict(cancel=threading.Event(), proc=None, shutdown=False)
+    threading.Thread(target=worker, args=(p, job, selected, language, model), daemon=True).start()
+
+
+def resume(pid, jid):
+    with LOCK:
+        p = load(pid)
+        job = next((j for j in p['jobs'] if j['id'] == jid), None)
+        if not job or job['action'] != 'auto':
+            raise ValueError('No automatic job found')
+        if jid in ACTIVE:
+            return job
+        if ACTIVE or LEGACY_BUSY():
+            raise ValueError('Wait for the active job to finish')
+        if job['state'] not in ('interrupted', 'failed'):
+            raise ValueError('Only interrupted or failed jobs can be resumed')
+        if identity(p['source']['path']) != job['source_identity'] or p['revision'] != job['revision']:
+            raise ValueError('Source or edits changed. Start a new job.')
+        job.update(state='queued', stage='Resuming', error='')
+        atomic(folder(pid) / 'project.json', p)
+        launch(p, job, [], job['options']['language'], job['options']['model'])
         return job
 
 
@@ -346,7 +404,6 @@ def worker(p, job, selected, language, model):
     pid, jid = p['id'], job['id']
     ctl = ACTIVE[jid]
     work = folder(pid) / jid
-    work.mkdir()
     def run(args):
         if ctl['cancel'].is_set():
             raise InterruptedError('Cancelled')
@@ -372,9 +429,12 @@ def worker(p, job, selected, language, model):
                         proc.kill()
                 with LOCK:
                     ctl['proc'] = None
+        with (work / 'stages.log').open('a', encoding='utf-8') as history:
+            history.write((work / 'process.log').read_text(encoding='utf-8', errors='replace') + '\n')
         if ctl['cancel'].is_set():
             raise InterruptedError('Cancelled')
     try:
+        work.mkdir(exist_ok=True)
         update_job(pid, jid, state='running', stage=job['action'])
         if job['action'] == 'proxy':
             source = p['source']
@@ -408,18 +468,33 @@ def worker(p, job, selected, language, model):
                 current['waveform'] = json.loads((work / 'waveform.json').read_text())
                 atomic(folder(pid) / 'project.json', current)
             update_job(pid, jid, state='completed', stage='completed')
-        elif job['action'] in ('scan','analyze'):
+        elif job['action'] == 'auto' and (work / 'plan.json').exists():
+            checkpoint = editorial.load_checkpoint(work / 'plan.json', job)
+            finish_auto(p, job, checkpoint, work, run, ctl)
+        elif job['action'] in ('scan','analyze','auto'):
             transcript = None
             cues_for_ranking = p['transcript']
-            if job['action'] == 'analyze' and not cues_for_ranking and p['source']['audio']:
+            smart = job['action'] == 'analyze' or job['options'].get('mode') == 'analyze'
+            if smart and not cues_for_ranking and p['source']['audio']:
                 update_job(pid,jid,stage='Local transcription')
-                run([os.sys.executable, str(ROOT / 'workspace.py'), '--transcribe',
-                     p['source']['path'], str(work / 'transcript.json'), language, model])
-                transcript = json.loads((work / 'transcript.json').read_text(encoding='utf-8'))
-                cues_for_ranking = transcript['segments']
+                try:
+                    run([os.sys.executable, str(ROOT / 'workspace.py'), '--transcribe',
+                         p['source']['path'], str(work / 'transcript.json'), language, model])
+                except RuntimeError as error:
+                    if job['action'] != 'auto' or 'Whisper model is not on this disk' not in str(error):
+                        raise
+                    update_job(pid, jid, analysis_warning='Local speech model unavailable. Using audio and motion signals.')
+                else:
+                    transcript = json.loads((work / 'transcript.json').read_text(encoding='utf-8'))
+                    cues_for_ranking = transcript['segments']
             update_job(pid,jid,stage='Measuring audio and motion')
             cache = folder(pid) / 'signals-v2.json'
-            data = json.loads(cache.read_text(encoding='utf-8')) if cache.exists() else {}
+            try:
+                data = json.loads(cache.read_text(encoding='utf-8'))
+                if not isinstance(data.get('signals'), dict):
+                    data = {}
+            except (OSError, ValueError, AttributeError):
+                data = {}
             source_id = identity(p['source']['path'])
             if data.get('source') != source_id:
                 atomic(work / 'source.json', p['source'])
@@ -430,8 +505,13 @@ def worker(p, job, selected, language, model):
             opts = job['options']
             hits = offline_scan.rank(p['source'], data['signals'], cues_for_ranking, opts['count'],
                                      opts['min_sec'], opts['max_sec'], opts['profile'])
+            if job['action'] == 'auto' and cues_for_ranking and opts['profile'] in ('auto', 'podcast', 'interview'):
+                passages = editorial.speech_candidates(cues_for_ranking, opts['min_sec'],
+                                                      opts['max_sec'], p['source']['duration'])
+                if passages:
+                    hits = passages[:opts['count']]
             layouts = [{} for _ in hits]
-            if job['action']=='analyze' and hits and p['source'].get('video',True):
+            if smart and hits and p['source'].get('video',True):
                 update_job(pid,jid,stage='Checking local face layouts')
                 atomic(work/'camera-input.json',[p['source'],hits])
                 run([os.sys.executable,str(ROOT/'composition.py'),str(work/'camera-input.json'),str(work/'camera.json')])
@@ -439,6 +519,11 @@ def worker(p, job, selected, language, model):
                 layouts=camera['layouts']
                 if camera['warning']:
                     update_job(pid,jid,camera_warning=camera['warning'])
+            if job['action'] == 'auto':
+                checkpoint = editorial.plan(job, p['source'], hits, layouts, cues_for_ranking)
+                atomic(work / 'plan.json', checkpoint)
+                finish_auto(p, job, checkpoint, work, run, ctl)
+                return
             with LOCK:
                 current = load(pid)
                 if ctl['cancel'].is_set():
@@ -507,16 +592,81 @@ def worker(p, job, selected, language, model):
             update_job(pid, jid, state='completed', stage='completed', progress=1, files=files,
                        exported_to=export_dir or '', copied=copied)
     except InterruptedError:
-        update_job(pid, jid, state='cancelled', stage='cancelled')
+        update_job(pid, jid, state='interrupted' if ctl['shutdown'] else 'cancelled',
+                   stage='interrupted' if ctl['shutdown'] else 'cancelled')
     except Exception as e:
         update_job(pid, jid, state='failed', stage='failed', error=str(e)[-2500:])
     finally:
         # Delete only this job's intermediates, retain final MP4/caption files and diagnostic log.
-        for item in work.iterdir():
+        for item in work.glob('*'):
             if item.name.endswith('.partial.mp4') or re.fullmatch(r'part_\d+\.mp4|concat.txt|captions.ass', item.name):
                 item.unlink(missing_ok=True)
         with LOCK:
             ACTIVE.pop(jid, None)
+
+
+def finish_auto(project, job, plan, work, run, control):
+    pid, jid = project['id'], job['id']
+    source = project['source']['path']
+
+    def verify_inputs():
+        if control['cancel'].is_set():
+            raise InterruptedError('Cancelled')
+        if identity(source) != job['source_identity'] or load(pid)['revision'] != job['revision']:
+            raise ValueError('Source or edits changed. Start a new job.')
+
+    snapshot = dict(project, transcript=plan['transcript'])
+    files = []
+    for index, event in enumerate(plan['clips'], 1):
+        verify_inputs()
+        update_job(pid, jid, stage=f"Rendering {index}/{len(plan['clips'])}", progress=(index-1)/len(plan['clips']))
+        dest = work / f'{index:02}_highlight.mp4'
+        if not editorial.artifact_valid(dest, event):
+            clip = new_clip(event['start'], event['end'], event['title'])
+            clip.update(event['render'])
+            clip['suggestion'] = event
+            render(snapshot, clip, dest, run)
+            if project['source']['audio']:
+                run(['ffmpeg', '-nostdin', '-v', 'info', '-i', str(dest), '-vn',
+                     '-af', 'loudnorm=I=-16:TP=-1.5:LRA=11:print_format=json', '-f', 'null', '-'])
+                report = (work / 'process.log').read_text(encoding='utf-8', errors='replace')
+                match = re.search(r'\{\s*"input_i".*?\}', report, re.S)
+                if not match:
+                    raise ValueError('Final audio measurement unavailable')
+                values = json.loads(match.group())
+                sidecar = json.loads(dest.with_suffix('.json').read_text(encoding='utf-8'))
+                sidecar['final_audio'] = {key: values[key] for key in ('input_i', 'input_tp', 'input_lra')}
+                atomic(dest.with_suffix('.json'), sidecar)
+            atomic(dest.with_suffix('.validated.json'), editorial.artifact_manifest(dest, event))
+        files.append(str(dest))
+    verify_inputs()
+    export_dir = job['options']['out_dir']
+    copied = []
+    publication = None
+    if export_dir and files:
+        root = Path(export_dir)
+        target = root / f'CLIPPS-{jid}'
+        staging = root / f'.CLIPPS-{jid}.partial'
+        if not target.exists():
+            staging.mkdir(exist_ok=True)
+            for file in files:
+                for member in editorial.members(Path(file)):
+                    verify_inputs()
+                    shutil.copy2(member, staging / member.name)
+            publication = staging, target
+        checked = staging if publication else target
+        for file in files:
+            for member in editorial.members(Path(file)):
+                if editorial.digest(member) != editorial.digest(checked / member.name):
+                    raise ValueError('Export destination contains a different or incomplete delivery')
+        copied = [str(target / Path(f).name) for f in files]
+    with LOCK:
+        verify_inputs()
+        if publication:
+            os.replace(*publication)
+        label = f"{len(files)} of {job['options']['count']} clips delivered" if files else 'No suitable clips found'
+        update_job(pid, jid, state='completed', stage=label, progress=1, files=files,
+                   exported_to=export_dir or '', copied=copied)
 
 
 def render(p, c, dest, run):
@@ -592,7 +742,7 @@ def render(p, c, dest, run):
                    '[V4+ Styles]\nFormat: Name,Fontname,Fontsize,PrimaryColour,SecondaryColour,OutlineColour,BackColour,Bold,Italic,Underline,StrikeOut,ScaleX,ScaleY,Spacing,Angle,BorderStyle,Outline,Shadow,Alignment,MarginL,MarginR,MarginV,Encoding\n'
                    + header + events_header)
             for cue in mapped:
-                txt = cue['text'].replace('\\', '＼').replace('{', '｛').replace('}', '｝').replace('\r', '').replace('\n', r'\N')
+                txt = ass_text(cue['text'])
                 if cue.get('emphasized'):
                     txt = r'{\fscx108\fscy108\t(0,90,\fscx100\fscy100)}' + txt
                 ass += f'Dialogue: 0,{ts(cue["start"])},{ts(cue["end"])},Default,,0,0,0,,{txt}\n'
@@ -641,13 +791,14 @@ def render(p, c, dest, run):
 def shutdown():
     with LOCK:
         for ctl in list(ACTIVE.values()):
+            ctl['shutdown'] = True
             ctl['cancel'].set()
             if ctl.get('proc'):
                 kill(ctl['proc'])
 
 
 def recover():
-    DATA.mkdir(exist_ok=True)
+    DATA.mkdir(parents=True, exist_ok=True)
     for path in DATA.glob('*/project.json'):
         try:
             p = json.loads(path.read_text(encoding='utf-8'))
@@ -656,7 +807,7 @@ def recover():
             changed = False
             for j in p.get('jobs', []):
                 if j['state'] in ('queued', 'running'):
-                    j.update(state='failed', stage='interrupted', error='Application stopped during this job. Retry when ready.')
+                    j.update(state='interrupted' if j.get('action') == 'auto' else 'failed', stage='interrupted', error='Application stopped during this job. Retry when ready.')
                     changed = True
             if changed:
                 atomic(path, p)
@@ -712,8 +863,23 @@ def api(handler, method, route, query):
                 result = create(body['source'])
             elif op == 'save':
                 result = save(pid, body)
-            elif op in ('export', 'preview', 'analyze', 'scan', 'proxy', 'waveform'):
-                result = start(pid, op, body.get('clips'), body.get('language', 'auto'), body.get('model', 'base'), body.get('count', 7), body.get('min_sec', 20), body.get('max_sec', 45), body.get('profile','auto'), body.get('platform','YouTube Shorts'), body.get('resolution','720p'), body.get('out_dir'))
+            elif op in ('export', 'preview', 'analyze', 'scan', 'proxy', 'waveform', 'auto'):
+                result = start(pid, op, body.get('clips'), body.get('language', 'auto'), body.get('model', 'base'), body.get('count', 7), body.get('min_sec', 20), body.get('max_sec', 45), body.get('profile','auto'), body.get('platform','YouTube Shorts'), body.get('resolution','720p'), body.get('out_dir'), body.get('mode', 'scan'), body.get('revision_of'))
+            elif op == 'resume':
+                result = resume(pid, body['job'])
+            elif op == 'feedback':
+                with LOCK:
+                    project = load(pid)
+                    job = next((j for j in project['jobs'] if j['id'] == body['job'] and j['action'] == 'auto'), None)
+                    if not job or not job['files']:
+                        raise ValueError('No automatic delivery found')
+                    path = folder(pid) / job['id'] / 'feedback.json'
+                    result = editorial.feedback(path, body)
+                    atomic(path, result)
+                    if body.get('remember') is True:
+                        latest = result[-1]
+                        atomic(folder(pid) / 'editorial-preferences.json',
+                               {key: latest[key] for key in ('framing', 'captions')})
             elif op == 'cancel':
                 with LOCK:
                     j = ACTIVE.get(body['job'])

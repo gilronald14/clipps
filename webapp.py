@@ -173,7 +173,7 @@ def start_job(opts):
             raise ValueError('Choose 1–100 clips')
     except (ValueError, TypeError, AttributeError) as e:
         return {'error': str(e)}
-    with JOB.lock:
+    with workspace.LOCK, JOB.lock:
         if JOB.state == "running" or (JOB.proc and JOB.proc.poll() is None):
             return {"error": "a render is already running"}
         if workspace.ACTIVE:
@@ -496,6 +496,9 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def main():
+    workspace.LEGACY_BUSY = lambda: JOB.state == "running" or (
+        JOB.proc is not None and JOB.proc.poll() is None
+    )
     workspace.recover()
     import atexit
     atexit.register(workspace.shutdown)

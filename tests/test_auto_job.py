@@ -1,0 +1,68 @@
+from pathlib import Path
+import subprocess
+import tempfile
+import time
+import unittest
+from unittest.mock import patch
+
+import editorial
+import workspace as w
+
+
+class AutomaticJobTests(unittest.TestCase):
+    def test_trailer_is_not_selected_as_a_question_and_answer(self):
+        transcript = [
+            dict(start=0, end=2, text='How does the interview wrap up?'),
+            dict(start=3, end=9, text="I'm about to interview our guest."),
+            dict(start=10, end=12, text='How did the project get started?'),
+            dict(start=14, end=20, text='We began with a small working prototype.'),
+        ]
+        hits = editorial.speech_candidates(transcript, 7, 11, 22)
+        self.assertEqual(len(hits), 1)
+        self.assertGreater(hits[0]['start'], 9)
+
+    def wait(self, pid, jid):
+        deadline = time.monotonic() + 40
+        while time.monotonic() < deadline:
+            with w.LOCK:
+                if jid not in w.ACTIVE:
+                    job = next(j for j in w.load(pid)['jobs'] if j['id'] == jid)
+                    self.assertEqual(job['state'], 'completed', job['error'])
+                    return job
+            time.sleep(.05)
+        self.fail('Automatic job did not finish')
+
+    def test_browser_independent_export_and_verified_resume(self):
+        with tempfile.TemporaryDirectory() as temp, patch.object(w, 'DATA', Path(temp) / 'projects'):
+            root = Path(temp)
+            source = root / 'source.mp4'
+            subprocess.run(['ffmpeg', '-v', 'error', '-f', 'lavfi', '-i',
+                            'testsrc2=size=160x90:rate=10:duration=6',
+                            str(source)], check=True)
+            pid = w.create(source)['id']
+            with w.LOCK:
+                options = dict(count=1, min_sec=2, max_sec=4, profile='gameplay', out_dir=root / 'outputs')
+                jid = w.start(pid, 'auto', **options)['id']
+                self.assertEqual(w.start(pid, 'auto', **options)['id'], jid)
+            job = self.wait(pid, jid)
+            dest, = map(Path, job['files'])
+            self.assertEqual(w.probe(dest)['height'], 1280)
+            self.assertTrue(Path(job['copied'][0]).is_file())
+            self.assertEqual(len(w.load(pid)['clips']), 1)
+            event, = editorial.load_checkpoint(dest.parent / 'plan.json', job)['clips']
+            self.assertTrue(editorial.artifact_valid(dest, event))
+            original_mtime = dest.stat().st_mtime_ns
+
+            w.update_job(pid, jid, state='running')
+            w.recover()
+            self.assertEqual(w.load(pid)['jobs'][0]['state'], 'interrupted')
+            w.resume(pid, jid)
+            self.wait(pid, jid)
+            self.assertEqual(dest.stat().st_mtime_ns, original_mtime)
+
+            dest.with_suffix('.srt').write_text('damaged', encoding='utf-8')
+            self.assertFalse(editorial.artifact_valid(dest, event))
+            w.update_job(pid, jid, state='interrupted')
+            w.resume(pid, jid)
+            self.wait(pid, jid)
+            self.assertTrue(editorial.artifact_valid(dest, event))
