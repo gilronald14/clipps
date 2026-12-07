@@ -185,6 +185,19 @@ class WorkspaceTests(unittest.TestCase):
             self.assertEqual(request('POST','/api/upload?name=x.mp4',b'broken')[0],400)
             self.assertEqual(request('GET','/editor',headers={'Host':'evil.example'})[0],403)
             self.assertEqual(request('GET','/editor')[0],200)
+
+            status, data, _ = request(
+                'POST', '/api/workspace/auto?' + urlencode({'id': p['id']}),
+                json.dumps({'mode': 'scan', 'count': 1, 'min_sec': 2, 'max_sec': 4, 'profile': 'gameplay'}),
+                {'Content-Type': 'application/json'},
+            )
+            self.assertEqual(status, 200, data)
+            # The request connection is closed. No client drives the next stage.
+            job = self.wait_job(p, json.loads(data))
+            self.assertEqual(job['state'], 'completed', job['error'])
+            file, = job['files']
+            url = '/api/workspace/file?' + urlencode({'id': p['id'], 'path': file})
+            self.assertEqual(request('GET', url, headers={'Range': 'bytes=0-9'})[0], 206)
         finally:
             srv.shutdown();srv.server_close();upload.stop()
 
