@@ -1,0 +1,146 @@
+[
+  {
+    "path": ".env.example",
+    "status": "identical"
+  },
+  {
+    "path": ".gitattributes",
+    "status": "identical"
+  },
+  {
+    "path": ".gitignore",
+    "status": "DIFFERENT"
+  },
+  {
+    "path": "CONTENT_TYPES.md",
+    "status": "identical"
+  },
+  {
+    "path": "CREDITS.md",
+    "status": "identical"
+  },
+  {
+    "path": "IMPLEMENTATION_REPORT.md",
+    "status": "identical"
+  },
+  {
+    "path": "LICENSE",
+    "status": "identical"
+  },
+  {
+    "path": "README.md",
+    "status": "DIFFERENT"
+  },
+  {
+    "path": "Start_Shortsmith.bat",
+    "status": "DIFFERENT"
+  },
+  {
+    "path": "WORKSPACE.md",
+    "status": "DIFFERENT"
+  },
+  {
+    "path": "assets/overlays/keywords.json",
+    "status": "identical"
+  },
+  {
+    "path": "diarize.py",
+    "status": "identical"
+  },
+  {
+    "path": "doctor.py",
+    "status": "identical"
+  },
+  {
+    "path": "download_models.py",
+    "status": "DIFFERENT"
+  },
+  {
+    "path": "easing.py",
+    "status": "identical"
+  },
+  {
+    "path": "editor.html",
+    "status": "DIFFERENT"
+  },
+  {
+    "path": "highlights_heuristic.py",
+    "status": "DIFFERENT"
+  },
+  {
+    "path": "highlights_llm.py",
+    "status": "identical"
+  },
+  {
+    "path": "make_shorts.py",
+    "status": "DIFFERENT"
+  },
+  {
+    "path": "overlay_assets.py",
+    "status": "DIFFERENT"
+  },
+  {
+    "path": "overlays.py",
+    "status": "identical"
+  },
+  {
+    "path": "requirements.txt",
+    "status": "identical"
+  },
+  {
+    "path": "setup.bat",
+    "status": "DIFFERENT"
+  },
+  {
+    "path": "setup_env.py",
+    "status": "DIFFERENT"
+  },
+  {
+    "path": "sfx.py",
+    "status": "identical"
+  },
+  {
+    "path": "shortsmith.py",
+    "status": "DIFFERENT"
+  },
+  {
+    "path": "svg_raster.py",
+    "status": "identical"
+  },
+  {
+    "path": "tests/test_workspace.py",
+    "status": "DIFFERENT"
+  },
+  {
+    "path": "tools/measure_diarize_impact.py",
+    "status": "identical"
+  },
+  {
+    "path": "tools/verify_cap_diff.py",
+    "status": "identical"
+  },
+  {
+    "path": "transcribe_source.py",
+    "status": "DIFFERENT"
+  },
+  {
+    "path": "verification/smoke-edited.mp4",
+    "status": "missing locally"
+  },
+  {
+    "path": "verification/smoke-ffprobe.json",
+    "status": "missing locally"
+  },
+  {
+    "path": "webapp.py",
+    "status": "DIFFERENT"
+  },
+  {
+    "path": "webui.html",
+    "status": "identical"
+  },
+  {
+    "path": "workspace.py",
+    "status": "DIFFERENT"
+  }
+]
