@@ -4,7 +4,7 @@ Open the editing studio, import a recording, choose the clip count and press **S
 
 After interruption, reopen the project and select **Resume** in Jobs. Resume checks source identity and project revision. It reuses a compatible editorial plan and complete clip bundles with matching hashes. If the source or edits changed, start a new job. Cancellation stops the active job. Each automatic delivery with an external destination uses a separate CLIPPS folder.
 
-Open **Give feedback or revise** on a finished job to add a note and choose framing or caption preferences. A revision creates a new delivery. Select **Remember these choices for this project** to apply the chosen settings to future jobs. Free-text notes remain available for review. Structured settings drive the current revision behavior.
+Open **Give feedback or revise** under a finished clip to leave a rating or note. Requests such as “captions are too large,” “use the full frame” and “plain captions” become structured edits. A revision reuses the original clip's source, story, transcript and timing. CLIPPS saves it as a separate delivery. On approval, **Remember these choices for this project** saves supported edits as preferences for the same content profile. Other notes remain in its feedback record.
 
 To keep new project data on E:, set `CLIPPS_PROJECTS` to the intended project directory before launching. The default still uses the installation's existing projects directory. Continue using E: for the app installation and keep the current model cache configuration.
 

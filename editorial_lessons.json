@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "modules": {
+    "story": {
+      "source": "https://blog.youtube/creator-and-artist-stories/youtube-shorts-deep-dive/",
+      "accessed": "2026-12-07",
+      "applies_to": ["interview", "podcast"],
+      "rule": "Prefer a self-contained opening and a complete thought.",
+      "limit": "Creator practice, not a measured universal retention effect.",
+      "counterexample": "A question-shaped sentence that ends in right? may be an assertion.",
+      "status": "implemented"
+    },
+    "continuity": {
+      "source": "https://www.youtube.com/watch?v=s49Al2CMfTI",
+      "accessed": "2026-12-07",
+      "rule": "Preserve story and rhythm when the benefit of a cut is uncertain.",
+      "limit": "Film-editing principles translated conservatively to spoken excerpts.",
+      "counterexample": "A planned montage can benefit from reordered coverage without changing a quotation.",
+      "status": "implemented"
+    },
+    "caption": {
+      "source": "https://dcmp.org/learn/captioningkey/597DCMP",
+      "accessed": "2026-12-07",
+      "rule": "Use high contrast and a readable scale, with room for captions around the picture.",
+      "limit": "Renderer defaults are CLIPPS product settings, not DCMP-mandated sizes.",
+      "counterexample": "An overlay near a lower third needs placement above it.",
+      "font": {"720p": 44, "1080p": 62},
+      "status": "implemented"
+    },
+    "dialogue": {
+      "source": "https://ffmpeg.org/ffmpeg-filters.html#loudnorm",
+      "accessed": "2026-12-07",
+      "rule": "Measure final program loudness and true peak.",
+      "limit": "Metering cannot establish listening comfort or dialogue intelligibility.",
+      "counterexample": "Silence can produce non-finite loudness measurements.",
+      "status": "implemented"
+    },
+    "postproduction": {
+      "source": "https://www.blackmagicdesign.com/products/davinciresolve/training/",
+      "accessed": "2026-12-07",
+      "rule": "Evaluate audio balance and color per shot before applying global treatment.",
+      "limit": "Training guidance for a human workflow.",
+      "counterexample": "A correct source grade may need no additional treatment.",
+      "status": "proposed"
+    }
+  }
+}

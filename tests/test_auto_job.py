@@ -53,6 +53,34 @@ class AutomaticJobTests(unittest.TestCase):
             self.assertEqual(len(w.load(pid)['clips']), 1)
             event, = editorial.load_checkpoint(dest.parent / 'plan.json', job)['clips']
             self.assertTrue(editorial.artifact_valid(dest, event))
+
+            path = dest.parent / 'feedback.json'
+            feedback = editorial.feedback(path, {'verdict': 'revise', 'clip': 0,
+                                                  'note': 'The captions are too large.'})
+            w.atomic(path, feedback)
+            revised_id = w.start(pid, 'auto', revision_of=jid, feedback_id=feedback[0]['id'])['id']
+            revised = self.wait(pid, revised_id)
+            revision, = editorial.load_checkpoint(Path(revised['files'][0]).parent / 'plan.json', revised)['clips']
+            self.assertEqual(revision['evidence'], event['evidence'])
+            self.assertEqual(revision['start'], event['start'])
+            self.assertLess(revision['render']['font_size'], event['render']['font_size'])
+
+            class Approval:
+                def _json_body(self):
+                    return {'job': revised_id, 'clip': 0, 'verdict': 'keep', 'remember': True}
+
+                def _send(self, status, body):
+                    self.status = status
+
+            reply = Approval()
+            w.api(reply, 'POST', '/api/workspace/feedback', {'id': [pid]})
+            self.assertEqual(reply.status, 200)
+            learned_id = w.start(pid, 'auto', **options)['id']
+            learned = self.wait(pid, learned_id)
+            self.assertEqual(learned['options']['caption_scale'], .8)
+            learned_event, = editorial.load_checkpoint(
+                Path(learned['files'][0]).parent / 'plan.json', learned)['clips']
+            self.assertEqual(learned_event['render']['font_size'], revision['render']['font_size'])
             original_mtime = dest.stat().st_mtime_ns
 
             w.update_job(pid, jid, state='running')

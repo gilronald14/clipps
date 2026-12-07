@@ -3,31 +3,22 @@
   "timezone": "Asia/Manila",
   "phase": "development preview",
   "branch": "dev/autonomous-studio",
-  "base": "131519d2eeaafaf8a3d77e76de6f539851acb8f9",
-  "reconciled_baseline": "78f9411692b0a76598162120d1f0076fd650da92",
-  "delivered": [
-    "server-owned automatic jobs",
-    "active duplicate suppression",
-    "cancellation",
-    "operator-initiated resume",
-    "plan and clip checksum validation",
-    "staged delivery",
-    "versioned EditorialPlan",
-    "speech selection and framing rules",
-    "structured feedback revisions and remembered project preferences"
+  "next": "Validate actual browser journey, semantic answer completeness and varied interview renders, then add targeted visual/audio repairs and licensed asset support.",
+  "implemented": [
+    "Windows baseline reconciliation",
+    "server-owned auto jobs",
+    "resume/cancel/deduplication",
+    "checksum-bound plan and deliverable reuse",
+    "evidence-linked heuristics and runtime lesson catalog",
+    "per-clip plain-language revision reuse with original preservation",
+    "approved profile-scoped preference learning"
   ],
-  "tests": {
-    "passed": 27,
-    "blocked": 1,
-    "block": "WinError 10013 loopback restriction"
-  },
-  "pending": [
-    "complete independent full playback review and diverse corpus",
-    "semantic provider evaluation",
-    "qualified B-roll/music/graphics/color policy and rendering",
-    "clean-install and normal browser acceptance",
-    "E: deployment and package",
-    "persistent free-text editorial learning"
+  "open": [
+    "live Windows GUI",
+    "diverse independent full video/audio review",
+    "licensed assets and advanced treatment",
+    "clean-install lock and shipping package",
+    "advanced preference controls"
   ],
-  "quality_status": "Technical preview. No professional editing approval."
+  "quality_status": "Not approved for professional release"
 }

@@ -1,8 +1,10 @@
 """Versioned source evidence and render decisions for automatic production."""
 import hashlib
+import copy
 import json
 import re
 import uuid
+from pathlib import Path
 
 
 VERSION = 1
@@ -83,6 +85,8 @@ def speech_candidates(transcript, minimum, maximum, duration):
 
 def plan(job, source, hits, layouts, transcript):
     options = job['options']
+    catalog = json.loads(Path(__file__).with_name('editorial_lessons.json').read_text(encoding='utf-8'))
+    lessons = catalog['modules']
     clips = []
     for hit, layout in zip(hits, layouts):
         start, end = hit['start'], hit['end']
@@ -96,6 +100,13 @@ def plan(job, source, hits, layouts, transcript):
             continue
         if interview and any(is_teaser(cue['text']) for cue in spoken):
             continue
+        applicable = ['continuity']
+        if interview and spoken:
+            applicable.append('story')
+        if spoken:
+            applicable.append('caption')
+        if source['audio']:
+            applicable.append('dialogue')
         reasons = ['Preserve the selected source sequence']
         if interview and spoken:
             # Avoid publishing a window that visibly severs its first or last cue.
@@ -111,7 +122,9 @@ def plan(job, source, hits, layouts, transcript):
         aspect = {'Square': '1:1', 'Landscape': '16:9'}.get(options['platform'], '9:16')
         settings = dict(platform=options['platform'], resolution=options['resolution'],
                         aspect=aspect, normalize=source['audio'], caption_style='plain',
-                        font_size=62 if options['resolution'] == '1080p' else 44)
+                        font_size=lessons['caption']['font'][options['resolution']])
+        if options.get('caption_scale'):
+            settings['font_size'] = round(settings['font_size'] * options['caption_scale'])
         if source.get('video', True) and source['width'] > source['height']:
             settings['fit'] = 'blur'
             reasons.append('Keep the full frame when the active speaker is uncertain')
@@ -125,13 +138,46 @@ def plan(job, source, hits, layouts, transcript):
             start=start, end=end, title=f"Highlight at {start:.1f}s",
             evidence={'opening': spoken[:1], 'context': spoken[1:-1], 'closing': spoken[-1:]},
             selection=hit, reasons=reasons,
+            lessons=applicable,
             confidence='heuristic' if spoken else 'signal-only',
             render=settings,
             enhancements={'music': None, 'b_roll': None, 'graphics': None, 'color': 'preserve'},
         ))
-    payload = dict(version=VERSION, lesson_version=LESSON_VERSION, key=job_key(job),
+    referenced = {key for event in clips for key in event['lessons']}
+    payload = dict(version=VERSION, lesson_version=catalog['version'], key=job_key(job),
+                   lessons={key: lessons[key] for key in sorted(referenced)},
                    transcript=transcript, clips=clips, revision_of=options.get('revision_of'))
+    return seal(payload)
+
+
+def seal(payload):
     return dict(payload, checksum=fingerprint(payload))
+
+
+def revise(original, job):
+    """Re-render one clip with its original transcript, story and edit decisions."""
+    options = job['options']
+    result = copy.deepcopy(original)
+    index = options['revision_clip']
+    event = result['clips'][index]
+    settings = event['render']
+    changes = options['changes']
+    if changes.get('framing') == 'full' and settings.get('fit') == 'stack':
+        settings['fit'] = 'blur'
+        for key in ('anchors', 'camera'):
+            settings.pop(key, None)
+    if 'captions' in changes:
+        if changes['captions'] == 'word' and not any(cue.get('words') for cue in result['transcript']):
+            raise ValueError('Word emphasis requires a transcript with word timing')
+        settings['caption_style'] = changes['captions']
+    if 'caption_scale' in changes:
+        settings['font_size'] = max(12, min(100, round(settings['font_size'] * changes['caption_scale'])))
+    if settings == original['clips'][index]['render']:
+        raise ValueError('The requested change would leave this clip unchanged')
+    event['revision'] = {'job': options['revision_of'], 'clip': index,
+                         'feedback_id': options['feedback_id'], 'changes': changes}
+    result.update(key=job_key(job), clips=[event], revision_of=options['revision_of'])
+    return seal(result)
 
 
 def load_checkpoint(path, job):
@@ -168,8 +214,8 @@ def artifact_valid(dest, event):
 
 def feedback(path, body):
     verdict = body.get('verdict')
-    if verdict not in ('keep', 'revise'):
-        raise ValueError('Choose keep or revise')
+    if verdict not in ('keep', 'revise', 'reject'):
+        raise ValueError('Choose approve, revise or reject')
     framing = body.get('framing', 'auto')
     captions = body.get('captions', 'plain')
     if framing not in ('auto', 'full') or captions not in ('plain', 'word'):
@@ -177,6 +223,29 @@ def feedback(path, body):
     note = body.get('note', '')
     if not isinstance(note, str) or len(note) > 1000:
         raise ValueError('Feedback must be at most 1,000 characters')
+    changes = {}
+    if framing == 'full':
+        changes['framing'] = framing
+    if captions == 'word':
+        changes['captions'] = captions
+    normalized = note.casefold()
+    if re.search(r'(caption|subtitle).*(too (large|big)|smaller)|smaller.*(caption|subtitle)', normalized):
+        changes['caption_scale'] = .8
+    elif re.search(r'(caption|subtitle).*(too small|larger|bigger)|larger.*(caption|subtitle)', normalized):
+        changes['caption_scale'] = 1.2
+    if re.search(r'plain captions|stop.*caption.*animat', normalized):
+        changes['captions'] = 'plain'
+    if re.search(r'fewer zoom|no zoom|full frame|too (close|cropped)', normalized):
+        changes['framing'] = 'full'
+    if verdict == 'revise' and not changes:
+        raise ValueError('Try a supported correction such as “captions are too large” or “use the full frame.”')
+    rating = body.get('rating')
+    if rating is not None and (type(rating) is not int or not 1 <= rating <= 5):
+        raise ValueError('Choose a rating from one to five')
     history = json.loads(path.read_text(encoding='utf-8')) if path.exists() else []
-    history.append(dict(id=uuid.uuid4().hex, verdict=verdict, framing=framing, captions=captions, note=note))
+    history.append(dict(id=uuid.uuid4().hex, verdict=verdict, note=note, rating=rating,
+                        clip=body['clip'], timestamp=body.get('timestamp'),
+                        scope='project' if body.get('remember') is True else 'clip',
+                        changes=changes, status={'keep': 'approved', 'reject': 'rejected',
+                                                 'revise': 'proposed'}[verdict]))
     return history

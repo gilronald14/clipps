@@ -292,7 +292,7 @@ def update_job(pid, jid, **values):
         atomic(folder(pid) / 'project.json', p)
 
 
-def start(pid, action, clip_ids=None, language='auto', model='base', count=7, min_sec=20, max_sec=45, profile='auto', platform='YouTube Shorts', resolution='720p', out_dir=None, mode='scan', revision_of=None):
+def start(pid, action, clip_ids=None, language='auto', model='base', count=7, min_sec=20, max_sec=45, profile='auto', platform='YouTube Shorts', resolution='720p', out_dir=None, mode='scan', revision_of=None, feedback_id=None):
     with LOCK:
         if LEGACY_BUSY():
             raise ValueError('The automatic generator is running. Wait or stop it first.')
@@ -315,7 +315,7 @@ def start(pid, action, clip_ids=None, language='auto', model='base', count=7, mi
         if mode not in ('scan', 'analyze'):
             raise ValueError('Unknown analysis mode')
         smart = action == 'analyze' or (action == 'auto' and mode == 'analyze')
-        if smart and p['source']['audio'] and not p['transcript']:
+        if smart and not revision_of and p['source']['audio'] and not p['transcript']:
             # Smart transcription is optional. Detect missing packages before
             # creating a background job so the UI shows actionable advice.
             from importlib.util import find_spec
@@ -348,17 +348,21 @@ def start(pid, action, clip_ids=None, language='auto', model='base', count=7, mi
             preferences = folder(pid) / 'editorial-preferences.json'
             if preferences.exists():
                 saved = json.loads(preferences.read_text(encoding='utf-8'))
-                opts.update(framing=saved['framing'], captions=saved['captions'])
+                opts.update(saved.get(profile, {}))
             if revision_of:
                 previous = next((j for j in p['jobs'] if j['id'] == revision_of and j['action'] == 'auto'), None)
-                if not previous or not previous['files']:
+                if not previous or not previous['files'] or identity(p['source']['path']) != previous['source_identity']:
                     raise ValueError('Choose a completed automatic job to revise')
                 history_path = folder(pid) / previous['id'] / 'feedback.json'
                 if not history_path.exists():
                     raise ValueError('Save revision feedback first')
-                feedback = json.loads(history_path.read_text(encoding='utf-8'))[-1]
+                history = json.loads(history_path.read_text(encoding='utf-8'))
+                feedback = next((entry for entry in history if entry['id'] == feedback_id), None)
+                if not feedback or not feedback['changes']:
+                    raise ValueError('Choose feedback with a supported correction')
                 opts.update(revision_of=revision_of, feedback_id=feedback['id'],
-                            framing=feedback['framing'], captions=feedback['captions'])
+                            revision_clip=feedback['clip'], changes=feedback['changes'],
+                            profile=previous['options']['profile'], count=1)
             for existing in reversed(p['jobs']):
                 if existing['id'] in ACTIVE and existing['action'] == 'auto' and existing['options'] == opts:
                     return existing
@@ -472,6 +476,13 @@ def worker(p, job, selected, language, model):
             update_job(pid, jid, state='completed', stage='completed')
         elif job['action'] == 'auto' and (work / 'plan.json').exists():
             checkpoint = editorial.load_checkpoint(work / 'plan.json', job)
+            finish_auto(p, job, checkpoint, work, run, ctl)
+        elif job['action'] == 'auto' and job['options'].get('revision_of'):
+            previous_id = job['options']['revision_of']
+            previous = next(j for j in p['jobs'] if j['id'] == previous_id)
+            original = editorial.load_checkpoint(folder(pid) / previous_id / 'plan.json', previous)
+            checkpoint = editorial.revise(original, job)
+            atomic(work / 'plan.json', checkpoint)
             finish_auto(p, job, checkpoint, work, run, ctl)
         elif job['action'] in ('scan','analyze','auto'):
             transcript = None
@@ -866,7 +877,7 @@ def api(handler, method, route, query):
             elif op == 'save':
                 result = save(pid, body)
             elif op in ('export', 'preview', 'analyze', 'scan', 'proxy', 'waveform', 'auto'):
-                result = start(pid, op, body.get('clips'), body.get('language', 'auto'), body.get('model', 'base'), body.get('count', 7), body.get('min_sec', 20), body.get('max_sec', 45), body.get('profile','auto'), body.get('platform','YouTube Shorts'), body.get('resolution','720p'), body.get('out_dir'), body.get('mode', 'scan'), body.get('revision_of'))
+                result = start(pid, op, body.get('clips'), body.get('language', 'auto'), body.get('model', 'base'), body.get('count', 7), body.get('min_sec', 20), body.get('max_sec', 45), body.get('profile','auto'), body.get('platform','YouTube Shorts'), body.get('resolution','720p'), body.get('out_dir'), body.get('mode', 'scan'), body.get('revision_of'), body.get('feedback_id'))
             elif op == 'resume':
                 result = resume(pid, body['job'])
             elif op == 'feedback':
@@ -875,13 +886,26 @@ def api(handler, method, route, query):
                     job = next((j for j in project['jobs'] if j['id'] == body['job'] and j['action'] == 'auto'), None)
                     if not job or not job['files']:
                         raise ValueError('No automatic delivery found')
+                    clip = body.get('clip')
+                    if type(clip) is not int or not 0 <= clip < len(job['files']):
+                        raise ValueError('Choose a delivered clip')
+                    if body.get('timestamp') is not None:
+                        body['timestamp'] = number(body['timestamp'], 0, 600)
                     path = folder(pid) / job['id'] / 'feedback.json'
                     result = editorial.feedback(path, body)
+                    result[-1].update(project=pid, version=job['id'], recorded_at=time.time(),
+                                      technical_verification='completed' if job['state'] == 'completed' else job['state'])
                     atomic(path, result)
-                    if body.get('remember') is True:
-                        latest = result[-1]
-                        atomic(folder(pid) / 'editorial-preferences.json',
-                               {key: latest[key] for key in ('framing', 'captions')})
+                    latest = result[-1]
+                    if latest['scope'] == 'project' and latest['status'] == 'approved':
+                        preferences = folder(pid) / 'editorial-preferences.json'
+                        saved = json.loads(preferences.read_text(encoding='utf-8')) if preferences.exists() else {}
+                        profile = job['options']['profile']
+                        changes = latest['changes']
+                        if job['options'].get('changes'):
+                            changes = dict(job['options']['changes'], **changes)
+                        saved.setdefault(profile, {}).update(changes)
+                        atomic(preferences, saved)
             elif op == 'cancel':
                 with LOCK:
                     j = ACTIVE.get(body['job'])
