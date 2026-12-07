@@ -10,6 +10,8 @@ MUSIC_PURPOSES = {
     "reflective": ("i learned", "what i realized", "looking back", "i remember"),
     "curious": ("how it works", "let me show you", "what if", "the experiment"),
 }
+PRODUCT_CONTEXT = ("headset", "resolution", "mixed reality", "product", "megapixels")
+PRICE_MENTION = re.compile(r"\$\s*([0-9][0-9,]*(?:\.[0-9]{1,2})?)")
 SENSITIVE_CONTEXT = {"death", "died", "grief", "trauma", "abuse", "suicide"}
 SOURCE_SUFFIXES = {
     "music": {".aac", ".flac", ".m4a", ".mp3", ".ogg", ".opus", ".wav"},
@@ -82,6 +84,21 @@ def decision(asset, reason, cue=None, **timeline):
     return record
 
 
+def comparison_cues(passage, duration):
+    """Find a sustained spoken product-price comparison, with no inferred offers."""
+    if duration < 16:
+        return []
+    distinct_prices = {}
+    for cue in passage:
+        for value in PRICE_MENTION.findall(cue["text"]):
+            distinct_prices.setdefault(value.replace(",", ""), cue)
+    text = words(" ".join(cue["text"] for cue in passage))
+    if len(distinct_prices) != 2 or sum(contains(text, tag) for tag in PRODUCT_CONTEXT) < 2:
+        return []
+    cues = list(distinct_prices.values())
+    return cues if cues[0]["start"] + 2 <= cues[1]["start"] else []
+
+
 def select(event, transcript, profile, source_has_audio, *, manifest_path=None):
     """Plan an optional dialogue bed and a single evidence-anchored cutaway.
 
@@ -102,11 +119,23 @@ def select(event, transcript, profile, source_has_audio, *, manifest_path=None):
     if source_has_audio and not SENSITIVE_CONTEXT.intersection(text.split()):
         for mood, hints in MUSIC_PURPOSES.items():
             cue = next((cue for cue in passage if any(contains(words(cue["text"]), hint) for hint in hints)), None)
-            track = next((asset for asset in eligible if asset["kind"] == "music" and mood in asset["tags"]), None)
+            track = next((asset for asset in eligible if asset["kind"] == "music"
+                          and mood in asset["tags"] and asset.get("instrumentation") != "vocals"), None)
             if cue and track and end - start >= 8:
                 chosen["music"] = decision(track, f"Quiet {mood} bed supports the documented spoken cue.", cue,
                                            mood=mood)
                 break
+        if not chosen["music"]:
+            cues = comparison_cues(passage, end - start)
+            track = next((asset for asset in eligible if asset["kind"] == "music"
+                          and "product_comparison" in asset["tags"]
+                          and asset.get("instrumentation") == "instrumental"), None)
+            if cues and track:
+                chosen["music"] = decision(
+                    track, "A low instrumental bed connects the two spoken price points without competing with dialogue.",
+                    cues[0], mood="product_comparison",
+                    comparison_evidence=[{"source_start": cue["start"], "source_end": cue["end"]} for cue in cues],
+                )
     for cue in passage:
         # Leave both the hook and ending with the original footage.
         left, right = max(cue["start"], start + 2), min(cue["end"], end - 2)
@@ -174,7 +203,7 @@ def apply(source, output, enhancements, run, *, duration, width, height, b_roll=
         filters.append(
             "[0:a:0]aresample=48000,aformat=channel_layouts=stereo,asplit=2[dialogue][key];"
             f"[{index}:a:0]aresample=48000,aformat=channel_layouts=stereo,atrim=duration={duration:.4f},"
-            "asetpts=PTS-STARTPTS,volume=-18dB,"
+            f"asetpts=PTS-STARTPTS,volume={-24 if track.get('gain_db') == -24 else -18}dB,"
             f"afade=t=in:d={fade:.4f},afade=t=out:st={duration-fade:.4f}:d={fade:.4f}[bed];"
             "[bed][key]sidechaincompress=threshold=0.025:ratio=8:attack=20:release=350[ducked];"
             "[dialogue][ducked]amix=inputs=2:duration=first:normalize=0,"

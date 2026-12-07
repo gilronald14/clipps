@@ -7,6 +7,7 @@ from pathlib import Path
 KEYWORD = re.compile(r'\d|[A-Z]{2,}')
 STOP = set('about actually after again always because before being could does from going have into just like more really should that their them then there these thing think this those through what when where which while with would your'.split())
 CONNECTED = set('a an the in of to from with at our their his her its my your'.split())
+PRODUCT_SPELLING = {'quest3': 'Quest\u202f3', 'quest3s': 'Quest\u202f3S'}
 
 
 def _measure(size):
@@ -51,6 +52,9 @@ def _words(clip, transcript):
                 measured = False
             for word, begin, finish in candidates:
                 if word and finish > begin:
+                    key = word.rstrip('.,!?').casefold()
+                    if key in PRODUCT_SPELLING:
+                        word = PRODUCT_SPELLING[key] + word[len(key):]
                     yield word, offset + begin - left, offset + finish - left, measured
         offset += right - left
 
@@ -172,7 +176,7 @@ def build(clip, transcript, width, height):
         rendered = []
         for line in lines:
             styled = []
-            for word in line.split():
+            for word in line.split(' '):
                 txt = _safe(word)
                 if word_index == selected:
                     when = max(0, int((phrase[word_index][1] - start) * 1000))

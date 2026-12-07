@@ -1,0 +1,102 @@
+{
+  "provider": {
+    "provider": "offline_distributional_experimental",
+    "status": "experimental",
+    "scored": 10,
+    "limitation": "Topical relevance only; standalone context, payoff and qualifiers require editorial review."
+  },
+  "labels": 10,
+  "reference_documents": 122,
+  "fit_ms": 146.6,
+  "rerank_ms": 3.4,
+  "peak_process_ram_mib": 32.7,
+  "gpu_device_used_mib_before": "1592",
+  "gpu_device_used_mib_after": "1592",
+  "gpu_compute": "none: NumPy CPU",
+  "baseline_ndcg_at_5": 0.6693,
+  "experimental_ndcg_at_5": 0.747,
+  "baseline_order": [
+    [
+      1127.98,
+      1176.58
+    ],
+    [
+      619.04,
+      649.24
+    ],
+    [
+      2293.8,
+      2326.6
+    ],
+    [
+      1483.7,
+      1508.84
+    ],
+    [
+      2489.3,
+      2515.62
+    ],
+    [
+      2029.6,
+      2085.52
+    ],
+    [
+      1961.9,
+      1999.9
+    ],
+    [
+      2410.8,
+      2460.14
+    ],
+    [
+      1044.18,
+      1081.1
+    ],
+    [
+      521.58,
+      553.74
+    ]
+  ],
+  "experimental_order": [
+    [
+      1127.98,
+      1176.58
+    ],
+    [
+      619.04,
+      649.24
+    ],
+    [
+      1044.18,
+      1081.1
+    ],
+    [
+      2293.8,
+      2326.6
+    ],
+    [
+      1961.9,
+      1999.9
+    ],
+    [
+      2410.8,
+      2460.14
+    ],
+    [
+      1483.7,
+      1508.84
+    ],
+    [
+      2489.3,
+      2515.62
+    ],
+    [
+      2029.6,
+      2085.52
+    ],
+    [
+      521.58,
+      553.74
+    ]
+  ]
+}

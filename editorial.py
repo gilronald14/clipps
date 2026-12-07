@@ -5,6 +5,7 @@ import json
 import re
 import uuid
 import editorial_assets
+import motion_graphics
 from pathlib import Path
 
 
@@ -156,6 +157,9 @@ def plan(job, source, hits, layouts, transcript):
         if spoken:
             clips[-1]['enhancements'].update(editorial_assets.select(
                 clips[-1], transcript, hit.get('profile_used', options['profile']), source['audio']))
+            if aspect == '9:16' and not clips[-1]['enhancements'].get('b_roll'):
+                clips[-1]['enhancements']['graphics'] = motion_graphics.plan(clips[-1], transcript)
+            apply_creative_preferences(clips[-1], options)
             if any(clips[-1]['enhancements'].get(key) for key in ('music', 'b_roll')):
                 applicable.append('licensed_assets')
     referenced = {key for event in clips for key in event['lessons']}
@@ -167,6 +171,16 @@ def plan(job, source, hits, layouts, transcript):
 
 def seal(payload):
     return dict(payload, checksum=fingerprint(payload))
+
+
+def apply_creative_preferences(event, preferences):
+    effects = event['enhancements']
+    if preferences.get('graphics') == 'off':
+        effects['graphics'] = []
+    if preferences.get('music') == 'off':
+        effects['music'] = None
+    elif preferences.get('music') == 'quieter' and effects.get('music'):
+        effects['music']['gain_db'] = -24
 
 
 def revise(original, job):
@@ -200,7 +214,9 @@ def revise(original, job):
                 settings['font_size'] = normalized(proposed)
         else:
             settings['font_size'] = max(12, min(100, proposed))
-    if settings == original['clips'][index]['render']:
+    prior = original['clips'][index]
+    apply_creative_preferences(event, changes)
+    if settings == prior['render'] and event['enhancements'] == prior['enhancements']:
         raise ValueError('The requested change would leave this clip unchanged')
     event['revision'] = {'job': options['revision_of'], 'clip': index,
                          'feedback_id': options['feedback_id'], 'changes': changes}
@@ -265,6 +281,12 @@ def feedback(path, body):
         changes['captions'] = 'plain'
     if re.search(r'fewer zoom|no zoom|full frame|too (close|cropped)', normalized):
         changes['framing'] = 'full'
+    if re.search(r'no graphics|remove.*graphic', normalized):
+        changes['graphics'] = 'off'
+    if re.search(r'no music|remove.*music', normalized):
+        changes['music'] = 'off'
+    elif re.search(r'music.*(too loud|quieter)|quieter music', normalized):
+        changes['music'] = 'quieter'
     if verdict == 'revise' and not changes:
         raise ValueError('Try a supported correction such as “captions are too large” or “use the full frame.”')
     rating = body.get('rating')

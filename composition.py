@@ -91,8 +91,14 @@ def direct_shots(samples, cuts, start, end, width, height):
                      camera_reason='Full image retained when source cuts cannot be tracked reliably')]
     bounds = [start, *cuts, end]
     shots = []
+    spacing = statistics.median(b[0]-a[0] for a, b in zip(samples, samples[1:])) if len(samples) > 1 else 0
+    guard = min(.2, max(0, spacing / 2))
     for a, b in zip(bounds, bounds[1:]):
-        frames = [(t, boxes) for t, boxes in samples if a <= t < b]
+        # The face sampler rounds to its output cadence; a sample close to a
+        # measured source cut can already depict the following shot.
+        left = a + guard if a != start else a
+        right = b - guard if b != end else b
+        frames = [(t, boxes) for t, boxes in samples if left <= t < right]
         decision = direct_shot(frames, width, height)
         shots.append(dict(start=a, end=b, **decision))
     return shots
@@ -136,39 +142,45 @@ def direct_shot(samples, width, height):
 
     # Height bounds enlargement. A 480p source uses a taller sharp window than
     # fitting the landscape image, while keeping more source pixels per face.
-    focus_fraction = min(1, max(.58, height / 720))
-    crop_width = min(1, height / width * (9/16) / focus_fraction)
+    preferred_fraction = min(1, max(.58, height / 720))
     centers = [x+w/2 for _, (x, _, w, _) in single]
     center = statistics.median(centers)
-    half = crop_width / 2
 
-    def fits(anchor, box):
-        left = min(1-crop_width, max(0, anchor-half))
-        x, _, w, _ = box
-        margin = min(w*.22, .04)
-        return left + margin <= x and x+w <= left+crop_width-margin
+    def fits(anchor, box, crop_width):
+        left = min(1-crop_width, max(0, anchor-crop_width/2))
+        x, _, face_w, _ = box
+        side_room = min(face_w*.35, .045)
+        return left + side_room <= x and x + face_w <= left + crop_width - side_room
 
-    if all(fits(center, box) for _, box in single):
-        camera = [[single[0][0], round(center, 4), .5]]
-    else:
-        # Filter adjacent positions within a shot. Insufficient headroom or
-        # a detector jump makes the full-frame option safer.
-        if max(abs(a-b) for a, b in zip(centers, centers[1:])) > .18:
+    def result(fraction, camera, style):
+        result_evidence = dict(evidence, crop_fit_samples=len(single),
+                               face_area_ratio=round(statistics.median(box[2]*box[3] for _, box in single), 4))
+        return dict(fit='follow', camera=camera, focus_fraction=round(fraction, 3),
+                    camera_evidence=result_evidence, camera_reason=style)
+
+    medium_fraction = max(.58, preferred_fraction * .82)
+    for fraction in dict.fromkeys((preferred_fraction, medium_fraction)):
+        crop_width = min(1, height / width * (9/16) / fraction)
+        if all(fits(center, box, crop_width) for _, box in single):
+            reason = ('Stable single-subject crop within the original camera shot'
+                      if fraction == preferred_fraction else 'Wider stable crop preserves more space around the subject')
+            return result(fraction, [[single[0][0], round(center, 4), .5]], reason)
+
+    # Prefer a stable medium frame to artificial camera motion. Tracking is
+    # a fallback when a credible subject actually moves within the shot.
+    if max(abs(a-b) for a, b in zip(centers, centers[1:])) > .18:
+        return fallback
+    crop_width = min(1, height / width * (9/16) / medium_fraction)
+    camera = []
+    for i, (t, box) in enumerate(single):
+        x = statistics.median(centers[max(0, i-2):i+3])
+        if not fits(x, box, crop_width):
             return fallback
-        camera = []
-        for i, (t, box) in enumerate(single):
-            x = statistics.median(centers[max(0, i-2):i+3])
-            if not fits(x, box):
-                return fallback
-            if not camera or abs(x - camera[-1][1]) > .025:
-                camera.append([round(t, 3), round(x, 4), .5])
-        if len(camera) > 128:
-            return fallback
-    evidence['crop_fit_samples'] = len(single)
-    evidence['face_area_ratio'] = round(statistics.median(box[2]*box[3] for _, box in single), 4)
-    return dict(fit='follow', camera=camera, focus_fraction=round(focus_fraction, 3),
-                camera_evidence=evidence,
-                camera_reason='Stable single-subject crop within the original camera shot')
+        if not camera or abs(x - camera[-1][1]) > .025:
+            camera.append([round(t, 3), round(x, 4), .5])
+    if len(camera) > 128:
+        return fallback
+    return result(medium_fraction, camera, 'Tracked medium crop follows measured subject movement')
 
 
 def render_parts(segments, clip):

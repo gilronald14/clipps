@@ -19,6 +19,8 @@ import composition
 import editorial
 import story
 import editorial_assets
+import motion_graphics
+import semantic_editor
 
 ROOT = Path(__file__).resolve().parent
 DATA = Path(os.environ.get('CLIPPS_PROJECTS', ROOT / 'projects')).resolve()
@@ -527,6 +529,8 @@ def worker(p, job, selected, language, model):
                 passages = story.select(cues_for_ranking, opts['min_sec'], opts['max_sec'],
                                         p['source']['duration'],
                                         profile='podcast' if opts['profile'] == 'podcast' else 'interview')
+                passages, semantic_report = semantic_editor.rerank(cues_for_ranking, passages)
+                update_job(pid, jid, semantic=semantic_report)
                 hits = [dict(hit, shot_aware=True) for hit in passages[:opts['count'] * 2]]
                 if not hits:
                     update_job(pid, jid, analysis_warning='No transcript passages passed the offline story evidence checks.')
@@ -815,6 +819,13 @@ def render(p, c, dest, run):
         cmd += ['-vf', 'subtitles=captions.ass', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', str(c.get('crf',20)), '-c:a', 'copy']
     else:
         cmd += ['-c', 'copy']
+    graphics = motion_graphics.build(effects.get('graphics'), w, h)
+    if graphics:
+        (work / 'graphics.ass').write_text(graphics, encoding='utf-8')
+        if '-vf' in cmd:
+            cmd[cmd.index('-vf') + 1] += ',subtitles=graphics.ass'
+        else:
+            cmd = cmd[:-2] + ['-vf', 'subtitles=graphics.ass', '-c:v', 'libx264', '-crf', '20', '-c:a', 'copy']
     if c['normalize'] and not c['mute'] and p['source']['audio']:
         norm = 'loudnorm=I=-16:TP=-1.5:LRA=11'
         run(['ffmpeg','-nostdin','-v','info'] + final_input +
