@@ -1,6 +1,7 @@
 """Versioned source evidence and render decisions for automatic production."""
 import hashlib
 import json
+import re
 import uuid
 
 
@@ -8,10 +9,21 @@ VERSION = 1
 LESSON_VERSION = 1
 ARTIFACT_SUFFIXES = ('.mp4', '.srt', '.vtt', '.json')
 TEASER_MARKERS = ('about to interview', 'coming up', 'stay tuned')
+DEPENDENT_OPENING = re.compile(
+    r"^(?:so,? )?(?:are there ones|what about|what do you mean|how does that|why is that)\b",
+    re.IGNORECASE,
+)
 
 
 def is_teaser(text):
     return any(phrase in text.casefold() for phrase in TEASER_MARKERS)
+
+
+def is_hook_question(text):
+    return text.endswith('?') and bool(re.match(
+        r"^(?:so,? )?(?:who|what|where|when|why|how|is|are|can|could|do|did|does|would|will)\b",
+        text, re.IGNORECASE
+    ))
 
 
 def fingerprint(value):
@@ -33,9 +45,9 @@ def speech_candidates(transcript, minimum, maximum, duration):
             continue
         if text.lower().startswith(('and then ', 'but then ', 'because ', 'as i said ')):
             continue
-        if text.endswith('?') and len(text.split()) < 5:
+        if text.endswith('?') and (len(text.split()) < 5 or not is_hook_question(text)):
             continue
-        if is_teaser(text) or (text.endswith('?') and
+        if is_teaser(text) or DEPENDENT_OPENING.match(text) or (text.endswith('?') and
                                text.lower().endswith(("that's happening?", "that happen?", "do that?"))):
             continue
         start = max(0, opening['start'] - .12)
@@ -55,7 +67,7 @@ def speech_candidates(transcript, minimum, maximum, duration):
                 start = max(start, cues[index-1]['end'])
             if end-start < minimum:
                 continue
-            question = text.endswith('?')
+            question = is_hook_question(text)
             candidates.append(dict(start=start, end=end, peak=opening['start'],
                                    score=(2 if question else 1) - abs(span - 32) / 100,
                                    profile_used='interview',

@@ -435,6 +435,8 @@ def worker(p, job, selected, language, model):
             raise InterruptedError('Cancelled')
     try:
         work.mkdir(exist_ok=True)
+        if ctl['cancel'].is_set():
+            raise InterruptedError('Cancelled')
         update_job(pid, jid, state='running', stage=job['action'])
         if job['action'] == 'proxy':
             source = p['source']

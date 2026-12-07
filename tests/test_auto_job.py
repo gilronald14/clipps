@@ -20,6 +20,8 @@ class AutomaticJobTests(unittest.TestCase):
         hits = editorial.speech_candidates(transcript, 7, 11, 22)
         self.assertEqual(len(hits), 1)
         self.assertGreater(hits[0]['start'], 9)
+        self.assertFalse(editorial.is_hook_question('We run this every morning, right?'))
+        self.assertTrue(editorial.is_hook_question('How did the project get started?'))
 
     def wait(self, pid, jid):
         deadline = time.monotonic() + 40
@@ -66,3 +68,14 @@ class AutomaticJobTests(unittest.TestCase):
             w.resume(pid, jid)
             self.wait(pid, jid)
             self.assertTrue(editorial.artifact_valid(dest, event))
+
+            with w.LOCK:
+                cancelled = w.start(pid, 'auto', **options)['id']
+                w.ACTIVE[cancelled]['cancel'].set()
+            deadline = time.monotonic() + 5
+            while cancelled in w.ACTIVE and time.monotonic() < deadline:
+                time.sleep(.05)
+            self.assertNotIn(cancelled, w.ACTIVE)
+            job = next(j for j in w.load(pid)['jobs'] if j['id'] == cancelled)
+            self.assertEqual(job['state'], 'cancelled')
+            self.assertFalse((root / 'outputs' / f'CLIPPS-{cancelled}').exists())
