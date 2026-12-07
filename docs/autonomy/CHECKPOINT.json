@@ -1,24 +1,21 @@
 {
   "date": "2026-12-07",
   "timezone": "Asia/Manila",
-  "phase": "development preview",
+  "phase": "phase 2 development preview",
   "branch": "dev/autonomous-studio",
-  "next": "Validate actual browser journey, semantic answer completeness and varied interview renders, then add targeted visual/audio repairs and licensed asset support.",
-  "implemented": [
-    "Windows baseline reconciliation",
-    "server-owned auto jobs",
-    "resume/cancel/deduplication",
-    "checksum-bound plan and deliverable reuse",
-    "evidence-linked heuristics and runtime lesson catalog",
-    "per-clip plain-language revision reuse with original preservation",
-    "approved profile-scoped preference learning"
+  "pr": 3,
+  "implementation": "bb8bffe24643a2b1994b81691ee1cbaddf237ec2",
+  "evidence": [
+    "docs/autonomy/PHASE_2.md",
+    "docs/autonomy/evidence/phase2-renders.json"
   ],
-  "open": [
-    "live Windows GUI",
-    "diverse independent full video/audio review",
-    "licensed assets and advanced treatment",
-    "clean-install lock and shipping package",
-    "advanced preference controls"
+  "pending": [
+    "Measure a local semantic entailment model on target PC",
+    "Confirm standalone story and full audio playback on diverse clips",
+    "Detect burned-in lower thirds and strengthen question-answer checks",
+    "Review a real mix with an approved asset catalog",
+    "Validate packaging and normal Windows browser run"
   ],
-  "quality_status": "Not approved for professional release"
+  "quality_status": "Development preview. Independent sampled frames/subtitles only. Full editorial approval remains pending.",
+  "deadline": "2026-12-13"
 }
