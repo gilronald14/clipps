@@ -41,8 +41,11 @@ def illustration(event, cue_rows):
                     r'\s*(?:and )?it shattered[.!]', outcome['text'], re.I):
                 start = cue['start'] - event['start']
                 end = min(event['end'], outcome['end'] + 1.2) - event['start']
+                timed = next((word['start'] for word in outcome.get('words', [])
+                              if word['text'].strip().rstrip('.!').casefold() == 'shattered'), None)
+                impact = outcome['end'] if timed is None else timed
                 return [dict(kind='illustration', layout='panel', start=start, end=end,
-                             impact=outcome['start'] - event['start'], title='Virtual ping-pong',
+                             impact=impact - event['start'], title='Virtual ping-pong',
                              detail='Illustration of the story', cues=[index, outcome_index],
                              reason='Illustrate the narrated drop without implying recorded demo footage')]
     return []

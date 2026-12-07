@@ -1,0 +1,667 @@
+[
+  {
+    "name": "quest",
+    "timeline": [
+      {
+        "start": 621.6,
+        "end": 649.24
+      }
+    ],
+    "duration": 27.74325,
+    "dimensions": [
+      1080,
+      1920
+    ],
+    "sha256": "8e0a5262168a339ad3089d9ba4191115707719502cfccfc31e40639d4d45a3c4",
+    "audio": {
+      "input_i": "-15.86",
+      "input_tp": "-1.47",
+      "input_lra": "3.50"
+    },
+    "graphics": [
+      {
+        "kind": "context",
+        "start": 0.35,
+        "end": 3.8,
+        "title": "Quest 3 vs Quest 3S",
+        "detail": "Mixed reality headsets",
+        "cues": [
+          221,
+          222,
+          219,
+          220
+        ],
+        "reason": "Name the products before the spoken comparison"
+      },
+      {
+        "kind": "price",
+        "layout": "panel",
+        "start": 22.820000000000004,
+        "end": 26.820000000000004,
+        "title": "Quest 3  $500   |   Quest 3S  $299",
+        "rows": [
+          "Quest 3     $500",
+          "Quest 3S  $299"
+        ],
+        "detail": "$201 difference \u2022 Prices cited in interview",
+        "difference": "$201 difference",
+        "cues": [
+          221,
+          222,
+          219,
+          220
+        ],
+        "reason": "Compare the two spoken historical prices"
+      }
+    ],
+    "hook": {
+      "kind": "speech_restart",
+      "previous_start": 619.04,
+      "cue_ids": [
+        219
+      ],
+      "edit_start": 621.6,
+      "reason": "Start at the named subject after a spoken restart"
+    },
+    "qc": {
+      "story_verified": false,
+      "black_intervals": [],
+      "repair_attempts": [],
+      "composition": [
+        {
+          "start": 621.6,
+          "end": 625.249625,
+          "fit": "follow",
+          "camera": [
+            [
+              621.6,
+              0.4703,
+              0.5
+            ]
+          ],
+          "focus_fraction": 0.667,
+          "camera_evidence": {
+            "sample_count": 18,
+            "face_samples": 18,
+            "crop_fit_samples": 18,
+            "face_area_ratio": 0.0678
+          },
+          "camera_reason": "Stable single-subject crop within the original camera shot"
+        },
+        {
+          "start": 625.249625,
+          "end": 629.629,
+          "fit": "follow",
+          "camera": [
+            [
+              625.4,
+              0.7289,
+              0.5
+            ]
+          ],
+          "focus_fraction": 0.667,
+          "camera_evidence": {
+            "sample_count": 21,
+            "face_samples": 21,
+            "crop_fit_samples": 21,
+            "face_area_ratio": 0.0109
+          },
+          "camera_reason": "Stable single-subject crop within the original camera shot"
+        },
+        {
+          "start": 629.629,
+          "end": 633.0907920000001,
+          "fit": "follow",
+          "camera": [
+            [
+              629.8000000000001,
+              0.509,
+              0.5
+            ]
+          ],
+          "focus_fraction": 0.667,
+          "camera_evidence": {
+            "sample_count": 16,
+            "face_samples": 16,
+            "crop_fit_samples": 16,
+            "face_area_ratio": 0.0434
+          },
+          "camera_reason": "Stable single-subject crop within the original camera shot"
+        },
+        {
+          "start": 633.0907920000001,
+          "end": 649.24,
+          "fit": "follow",
+          "camera": [
+            [
+              633.2,
+              0.4648,
+              0.5
+            ]
+          ],
+          "focus_fraction": 0.667,
+          "camera_evidence": {
+            "sample_count": 80,
+            "face_samples": 80,
+            "crop_fit_samples": 80,
+            "face_area_ratio": 0.0667
+          },
+          "camera_reason": "Stable single-subject crop within the original camera shot"
+        }
+      ],
+      "independent_review": "pending"
+    },
+    "captions": {
+      "phrases": 15,
+      "word_timed": 15,
+      "estimated_timing": 0,
+      "max_lines": 2,
+      "max_unscaled_width_px": 791.4,
+      "max_target_width_px": 799.2,
+      "horizontally_fitted_phrases": 0,
+      "measured_by": "font-metrics",
+      "font_px": 62,
+      "font_phone_px": 20.7,
+      "position_y_px": 1498,
+      "keyword_emphases": 8,
+      "fast_phrases": 5,
+      "subject_overlap_estimate": 0
+    }
+  },
+  {
+    "name": "ping_pong_sampled_frame",
+    "timeline": [
+      {
+        "start": 1057.68,
+        "end": 1081.1
+      }
+    ],
+    "duration": 23.5,
+    "dimensions": [
+      1080,
+      1920
+    ],
+    "sha256": "b06b5779a7b827b8bb2337d6852d53c83a05deaedfde37076cab7bd983013b98",
+    "audio": {
+      "input_i": "-15.99",
+      "input_tp": "-2.95",
+      "input_lra": "4.30"
+    },
+    "graphics": [
+      {
+        "kind": "illustration",
+        "layout": "panel",
+        "start": 3.339999999999918,
+        "end": 9.579999999999927,
+        "impact": 7.1599999999998545,
+        "title": "Virtual ping-pong",
+        "detail": "Illustration of the story",
+        "cues": [
+          341,
+          342
+        ],
+        "reason": "Illustrate the narrated drop without implying recorded demo footage"
+      }
+    ],
+    "hook": {
+      "kind": "demo_anecdote",
+      "previous_start": 1044.18,
+      "cue_ids": [
+        340
+      ],
+      "edit_start": 1057.68,
+      "reason": "Begin with the named demo and retain its outcome"
+    },
+    "qc": {
+      "story_verified": false,
+      "black_intervals": [],
+      "repair_attempts": [],
+      "composition": [
+        {
+          "start": 1057.68,
+          "end": 1067.5665000000001,
+          "fit": "blur",
+          "camera_reason": "Full image retained when no portrait crop is reliable",
+          "camera_evidence": {
+            "sample_count": 49,
+            "face_samples": 42
+          }
+        },
+        {
+          "start": 1067.5665000000001,
+          "end": 1069.193125,
+          "fit": "blur",
+          "camera_reason": "Full image retained when no portrait crop is reliable",
+          "camera_evidence": {
+            "sample_count": 8,
+            "face_samples": 8
+          }
+        },
+        {
+          "start": 1069.193125,
+          "end": 1081.1,
+          "fit": "follow",
+          "camera": [
+            [
+              1069.48,
+              0.5031,
+              0.5
+            ]
+          ],
+          "focus_fraction": 0.667,
+          "camera_evidence": {
+            "sample_count": 58,
+            "face_samples": 58,
+            "crop_fit_samples": 58,
+            "face_area_ratio": 0.0657
+          },
+          "camera_reason": "Stable single-subject crop within the original camera shot"
+        }
+      ],
+      "independent_review": "pending"
+    },
+    "captions": {
+      "phrases": 13,
+      "word_timed": 13,
+      "estimated_timing": 0,
+      "max_lines": 2,
+      "max_unscaled_width_px": 754.4,
+      "max_target_width_px": 799.2,
+      "horizontally_fitted_phrases": 0,
+      "measured_by": "font-metrics",
+      "font_px": 62,
+      "font_phone_px": 20.7,
+      "position_y_px": 1498,
+      "keyword_emphases": 5,
+      "fast_phrases": 1,
+      "subject_overlap_estimate": 0
+    }
+  },
+  {
+    "name": "ping_pong_word_synced",
+    "timeline": [
+      {
+        "start": 1057.68,
+        "end": 1081.1
+      }
+    ],
+    "duration": 23.5,
+    "dimensions": [
+      1080,
+      1920
+    ],
+    "sha256": "ae416033981da6a8722772297fae510a2094604b6fa14d67a098f602af4e3c5c",
+    "audio": {
+      "input_i": "-15.99",
+      "input_tp": "-2.95",
+      "input_lra": "4.30"
+    },
+    "graphics": [
+      {
+        "kind": "illustration",
+        "layout": "panel",
+        "start": 3.339999999999918,
+        "end": 9.579999999999927,
+        "impact": 7.7000000000000455,
+        "title": "Virtual ping-pong",
+        "detail": "Illustration of the story",
+        "cues": [
+          341,
+          342
+        ],
+        "reason": "Illustrate the narrated drop without implying recorded demo footage"
+      }
+    ],
+    "hook": {
+      "kind": "demo_anecdote",
+      "previous_start": 1044.18,
+      "cue_ids": [
+        340
+      ],
+      "edit_start": 1057.68,
+      "reason": "Begin with the named demo and retain its outcome"
+    },
+    "qc": {
+      "story_verified": false,
+      "black_intervals": [],
+      "repair_attempts": [],
+      "composition": [
+        {
+          "start": 1057.68,
+          "end": 1067.5665000000001,
+          "fit": "blur",
+          "camera_reason": "Full image retained when no portrait crop is reliable",
+          "camera_evidence": {
+            "sample_count": 49,
+            "face_samples": 42
+          }
+        },
+        {
+          "start": 1067.5665000000001,
+          "end": 1069.193125,
+          "fit": "blur",
+          "camera_reason": "Full image retained when no portrait crop is reliable",
+          "camera_evidence": {
+            "sample_count": 8,
+            "face_samples": 8
+          }
+        },
+        {
+          "start": 1069.193125,
+          "end": 1081.1,
+          "fit": "follow",
+          "camera": [
+            [
+              1069.48,
+              0.5031,
+              0.5
+            ]
+          ],
+          "focus_fraction": 0.667,
+          "camera_evidence": {
+            "sample_count": 58,
+            "face_samples": 58,
+            "crop_fit_samples": 58,
+            "face_area_ratio": 0.0657
+          },
+          "camera_reason": "Stable single-subject crop within the original camera shot"
+        }
+      ],
+      "independent_review": "pending"
+    },
+    "captions": {
+      "phrases": 13,
+      "word_timed": 13,
+      "estimated_timing": 0,
+      "max_lines": 2,
+      "max_unscaled_width_px": 754.4,
+      "max_target_width_px": 799.2,
+      "horizontally_fitted_phrases": 0,
+      "measured_by": "font-metrics",
+      "font_px": 62,
+      "font_phone_px": 20.7,
+      "position_y_px": 1498,
+      "keyword_emphases": 5,
+      "fast_phrases": 1,
+      "subject_overlap_estimate": 0
+    }
+  },
+  {
+    "name": "second_podcast_1",
+    "timeline": [
+      {
+        "start": 53.7,
+        "end": 100.78
+      }
+    ],
+    "duration": 47.166666,
+    "dimensions": [
+      1080,
+      1920
+    ],
+    "sha256": "aac258f0e01a6c264d27b355e28126c801298a276f839ef4e5eda363832efaff",
+    "audio": {
+      "input_i": "-16.03",
+      "input_tp": "-1.55",
+      "input_lra": "2.80"
+    },
+    "graphics": [],
+    "hook": null,
+    "qc": {
+      "story_verified": false,
+      "black_intervals": [],
+      "repair_attempts": [],
+      "composition": [
+        {
+          "start": 53.7,
+          "end": 66.542,
+          "fit": "follow",
+          "camera": [
+            [
+              53.7,
+              0.4875,
+              0.5
+            ]
+          ],
+          "focus_fraction": 0.58,
+          "camera_evidence": {
+            "sample_count": 64,
+            "face_samples": 64,
+            "crop_fit_samples": 64,
+            "face_area_ratio": 0.0244
+          },
+          "camera_reason": "Stable single-subject crop within the original camera shot"
+        },
+        {
+          "start": 66.542,
+          "end": 98.792,
+          "fit": "follow",
+          "camera": [
+            [
+              66.7,
+              0.4469,
+              0.5
+            ]
+          ],
+          "focus_fraction": 0.58,
+          "camera_evidence": {
+            "sample_count": 160,
+            "face_samples": 160,
+            "crop_fit_samples": 160,
+            "face_area_ratio": 0.0225
+          },
+          "camera_reason": "Stable single-subject crop within the original camera shot"
+        },
+        {
+          "start": 98.792,
+          "end": 100.78,
+          "fit": "follow",
+          "camera": [
+            [
+              98.9,
+              0.4906,
+              0.5
+            ]
+          ],
+          "focus_fraction": 0.58,
+          "camera_evidence": {
+            "sample_count": 9,
+            "face_samples": 9,
+            "crop_fit_samples": 9,
+            "face_area_ratio": 0.0219
+          },
+          "camera_reason": "Stable single-subject crop within the original camera shot"
+        }
+      ],
+      "independent_review": "pending"
+    },
+    "captions": {
+      "phrases": 29,
+      "word_timed": 29,
+      "estimated_timing": 0,
+      "max_lines": 2,
+      "max_unscaled_width_px": 778.8,
+      "max_target_width_px": 799.2,
+      "horizontally_fitted_phrases": 0,
+      "measured_by": "font-metrics",
+      "font_px": 62,
+      "font_phone_px": 20.7,
+      "position_y_px": 1498,
+      "keyword_emphases": 11,
+      "fast_phrases": 13,
+      "subject_overlap_estimate": 0
+    }
+  },
+  {
+    "name": "second_podcast_2",
+    "timeline": [
+      {
+        "start": 17.3,
+        "end": 51.14
+      }
+    ],
+    "duration": 33.9,
+    "dimensions": [
+      1080,
+      1920
+    ],
+    "sha256": "26563b4f1c5fc041593886ad721d8e35c4c0de722208b17dd8bd07b80630f55e",
+    "audio": {
+      "input_i": "-16.03",
+      "input_tp": "-3.71",
+      "input_lra": "1.60"
+    },
+    "graphics": [],
+    "hook": null,
+    "qc": {
+      "story_verified": false,
+      "black_intervals": [],
+      "repair_attempts": [],
+      "composition": [
+        {
+          "start": 17.3,
+          "end": 51.14,
+          "fit": "follow",
+          "camera": [
+            [
+              17.3,
+              0.4484,
+              0.5
+            ]
+          ],
+          "focus_fraction": 0.58,
+          "camera_evidence": {
+            "sample_count": 169,
+            "face_samples": 169,
+            "crop_fit_samples": 169,
+            "face_area_ratio": 0.0225
+          },
+          "camera_reason": "Stable single-subject crop within the original camera shot"
+        }
+      ],
+      "independent_review": "pending"
+    },
+    "captions": {
+      "phrases": 21,
+      "word_timed": 21,
+      "estimated_timing": 0,
+      "max_lines": 2,
+      "max_unscaled_width_px": 795.7,
+      "max_target_width_px": 799.2,
+      "horizontally_fitted_phrases": 0,
+      "measured_by": "font-metrics",
+      "font_px": 62,
+      "font_phone_px": 20.7,
+      "position_y_px": 1498,
+      "keyword_emphases": 9,
+      "fast_phrases": 11,
+      "subject_overlap_estimate": 0
+    }
+  },
+  {
+    "name": "second_podcast_3",
+    "timeline": [
+      {
+        "start": 100.8,
+        "end": 129.08
+      }
+    ],
+    "duration": 28.346333,
+    "dimensions": [
+      1080,
+      1920
+    ],
+    "sha256": "5e3d8ed2a7d5ebbdeb93e36e07579afd08b7da9e3f842e8f2ce65800be5f3f76",
+    "audio": {
+      "input_i": "-15.94",
+      "input_tp": "-1.73",
+      "input_lra": "2.10"
+    },
+    "graphics": [],
+    "hook": null,
+    "qc": {
+      "story_verified": false,
+      "black_intervals": [],
+      "repair_attempts": [],
+      "composition": [
+        {
+          "start": 100.8,
+          "end": 104.375,
+          "fit": "follow",
+          "camera": [
+            [
+              100.8,
+              0.5074,
+              0.5
+            ]
+          ],
+          "focus_fraction": 0.58,
+          "camera_evidence": {
+            "sample_count": 18,
+            "face_samples": 18,
+            "crop_fit_samples": 18,
+            "face_area_ratio": 0.0222
+          },
+          "camera_reason": "Stable single-subject crop within the original camera shot"
+        },
+        {
+          "start": 104.375,
+          "end": 107.75,
+          "fit": "follow",
+          "camera": [
+            [
+              104.6,
+              0.4617,
+              0.5
+            ]
+          ],
+          "focus_fraction": 0.58,
+          "camera_evidence": {
+            "sample_count": 16,
+            "face_samples": 16,
+            "crop_fit_samples": 16,
+            "face_area_ratio": 0.0225
+          },
+          "camera_reason": "Stable single-subject crop within the original camera shot"
+        },
+        {
+          "start": 107.75,
+          "end": 129.08,
+          "fit": "follow",
+          "camera": [
+            [
+              108.0,
+              0.4766,
+              0.5
+            ]
+          ],
+          "focus_fraction": 0.58,
+          "camera_evidence": {
+            "sample_count": 105,
+            "face_samples": 105,
+            "crop_fit_samples": 105,
+            "face_area_ratio": 0.0238
+          },
+          "camera_reason": "Stable single-subject crop within the original camera shot"
+        }
+      ],
+      "independent_review": "pending"
+    },
+    "captions": {
+      "phrases": 17,
+      "word_timed": 17,
+      "estimated_timing": 0,
+      "max_lines": 2,
+      "max_unscaled_width_px": 796.1,
+      "max_target_width_px": 799.2,
+      "horizontally_fitted_phrases": 0,
+      "measured_by": "font-metrics",
+      "font_px": 62,
+      "font_phone_px": 20.7,
+      "position_y_px": 1498,
+      "keyword_emphases": 7,
+      "fast_phrases": 5,
+      "subject_overlap_estimate": 0
+    }
+  }
+]

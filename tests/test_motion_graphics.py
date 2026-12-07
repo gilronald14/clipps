@@ -35,8 +35,10 @@ class MotionGraphicsTests(unittest.TestCase):
         cues = [dict(start=2, end=4, text='I dropped the ping pong paddle on the virtual table'),
                 dict(start=4, end=5, text='and it shattered.')]
         card, = motion_graphics.plan(self.event, cues)
-        self.assertEqual(card['impact'], 4)
+        self.assertEqual(card['impact'], 5)
         self.assertIn('Illustration of the story', motion_graphics.build([card], 720, 1280))
+        cues[1]['words'] = [dict(start=4.65, end=5, text='shattered.')]
+        self.assertEqual(motion_graphics.plan(self.event, cues)[0]['impact'], 4.65)
         cues[1]['text'] = 'and it looked fine.'
         self.assertEqual(motion_graphics.plan(self.event, cues), [])
 

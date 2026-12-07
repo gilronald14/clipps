@@ -1,25 +1,26 @@
 {
   "date": "2026-12-08",
   "timezone": "Asia/Manila",
-  "phase": "phase 3 development preview",
+  "phase": "phase 4 development preview",
   "branch": "dev/autonomous-studio",
   "pr": 3,
-  "implementation": "e3cb209728deaf4ae7dcbb42baf147b9e7637685",
+  "phase4_base": "5c6ad25c49abcb127d1a9a9191dcce451773742b",
+  "deadline": "2026-12-13",
   "tests": {
-    "hosted": 47891729482,
-    "local": "43 passed, HTTP loopback denied by sandbox"
+    "implementation_hosted": 47894507519,
+    "word_sync_targeted": "5 passed"
   },
   "evidence": [
-    "docs/autonomy/PHASE_3.md",
-    "docs/autonomy/evidence/phase3-renders.json",
-    "docs/autonomy/evidence/phase3-semantic-result.json"
+    "docs/autonomy/PHASE_4.md",
+    "docs/autonomy/evidence/phase4-renders.json",
+    "docs/autonomy/evidence/phase4-heldout-results.json",
+    "WINDOWS_PREVIEW.md"
   ],
-  "review": "Independent 360x640 sampled frames support the price fact and clear placement at the inspected timestamps. Small secondary card text and spoken false start remain.",
+  "review": "Independent sampled-frame review confirmed bigger Quest labels and both faces visible in Ping-Pong. A possible early illustration reveal was corrected to the timed spoken word; full independent playback of corrected file remains open.",
   "pending": [
-    "Broader graphics templates and source cutaway planning",
-    "Pretrained quantized semantic experiment",
-    "Improve awkward spoken openings and lower third safety",
-    "Full independent audiovisual review and release packaging"
-  ],
-  "deadline": "2026-12-13"
+    "Fresh E: dependency/model setup and disconnected browser run",
+    "Broader story template and graphics collision tests",
+    "Adequately sized answer-completeness corpus and pretrained inference",
+    "Subjective mix listening and independent full audiovisual review"
+  ]
 }
