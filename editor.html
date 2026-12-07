@@ -28,15 +28,21 @@ details.advanced[open] summary{margin-bottom:12px}
 .item .sz{margin-left:auto;color:#aab5c9;font-size:11px}
 .dialog footer{padding:12px 18px;border-top:1px solid #303746;display:flex;gap:10px;justify-content:flex-end;align-items:center}
 .dialog footer .grow{flex:1;font-size:12px;color:#aab5c9}
+#studio.automatic{grid-template-columns:minmax(240px,360px) minmax(320px,1fr);max-width:1200px}
+#studio.automatic #manualPanel{display:none}
+#studio.automatic aside{grid-column:auto}
+#studio.automatic #jobs{max-height:none}
+#studio.automatic .job video{max-height:550px}
+#drop{padding:24px}
 </style>
-<header><h1>Clipps <span class="muted">/ Automatic clipping studio</span></h1><span id="saved" role="status">No project open</span><a href="/">Legacy generator (advanced)</a></header>
+<header><h1>Clipps <span class="muted">/ Automatic clipping studio</span></h1><span id="saved" role="status">No project open</span><button id="manualToggle" aria-expanded="false" aria-controls="manualPanel">Manual editor</button><a href="/">Legacy generator</a></header>
 <div id="message" role="status" aria-live="polite">Import a source to start, or reopen a saved project.</div>
 <section id="quickStart" aria-label="Quick start">
 <h2>Make Shorts in a few steps</h2>
 <div class="steps" aria-hidden="true"><span>1 · Import</span><span>2 · Choose content</span><span>3 · Find moments</span><span>4 · Preview</span><span>5 · Export</span></div>
 <p><strong id="guideState">Start by importing a recording.</strong> <span id="guideHint">Clipps works locally. Optional editing tools are hidden below until you need them.</span></p>
 </section>
-<main>
+<main id="studio" class="automatic">
 <nav class="panel" aria-label="Projects and clips">
 <h2>1 · Import recording</h2><label for="projects">Saved projects</label><select id="projects"><option value="">Choose a project…</option></select>
 <h3>Import source</h3><label for="path">Local video path</label><input id="path" placeholder="D:\Videos\interview.mp4"><button id="import" style="margin:8px 0">Import path</button>
@@ -44,18 +50,20 @@ details.advanced[open] summary{margin-bottom:12px}
 <p class="muted">Local processing. FFprobe checks media content. Upload limit: 20 GiB. Codec support depends on your FFmpeg build. Browser preview may require MP4/H.264.</p>
 <details class="advanced"><summary>Moved the recording? Relink source</summary><button id="relink">Relink source path</button></details><p id="meta" class="muted"></p>
 
-<h3>2 · Choose content &amp; discover clips</h3>
-<label for="mode">Analysis mode (Pure offline works without installing AI)</label><select id="mode"><option value="scan">Pure offline (no models)</option><option value="analyze" selected>Offline smart (local transcription)</option></select><label for="profile">Signal ranking profile</label><select id="profile"><option value="auto">Auto</option><option value="gameplay">Gameplay</option><option value="interview">Interview</option><option value="podcast">Podcast</option><option value="tutorial">Tutorial</option><option value="vlog">Vlog</option><option value="livestream">Livestream</option></select><label for="count">How many clips?</label><input id="count" type="number" min="1" max="30" value="3"><label for="windowPreset">Suggestion length</label><select id="windowPreset"><option value="">Custom range</option><option value="15,30" selected>15–30 seconds</option><option value="30,60">30–60 seconds</option><option value="60,180">YouTube Shorts · 1–3 minutes</option></select><details class="advanced"><summary>Advanced: exact clip length &amp; language settings</summary>
+<h3>Create Shorts</h3>
+<label for="count">How many Shorts?</label><input id="count" type="number" min="1" max="30" value="3">
+<button id="autoCreate">Start</button>
+<details class="advanced"><summary>Production options</summary>
+<label for="mode">Production mode</label><select id="mode"><option value="scan">Pure offline (no models)</option><option value="analyze" selected>Automatic editing (local speech and picture)</option></select><label for="profile">Content profile</label><select id="profile"><option value="auto">Auto</option><option value="gameplay">Gameplay</option><option value="interview">Interview</option><option value="podcast">Podcast</option><option value="tutorial">Tutorial</option><option value="vlog">Vlog</option><option value="livestream">Livestream</option></select><label for="windowPreset">Clip length</label><select id="windowPreset"><option value="15,60" selected>Choose automatically</option><option value="">Custom range</option><option value="15,30">15–30 seconds</option><option value="30,60">30–60 seconds</option><option value="60,180">1–3 minutes</option></select>
 <label for="minSec">Minimum duration (seconds)</label><input id="minSec" type="number" min="1" max="600" value="15">
-<label for="maxSec">Maximum duration (seconds)</label><input id="maxSec" type="number" min="1" max="600" value="30">
+<label for="maxSec">Maximum duration (seconds)</label><input id="maxSec" type="number" min="1" max="600" value="60">
 <label for="language">Spoken language</label><select id="language"><option value="auto">Detect automatically</option><option value="en">English</option><option value="tl">Filipino / Tagalog</option></select>
 <label for="model">Local Whisper model</label><select id="model"><option>base</option><option>tiny</option><option>small</option><option>medium</option></select></details>
 <button id="analyze" style="margin-top:10px">Find highlights to review</button>
-<button id="autoCreate">Start</button>
-<p class="action-hint">Review mode lets you choose a suggested moment before exporting. Automatic mode scans and exports up to the requested number; check the results before publishing. Offline Smart needs locally installed Whisper weights.</p>
+
 <h3>3 · Choose a highlight</h3><p class="action-hint">Select one suggested highlight below; the initial “New clip” is only a manual starting point.</p><div id="clips" class="stack"></div><details class="advanced"><summary>Manual clip creation</summary><button id="add">+ New clip</button></details>
 </nav>
-<section class="panel" aria-label="Clip preview and timeline">
+<section id="manualPanel" class="panel" aria-label="Clip preview and timeline">
 <h2>4 · Preview the selected clip</h2><p id="projectTitle" class="muted"></p>
 <button id="previewEdit">Render exact edit preview</button>
 <details class="advanced"><summary>Preview options &amp; undo</summary><div class="row"><button id="undo">Undo</button><button id="redo">Redo</button></div><button id="proxy">Build lightweight preview</button><label><input id="safeGuides" type="checkbox"> Show caption safe area</label></details><div id="previewBox"><canvas id="backdrop" width="64" height="96" hidden></canvas><video id="video" preload="metadata" playsinline></video><div id="safeFrame" hidden></div><div id="caption"></div></div>
@@ -87,7 +95,19 @@ const $=id=>document.getElementById(id), v=$('video');
 let p=null, selected=null, undo=[],redo=[], dirty=false, timer=null, saving=Promise.resolve(), segmentIndex=0, rev=0, polling=false;
 const clone=x=>JSON.parse(JSON.stringify(x));
 function tell(s){$('message').textContent=s;}
-function guide(){const suggestions=p?.clips.filter(c=>c.suggestion)||[];const busy=p?.jobs.findLast(j=>j.state==='queued'||j.state==='running');$('guideState').textContent=!p?'1. Import a video or audio recording.':busy?'Processing: '+busy.stage:suggestions.length?'3. Choose a suggested clip, preview it, then export.':'2. Choose the content profile, then find highlights.';$('guideHint').textContent=busy?'You can keep this tab open; finished outputs appear under Downloads.':suggestions.length?`${suggestions.length} suggested clip(s) available. Select a highlight in the left panel.`:'Use Pure Offline for a quick start, or Offline Smart if a local Whisper model is installed.';}
+function guide(){
+  const busy=p?.jobs.findLast(j=>j.state==='queued'||j.state==='running');
+  $('guideState').textContent=!p?'Import a recording.':busy?'Processing: '+busy.stage:'Choose a clip count and press Start.';
+  $('guideHint').textContent=busy?'Jobs continue while the local server is running.':'Finished clips appear under Completed clips & downloads.';
+}
+function showManual(open){
+  $('studio').classList.toggle('automatic',!open);
+  $('manualToggle').setAttribute('aria-expanded',String(open));
+  $('manualToggle').textContent=open?'Hide manual editor':'Manual editor';
+  if(open)updatePreview();
+}
+$('manualToggle').onclick=()=>showManual($('studio').classList.contains('automatic'));
+
 async function api(op,body,id=p?.id){const r=await fetch('/api/workspace/'+op+(id?'?id='+encodeURIComponent(id):''),body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});const d=await r.json();if(!r.ok||d.error)throw Error(d.error||r.statusText);return d;}
 function safe(fn){return async(...args)=>{try{await fn(...args);}catch(e){tell(e.message);}};}
 function clip(){return p?.clips.find(c=>c.id===selected);}
@@ -206,7 +226,7 @@ $('search').oninput=transcript;$('seek').oninput=()=>seek(+$('seek').value);$('p
 v.ontimeupdate=()=>{const c=clip();if(!c)return;const s=c.segments[segmentIndex];if(!v.paused&&v.currentTime>=s.end-.015){if(segmentIndex<c.segments.length-1){segmentIndex++;v.currentTime=c.segments[segmentIndex].start;}else if($('loop').checked){seek(0);}else{v.pause();v.currentTime=s.end;}}updatePreview();};v.onloadedmetadata=()=>{if(clip())seek(0);};v.onerror=()=>tell('Browser cannot preview this source codec, or the source is missing. Export may still work. For preview, use a compatible H.264 MP4; relink moved originals using the path field.');
 async function exportClips(ids){if(!p||!ids.length)return;await flush();await api('export',{clips:ids,out_dir:($('exportDir').value||'').trim()||undefined});tell('Export queued. When it finishes, copies land in the folder chosen above (if set).');await poll();}
 $('export').onclick=safe(()=>exportClips(selected?[selected]:[]));$('exportAll').onclick=safe(()=>exportClips(p?.clips.map(c=>c.id)||[]));function analysisOptions(){return {profile:$('profile').value,language:$('language').value,model:$('model').value,count:+$('count').value,min_sec:+$('minSec').value,max_sec:+$('maxSec').value,platform:$('platform').value,resolution:$('resolution').value};}
-$('analyze').onclick=safe(async()=>{if(!p)return;await flush();await api($('mode').value,analysisOptions());tell('Finding highlights. Choose one to preview when analysis finishes.');await poll();});
+$('analyze').onclick=safe(async()=>{if(!p)return;await flush();await api($('mode').value,analysisOptions());showManual(true);tell('Finding highlights. Choose one to preview when analysis finishes.');await poll();});
 $('autoCreate').onclick=safe(async()=>{
   if(!p){tell('Import a recording first.');return;}
   await flush();
