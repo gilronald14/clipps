@@ -1,4 +1,4 @@
-name: Phase 9 real instruction-model production
+name: Phase 10 focused instruction-model production
 
 on:
   pull_request:
@@ -31,11 +31,13 @@ jobs:
       - name: Prepare licensed interview and speech model
         run: |
           sudo apt-get update && sudo apt-get install -y ffmpeg
-          python -m pip install faster-whisper==1.2.1 pillow
+          python -m pip install -r requirements.txt faster-whisper==1.2.1
           mkdir -p interview-evidence
           curl -fL --retry 2 -A 'CLIPPS editorial acceptance (github.com/gilronald14/clipps)' -o green-interview.webm 'https://upload.wikimedia.org/wikipedia/commons/8/87/Mark_Boyle%2C_The_Green_Interview.webm'
           echo 'be29858b4a07a04ea7afad8f771e492f43565292  green-interview.webm' | sha1sum -c -
-          python -c "from faster_whisper.utils import download_model; print(download_model('base'))" > interview-evidence/speech-model.txt
+          python download_models.py --whisper base > interview-evidence/model-setup.txt
+          python -m pip check
+          python -c "import cv2, mediapipe, shortsmith; shortsmith._load_detector(); print(cv2.__version__, mediapipe.__version__, shortsmith._DETECTOR_KIND)" | tee interview-evidence/camera-preflight.txt
           cp docs/autonomy/evidence/phase8-interview-license.md interview-evidence/ATTRIBUTION.md
       - name: Transcribe locally and preserve every heuristic render
         env:
@@ -44,12 +46,13 @@ jobs:
           CLIPPS_DIRECTOR_OLLAMA_MODEL: ''
         run: |
           python Replay-Clipps.py green-interview.webm --project-root interview-evidence/production --profile interview --min-sec 18 --max-sec 45 --count 3
+          python -c "import json; from pathlib import Path; r=json.loads(Path('interview-evidence/production/replay-result.json').read_text())['result']; assert r['files'] and not r.get('camera_warning'), r"
       - name: Run local CPU model and compare identical source
         env:
           HF_HUB_OFFLINE: '1'
           TRANSFORMERS_OFFLINE: '1'
           CLIPPS_DIRECTOR_OLLAMA_MODEL: 'qwen2.5:1.5b'
-          CLIPPS_DIRECTOR_TIMEOUT_SECONDS: '240'
+          CLIPPS_DIRECTOR_TIMEOUT_SECONDS: '100'
           OLLAMA_HOST: '127.0.0.1:11434'
           OLLAMA_NUM_PARALLEL: '1'
         run: |
@@ -84,6 +87,15 @@ jobs:
           result = json.loads((root / 'replay-result.json').read_text())['result']
           report = result.get('director', {})
           print('Director outcome:', report)
+          assert not result.get('camera_warning'), result['camera_warning']
+          import hashlib
+          baseline = json.loads(Path('interview-evidence/production/replay-result.json').read_text())['result']
+          for label, job in [('baseline', baseline), ('director', result)]:
+              for name in job['files']:
+                  path = Path(name)
+                  sidecar = json.loads(path.with_suffix('.json').read_text())
+                  print(label, path.name, hashlib.file_digest(path.open('rb'), 'sha256').hexdigest(),
+                        sidecar.get('source_interval'), sidecar.get('start'), sidecar.get('end'))
           assert report.get('status') in {'advisory', 'abstained'}, report
           if not result['files']:
               raise SystemExit(0)
@@ -108,7 +120,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: phase9-real-director-evidence
+          name: phase10-real-director-evidence
           path: interview-evidence/
           if-no-files-found: warn
 
