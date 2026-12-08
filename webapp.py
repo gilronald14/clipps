@@ -304,7 +304,7 @@ class Handler(BaseHTTPRequestHandler):
         if workspace.api(self, "GET", path, q):
             return
 
-        if path in ("/", "/index.html"):
+        if path == "/legacy":
             try:
                 with open(os.path.join(_HERE, "webui.html"), encoding="utf-8") as f:
                     self._send(200, f.read(), "text/html; charset=utf-8")

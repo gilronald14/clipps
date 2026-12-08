@@ -14,6 +14,7 @@ import tempfile
 import threading
 import time
 import uuid
+import zipfile
 import offline_scan
 import composition
 import editorial
@@ -294,6 +295,13 @@ def update_job(pid, jid, **values):
     with LOCK:
         p = load(pid)
         j = next(j for j in p['jobs'] if j['id'] == jid)
+        previous = j.get('stage')
+        if previous in ('Local transcription', 'Measuring audio and motion',
+                        'Checking local face layouts', 'Checking edit choices with optional local director'):
+            if 'stage' in values and values['stage'] != previous and values.get('state') not in ('failed', 'cancelled', 'interrupted'):
+                stages = j.setdefault('completed_stages', [])
+                if previous not in stages:
+                    stages.append(previous)
         j.update(values)
         atomic(folder(pid) / 'project.json', p)
 
@@ -696,6 +704,7 @@ def finish_auto(project, job, plan, work, run, control):
                 atomic(dest.with_suffix('.json'), sidecar)
             atomic(dest.with_suffix('.validated.json'), editorial.artifact_manifest(dest, event))
         files.append(str(dest))
+        update_job(pid, jid, rendered_count=len(files), progress=index/len(plan['clips']))
     verify_inputs()
     export_dir = job['options']['out_dir']
     copied = []
@@ -917,8 +926,9 @@ def global_preferences():
 
 def api(handler, method, route, query):
     """Return True when a workspace route was handled."""
-    if route == '/editor' and method == 'GET':
-        handler._send(200, (ROOT / 'editor.html').read_text(encoding='utf-8'), 'text/html; charset=utf-8')
+    if route in ('/', '/index.html', '/editor') and method == 'GET':
+        page = 'editor.html' if route == '/editor' else 'studio.html'
+        handler._send(200, (ROOT / page).read_text(encoding='utf-8'), 'text/html; charset=utf-8')
         return True
     if not route.startswith('/api/workspace/'):
         return False
@@ -939,6 +949,18 @@ def api(handler, method, route, query):
                 handler._send(200, global_preferences())
             elif op == 'project':
                 handler._send(200, load(pid))
+            elif op == 'download':
+                job_id = (query.get('job') or [''])[0]
+                job = next((j for j in load(pid)['jobs'] if j['id'] == job_id and
+                            j['state'] == 'completed' and j.get('files')), None)
+                if job is None:
+                    raise ValueError('Choose a completed delivery')
+                with tempfile.TemporaryDirectory(dir=DATA) as directory:
+                    archive = Path(directory) / 'CLIPPS-Shorts.zip'
+                    with zipfile.ZipFile(archive, 'w', allowZip64=True) as bundle:
+                        for index, file in enumerate(job['files'], 1):
+                            bundle.write(file, f'CLIPPS-{index:02}.mp4')
+                    handler._serve_file(str(archive))
             elif op == 'file':
                 p = load(pid)
                 path = (query.get('path') or [''])[0]

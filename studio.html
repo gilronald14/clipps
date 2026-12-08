@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CLIPPS</title>
+<style>
+:root{color-scheme:dark;--base:#111014;--panel:#1c1a21;--raised:#25222c;--line:#37323f;--text:#f6f3fa;--muted:#bbb3c5;--accent:#c7aaff;--ink:#1e122f;font:16px system-ui,sans-serif}
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:var(--base);color:var(--text);min-height:100vh}
+header{max-width:1220px;margin:0 auto;min-height:84px;padding:0 36px;display:flex;align-items:center;justify-content:space-between;gap:18px}
+nav,.actions,.options{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.brand{letter-spacing:.17em;font-weight:850;text-decoration:none;color:var(--text);display:flex;align-items:center;gap:12px}
+.mark{display:grid;place-items:center;width:35px;height:35px;background:var(--accent);color:var(--ink);border-radius:10px;letter-spacing:0}
+button,.button,input,select,textarea{font:inherit}button,.button{cursor:pointer;background:var(--raised);color:var(--text);border:1px solid transparent;border-radius:10px;padding:10px 16px;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+button:hover,.button:hover{background:#352f40}button:disabled{opacity:.48;cursor:default}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.quiet{background:transparent;color:var(--muted);padding:8px 10px}.primary{background:var(--accent);color:var(--ink);font-weight:750}.primary:hover{background:#d8c4ff}
+main{max-width:1120px;margin:0 auto;padding:36px 36px 54px}h1,h2,p{margin-top:0}h1{font-size:clamp(2rem,4vw,3.35rem);line-height:1.06;letter-spacing:-.045em;margin-bottom:16px}h2{font-size:1.18rem;margin-bottom:10px}.muted{color:var(--muted)}
+#home,#production{max-width:760px;margin:0 auto}.center{text-align:center}
+.drop{display:grid;justify-items:center;align-content:center;min-height:285px;border:1px dashed #62566f;border-radius:24px;background:radial-gradient(ellipse at top,#272032,#1b1920 69%);padding:30px 24px;margin:28px 0 22px;overflow-wrap:anywhere}.drop[data-drag=true]{border-color:var(--accent);background:#302440}
+.icon{width:55px;height:55px;display:grid;place-items:center;border-radius:16px;background:#3b2c50;color:var(--accent);margin-bottom:16px;font-size:29px}
+.options{justify-content:space-between;padding:0 4px;margin-bottom:22px}.options label{display:flex;align-items:center;gap:12px}.auto{color:var(--muted);font-size:.9rem}.auto::before{content:"";display:inline-block;border-radius:50%;width:8px;height:8px;background:var(--accent);margin-right:8px}
+input[type=number],select,textarea{border:1px solid var(--line);border-radius:10px;background:#18161e;color:var(--text);padding:10px}input[type=number]{width:68px}textarea{width:100%;resize:vertical;min-height:105px}
+#generate{width:100%;min-height:53px}.notice{color:#ffc3be;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:14px}
+.panel{background:var(--panel);border-radius:22px;padding:26px}.production-panel{margin:24px 0 18px}progress{width:100%;height:13px;accent-color:var(--accent);margin:10px 0}.stages{padding-left:22px;color:var(--muted)}.stages li{padding:4px 0}.stage-line{display:flex;justify-content:space-between;gap:16px}
+.results-head{display:flex;justify-content:space-between;align-items:flex-start;gap:15px;flex-wrap:wrap}.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:18px;align-items:start;margin-top:18px}.card{max-width:340px;min-width:0;padding:14px;background:var(--panel);border-radius:20px}.card video,.versions video{display:block;width:100%;aspect-ratio:9/16;max-height:50vh;background:#08070a;border-radius:12px;object-fit:contain}.card h2{margin:13px 0 4px}.card p{margin:0 0 12px;font-size:.9rem}
+dialog{width:min(540px,calc(100vw - 30px));max-height:90vh;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:22px;padding:25px}dialog::backdrop{background:#08070bc9}#feedback{width:min(900px,calc(100vw - 30px))}.dialog-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}.dialog-head h2{margin:0}.feedback-grid{display:grid;grid-template-columns:minmax(180px,1.1fr) minmax(230px,1fr);gap:20px}.versions{display:flex;gap:12px}.versions figure{flex:1;min-width:0;margin:0}.versions figcaption{margin:8px 0;color:var(--muted)}.form-grid{display:grid;gap:12px}.form-grid label{display:grid;gap:6px}.history-list{display:grid;gap:8px}.history-list button{justify-content:flex-start;text-align:left}.settings-link{width:fit-content}
+@media(max-width:640px){header,main{padding-left:18px;padding-right:18px}main{padding-top:22px}.feedback-grid{grid-template-columns:1fr}.card{max-width:none}.drop{min-height:230px}}
+</style>
+</head>
+<body>
+<header>
+  <a class="brand" href="/"><span class="mark" aria-hidden="true">▶</span> CLIPPS</a>
+  <nav aria-label="Studio"><button id="historyButton" class="quiet">Project history</button><button id="settingsButton" class="quiet">Settings</button></nav>
+</header>
+<main>
+  <section id="home" aria-labelledby="home-title">
+    <div class="center"><h1 id="home-title">Turn a video into Shorts</h1></div>
+    <div id="drop" class="drop">
+      <span class="icon" aria-hidden="true">↑</span>
+      <h2 id="sourceTitle">Drop a video here</h2>
+      <p id="sourceDetail" class="muted" hidden></p>
+      <button id="browse">Browse files</button>
+      <input id="file" type="file" accept="video/*,.mkv,.mp4,.mov,.webm" hidden>
+    </div>
+    <div class="options"><label>Number of Shorts <input id="count" type="number" min="1" max="20" value="3"></label><span class="auto">Automatic editing on</span></div>
+    <button id="generate" class="primary" disabled>Generate Shorts</button>
+  </section>
+  <section id="production" aria-labelledby="production-title" hidden>
+    <h1 id="production-title">Creating your Shorts</h1>
+    <p class="muted" id="productionSource"></p>
+    <div class="panel production-panel" aria-live="polite">
+      <div class="stage-line"><strong id="stage"></strong><span id="progressCount" class="muted"></span></div>
+      <progress id="progress" max="1" aria-label="Production progress"></progress>
+      <ul id="stages" class="stages" aria-label="Completed stages"></ul>
+      <p id="productionError" class="notice" hidden></p>
+    </div>
+    <div class="actions"><button id="cancel">Cancel</button><button id="resume" class="primary" hidden>Resume production</button><button id="backHome" hidden>Back to home</button></div>
+  </section>
+  <section id="results" aria-labelledby="results-title" hidden>
+    <div class="results-head"><div><h1 id="results-title">Your Shorts</h1><p id="resultsSummary" class="muted"></p></div>
+      <div class="actions"><a id="downloadAll" class="button primary" download="CLIPPS-Shorts.zip">Download all</a><button id="another">Create another project</button></div>
+    </div>
+    <div id="cards" class="cards"></div>
+  </section>
+  <p id="message" class="notice" role="alert" hidden></p>
+</main>
+<dialog id="history" aria-labelledby="history-title"><div class="dialog-head"><h2 id="history-title">Project history</h2><button data-close="history">Close</button></div><div id="historyList" class="history-list"></div></dialog>
+<dialog id="settings" aria-labelledby="settings-title"><div class="dialog-head"><h2 id="settings-title">Settings</h2><button data-close="settings">Close</button></div>
+  <div class="form-grid"><label>Editing mode<select id="mode"><option value="analyze">Smart editing</option><option value="scan">Signal-only editing</option></select></label>
+    <label>Content type<select id="profile"><option value="auto">Automatically detect</option><option value="interview">Interview</option><option value="podcast">Podcast</option></select></label>
+    <a class="button settings-link" href="/editor">Advanced editor</a>
+  </div>
+</dialog>
+<dialog id="feedback" aria-labelledby="feedback-title">
+  <div class="dialog-head"><h2 id="feedback-title">Give feedback</h2><button data-close="feedback">Close</button></div>
+  <div class="feedback-grid"><div id="versions" class="versions"></div>
+    <div class="form-grid">
+      <label>Rating <select id="rating"><option value="">Optional</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option></select></label>
+      <label>What would you change?<textarea id="note" maxlength="1000" placeholder="For example, make the captions larger."></textarea></label>
+      <label>Apply approved preference<select id="scope"><option value="clip">This clip only</option><option value="project">This project</option><option value="global">Future projects of this type</option></select></label>
+      <button id="revise" class="primary">Revise video</button>
+      <p id="feedbackStatus" role="status" class="muted"></p>
+      <div id="decision" class="actions" hidden><button id="approve" class="primary">Approve revision</button><button id="reject">Reject revision</button></div>
+    </div>
+  </div>
+</dialog>
+<script>
+const $ = id => document.getElementById(id);
+const messages = {
+  queued:'Waiting to begin', auto:'Preparing your video', Resuming:'Resuming production',
+  'Local transcription':'Transcribing speech', 'Measuring audio and motion':'Finding highlights',
+  'Checking local face layouts':'Planning portrait framing',
+  'Checking edit choices with optional local director':'Reviewing edit choices',
+};
+let project, jobId, feedbackTarget, busy = false, polling = false;
+let resultKey = '', revisionKey = '';
+const active = job => ['queued','running'].includes(job.state);
+const stash = () => project ? localStorage.setItem('clipps.studio', project.id) : localStorage.removeItem('clipps.studio');
+const show = name => {
+  for (const id of ['home','production','results']) $(id).hidden = id !== name;
+};
+const say = (text, target = 'message') => {
+  $(target).textContent = text;
+  $(target).hidden = !text;
+};
+const handle = (operation, target) => async (...args) => {
+  try { await operation(...args); } catch (error) { say(error.message, target); }
+};
+const node = (tag, text, className) => {
+  const element = document.createElement(tag);
+  if (text) element.textContent = text;
+  if (className) element.className = className;
+  return element;
+};
+const url = (op, params = {}) => '/api/workspace/' + op + '?' + new URLSearchParams(params);
+async function request(endpoint, options) {
+  const response = await fetch(endpoint, options);
+  const data = await response.json();
+  if (!response.ok || data.error) throw Error(data.error || 'CLIPPS could not complete the request.');
+  return data;
+}
+function api(op, body, id = project?.id) {
+  return request(url(op, id ? {id} : {}), body === undefined ? {} : {
+    method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(body)
+  });
+}
+function fileUrl(path) { return url('file', {id:project.id, path}); }
+function download(path, name) {
+  const link = node('a', 'Download', 'button');
+  link.href = fileUrl(path);
+  link.download = name;
+  return link;
+}
+function video(path, label) {
+  const player = node('video');
+  player.controls = true;
+  player.preload = 'metadata';
+  player.setAttribute('aria-label', label);
+  player.src = fileUrl(path);
+  return player;
+}
+function home() {
+  show('home');
+  $('sourceTitle').textContent = project?.title || 'Drop a video here';
+  $('sourceDetail').textContent = project ? 'Video ready' : '';
+  $('sourceDetail').hidden = !project;
+  $('browse').textContent = project ? 'Choose another video' : 'Browse files';
+  $('generate').disabled = !project || busy;
+}
+function reset() {
+  project = jobId = feedbackTarget = undefined;
+  stash();
+  resultKey = revisionKey = '';
+  $('cards').replaceChildren();
+  $('versions').replaceChildren();
+  $('file').value = '';
+  say('');
+  home();
+}
+async function upload(file) {
+  if (!file || busy) return;
+  if (file.size > 20 * 1024 ** 3) throw Error('This file is larger than 20 GiB. Import it by local path in the advanced editor.');
+  busy = true;
+  say('');
+  $('generate').disabled = $('browse').disabled = true;
+  $('sourceTitle').textContent = 'Importing your video';
+  try {
+    const uploaded = await request('/api/upload?' + new URLSearchParams({name:file.name}), {method:'POST', body:file});
+    project = await api('create', {source:uploaded.path}, '');
+    jobId = undefined;
+    resultKey = '';
+    stash();
+  } finally {
+    busy = false;
+    $('browse').disabled = false;
+    $('file').value = '';
+    home();
+  }
+}
+function production(job) {
+  show('production');
+  const running = active(job);
+  const canResume = ['failed','interrupted'].includes(job.state);
+  $('production-title').textContent = running ? 'Creating your Shorts' : canResume ? 'Production paused' : 'Production cancelled';
+  $('productionSource').textContent = project.title;
+  $('stage').textContent = messages[job.stage] || (running ? job.stage : canResume ? 'Ready to resume' : 'Cancelled');
+  $('progressCount').textContent = (job.rendered_count ?? job.files?.length ?? 0) + ' Shorts generated';
+  if (typeof job.progress === 'number') $('progress').value = job.progress;
+  else $('progress').removeAttribute('value');
+  $('progress').hidden = !running;
+  $('stages').replaceChildren(...(job.completed_stages || []).map(stage => node('li', messages[stage] || stage)));
+  say(job.error || (job.state === 'interrupted' ? 'Resume to continue from the saved progress.' : ''), 'productionError');
+  $('cancel').hidden = !running;
+  if (!running) $('cancel').disabled = false;
+  $('resume').hidden = !canResume;
+  $('backHome').hidden = running;
+}
+function results(job) {
+  show('results');
+  const key = project.id + job.id;
+  if (resultKey === key) return;
+  resultKey = key;
+  const count = job.files.length, requested = job.options.count;
+  $('resultsSummary').textContent = count === requested ? count + (count === 1 ? ' Short is ready.' : ' Shorts are ready.') :
+    count ? count + ' of ' + requested + ' Shorts qualified. Only qualifying clips were delivered.' :
+      'No clips qualified. Try a different recording or open the advanced editor.';
+  $('downloadAll').hidden = !count;
+  $('downloadAll').href = url('download', {id:project.id, job:job.id});
+  $('cards').replaceChildren(...job.files.map((path, index) => {
+    const card = node('article', '', 'card');
+    const title = 'Short ' + (index + 1);
+    const player = video(path, title);
+    const name = node('h2', title);
+    const time = node('p', '', 'muted');
+    player.addEventListener('loadedmetadata', () => {
+      if (Number.isFinite(player.duration)) {
+        const seconds = Math.round(player.duration);
+        time.textContent = Math.floor(seconds / 60) + ':' + String(seconds % 60).padStart(2, '0');
+      }
+    });
+    request(fileUrl(path.replace(/\.mp4$/i, '.json'))).then(details => {
+      const title = details.suggestion?.title || details.title;
+      if (typeof title === 'string' && !/^Highlight at [\d.]+s$/.test(title)) name.textContent = title;
+    }).catch(() => {});
+    const feedback = node('button', 'Give feedback');
+    feedback.onclick = () => openFeedback(job, index);
+    const actions = node('div', '', 'actions');
+    actions.append(download(path, 'CLIPPS-' + (index + 1) + '.mp4'), feedback);
+    card.append(player, name, time, actions);
+    return card;
+  }));
+}
+function revision() {
+  return project.jobs.filter(job => job.options?.revision_of === feedbackTarget.job.id &&
+    job.options.revision_clip === feedbackTarget.index).at(-1);
+}
+function updateFeedback() {
+  if (!$('feedback').open || !feedbackTarget) return;
+  const change = revision();
+  const done = change?.state === 'completed' && change.files?.length;
+  $('revise').disabled = Boolean(change && active(change));
+  $('decision').hidden = !done;
+  const key = feedbackTarget.job.id + ':' + feedbackTarget.index + ':' + (done ? change.id : '');
+  if (revisionKey !== key) {
+    revisionKey = key;
+    const figure = (path, title) => {
+      const element = node('figure');
+      element.append(video(path, title), node('figcaption', title));
+      return element;
+    };
+    $('versions').replaceChildren(figure(feedbackTarget.job.files[feedbackTarget.index], 'Original'));
+    if (done) $('versions').append(figure(change.files[0], 'Revised'));
+  }
+  if (change && active(change)) say(messages[change.stage] || change.stage, 'feedbackStatus');
+  if (change && !active(change) && !done && change.error) say(change.error, 'feedbackStatus');
+  if (done && $('feedbackStatus').dataset.job !== change.id) {
+    $('feedbackStatus').dataset.job = change.id;
+    say('Revision ready to review.', 'feedbackStatus');
+  }
+}
+function openFeedback(job, index) {
+  feedbackTarget = {job, index};
+  $('note').value = $('rating').value = '';
+  $('scope').value = 'clip';
+  $('scope').querySelector('[value=global]').disabled = job.options.profile === 'auto';
+  $('feedbackStatus').dataset.job = '';
+  say('', 'feedbackStatus');
+  $('feedback').showModal();
+  updateFeedback();
+}
+async function feedback(verdict) {
+  const {job, index} = feedbackTarget;
+  const revised = verdict !== 'revise' && revision();
+  if (revised && !revised.files?.length) return;
+  const target = revised || job;
+  const buttonIds = ['revise','approve','reject'];
+  buttonIds.forEach(id => $(id).disabled = true);
+  try {
+    const history = await api('feedback', {job:target.id, clip:revised ? 0 : index, verdict,
+      note:revised ? '' : $('note').value, scope:$('scope').value, rating:Number($('rating').value) || null});
+    if (verdict === 'revise') {
+      const change = await api('auto', {...job.options, revision_of:job.id, feedback_id:history.at(-1).id});
+      project.jobs.push(change);
+      updateFeedback();
+    } else say(verdict === 'keep' ? 'Revision approved.' : 'Revision rejected.', 'feedbackStatus');
+  } finally {
+    buttonIds.forEach(id => $(id).disabled = false);
+    if (verdict === 'revise') $('revise').disabled = Boolean(revision() && active(revision()));
+  }
+}
+function refresh() {
+  const job = project?.jobs.find(item => item.id === jobId);
+  if (!job) home();
+  else if (job.state === 'completed') results(job);
+  else production(job);
+  updateFeedback();
+}
+async function openProject(id) {
+  project = await api('project', undefined, id);
+  jobId = project.jobs.filter(job => job.action === 'auto' && !job.options?.revision_of).at(-1)?.id;
+  resultKey = '';
+  stash();
+  refresh();
+}
+async function poll() {
+  if (!project || polling || busy || !project.jobs.some(active)) return;
+  polling = true;
+  const id = project.id;
+  try {
+    const latest = await api('project', undefined, id);
+    if (project?.id === id) {
+      project = latest;
+      refresh();
+    }
+  } finally { polling = false; }
+}
+$('browse').onclick = () => $('file').click();
+$('file').onchange = handle(event => upload(event.target.files[0]));
+for (const event of ['dragover','dragleave','drop']) $('drop').addEventListener(event, handle(async e => {
+  e.preventDefault();
+  $('drop').dataset.drag = event === 'dragover';
+  if (event === 'drop') await upload(e.dataTransfer.files[0]);
+}));
+$('generate').onclick = handle(async () => {
+  if (!project || busy || !$('count').reportValidity()) return;
+  busy = true;
+  say('');
+  try {
+    const job = await api('auto', {count:Number($('count').value), mode:$('mode').value,
+      profile:$('profile').value, resolution:'1080p', platform:'YouTube Shorts'});
+    project.jobs.push(job);
+    jobId = job.id;
+    refresh();
+  } finally { busy = false; }
+});
+$('cancel').onclick = handle(async () => {
+  await api('cancel', {job:jobId});
+  $('cancel').disabled = true;
+});
+$('resume').onclick = handle(async () => {
+  await api('resume', {job:jobId});
+  await openProject(project.id);
+});
+$('backHome').onclick = () => { jobId = undefined; home(); };
+$('another').onclick = reset;
+$('settingsButton').onclick = () => $('settings').showModal();
+$('historyButton').onclick = handle(async () => {
+  const list = await api('list', undefined, '');
+  $('historyList').replaceChildren(...(list.length ? list.map(item => {
+    const button = node('button', item.title);
+    button.onclick = handle(async () => { await openProject(item.id); $('history').close(); });
+    return button;
+  }) : [node('p', 'No projects yet.', 'muted')]));
+  $('history').showModal();
+});
+document.querySelectorAll('[data-close]').forEach(button => {
+  button.onclick = () => $(button.dataset.close).close();
+});
+$('feedback').addEventListener('close', () => {
+  $('versions').replaceChildren();
+  revisionKey = '';
+});
+for (const [id, verdict] of [['revise','revise'],['approve','keep'],['reject','reject']]) {
+  $(id).onclick = handle(() => feedback(verdict), 'feedbackStatus');
+}
+setInterval(handle(poll), 850);
+const saved = localStorage.getItem('clipps.studio');
+if (saved) handle(() => openProject(saved))();
+</script>
+</body>
+</html>

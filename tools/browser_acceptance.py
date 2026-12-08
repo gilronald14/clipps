@@ -9,14 +9,72 @@ import sys
 import tempfile
 import time
 from urllib.request import urlopen
+from zipfile import ZipFile
 
 from playwright.sync_api import expect, sync_playwright
+
+
+def studio_acceptance(context, url, media, root, artifacts):
+    page = context.new_page()
+    page.goto(url)
+    expect(page.get_by_role('heading', name='Turn a video into Shorts')).to_be_visible()
+    expect(page.get_by_role('button', name='Generate Shorts')).to_be_disabled()
+    page.screenshot(path=str(artifacts / '01-home.png'))
+    page.locator('#file').set_input_files(str(media))
+    expect(page.get_by_text('Video ready')).to_be_visible(timeout=25000)
+    page.locator('#count').fill('1')
+    page.screenshot(path=str(artifacts / '02-imported.png'))
+    page.get_by_role('button', name='Settings', exact=True).click()
+    page.get_by_label('Editing mode').select_option('scan')
+    page.get_by_role('button', name='Close', exact=True).click()
+    page.get_by_role('button', name='Generate Shorts').click()
+    expect(page.get_by_role('heading', name='Creating your Shorts')).to_be_visible()
+    page.screenshot(path=str(artifacts / '03-production.png'))
+    page.close()
+    page = context.new_page()
+    page.goto(url)
+    expect(page.get_by_role('heading', name='Your Shorts')).to_be_visible(timeout=90000)
+    player = page.locator('#cards video').first
+    player.evaluate('async video => { video.muted = true; await video.play(); }')
+    page.wait_for_function("document.querySelector('#cards video')?.currentTime > .2")
+    player.evaluate('video => video.pause()')
+    page.screenshot(path=str(artifacts / '04-results.png'))
+    for name in ('Download', 'Download all'):
+        with page.expect_download() as event:
+            page.get_by_role('link', name=name, exact=True).click()
+        saved = root / event.value.suggested_filename
+        event.value.save_as(saved)
+        if name == 'Download all':
+            with ZipFile(saved) as bundle:
+                assert bundle.namelist() == ['CLIPPS-01.mp4']
+                assert bundle.testzip() is None
+        else:
+            subprocess.run(['ffmpeg','-v','error','-xerror','-i',str(saved),'-f','null','-'], check=True)
+    page.get_by_role('button', name='Give feedback', exact=True).click()
+    page.get_by_label('What would you change?').fill('Captions are too large.')
+    page.get_by_label('Apply approved preference').select_option('project')
+    page.screenshot(path=str(artifacts / '05-feedback.png'))
+    page.get_by_role('button', name='Revise video').click()
+    expect(page.get_by_label('Revised', exact=True)).to_be_visible(timeout=90000)
+    page.screenshot(path=str(artifacts / '06-revised.png'))
+    page.get_by_role('button', name='Approve revision').click()
+    expect(page.get_by_text('Revision approved.')).to_be_visible()
+    assert any(
+        settings.get('caption_scale') == .8
+        for path in (root / 'projects').glob('*/editorial-preferences.json')
+        for settings in json.loads(path.read_text()).values()
+    )
+    page.get_by_role('button', name='Close', exact=True).click()
+    page.get_by_role('button', name='Create another project').click()
+    page.get_by_role('button', name='Project history').click()
+    expect(page.locator('#historyList button').first).to_be_visible()
+    page.close()
 
 
 def exercise(root, artifacts):
     media = root / 'browser-test.mp4'
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'lavfi', '-i',
-                    'testsrc2=size=320x180:rate=24:duration=19', '-c:v', 'libx264',
+                    'testsrc2=size=320x180:rate=24:duration=29', '-c:v', 'libx264',
                     '-pix_fmt', 'yuv420p', str(media)], check=True)
     with socket.socket() as server:
         server.bind(('127.0.0.1', 0))
@@ -82,6 +140,7 @@ def exercise(root, artifacts):
                     settings.get('caption_scale') == .8
                     for settings in json.loads(files[0].read_text()).values())
                 page.screenshot(path=str(artifacts / 'revision.png'))
+                studio_acceptance(context, url, media, root, artifacts)
                 browser.close()
         finally:
             process.terminate()

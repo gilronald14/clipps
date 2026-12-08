@@ -102,6 +102,8 @@ jobs:
           $evidence = Join-Path $PWD 'installed-browser-evidence'
           Expand-Archive preview-package/CLIPPS-Windows-Preview.zip -DestinationPath $source
           & (Join-Path $source 'CLIPPS-Preview/Install-ClippsPreview.ps1') -Destination $preview
+          & powershell.exe -NoProfile -File (Join-Path $preview 'Start-ClippsPreview.ps1') -VerifyOnly
+          if ($LASTEXITCODE) { throw 'Windows PowerShell 5.1 verification failed.' }
           $runtime = Join-Path $preview '.venv/Scripts/python.exe'
           & $runtime -m pip install playwright==1.51.0
           if ($LASTEXITCODE) { throw 'Browser test dependency installation failed.' }
