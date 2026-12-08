@@ -33,8 +33,8 @@ if (-not $Python) {
 }
 if (-not $FFmpegBin) {
     $preferred = 'E:\Clippers\ffmpeg-2026-11-19-git-01ca75d350-full_build\bin'
-    if ((Test-Path -LiteralPath (Join-Path $preferred 'ffmpeg.exe')) -and
-        (Test-Path -LiteralPath (Join-Path $preferred 'ffprobe.exe'))) { $FFmpegBin = $preferred }
+    if ([IO.File]::Exists("$preferred\ffmpeg.exe") -and
+        [IO.File]::Exists("$preferred\ffprobe.exe")) { $FFmpegBin = $preferred }
     else {
         $command = Get-Command ffmpeg.exe -ErrorAction SilentlyContinue
         if (-not $command) { throw 'FFmpeg was not found. Supply -FFmpegBin with both ffmpeg.exe and ffprobe.exe.' }
