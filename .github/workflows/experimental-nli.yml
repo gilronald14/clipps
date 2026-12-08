@@ -6,6 +6,7 @@ on:
     paths:
       - 'nli_experiment.py'
       - 'docs/autonomy/evidence/phase7-nli-pairs.json'
+      - 'docs/autonomy/evidence/phase8-nli-diagnostics.json'
       - '.github/workflows/experimental-nli.yml'
   workflow_dispatch:
 
@@ -58,6 +59,7 @@ jobs:
           TRANSFORMERS_OFFLINE: '1'
         run: |
           python nli_experiment.py nli-bundle docs/autonomy/evidence/phase7-nli-pairs.json --threads 4 | tee nli-evidence/results.json
+          python nli_experiment.py nli-bundle docs/autonomy/evidence/phase8-nli-diagnostics.json --threads 4 | tee nli-evidence/diagnostics.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
