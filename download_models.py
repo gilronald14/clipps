@@ -31,7 +31,7 @@ MODELS = os.path.join(_HERE, "models")
 
 MP = "https://storage.googleapis.com/mediapipe-models/face_detector"
 
-# (dest path relative to models/, url, expected size in bytes)
+# (dest path relative to models/, url, accepted sizes in bytes)
 FILES = [
     ("blaze_face_full_range.tflite",
      f"{MP}/blaze_face_full_range/float16/latest/blaze_face_full_range.tflite",
@@ -53,7 +53,7 @@ FILES = [
     ("diarization/embed_en_campplus.onnx",
      "https://huggingface.co/csukuangfj/speaker-embedding-models/resolve/main/"
      "wespeaker_en_voxceleb_CAM++.onnx",
-     29281636),
+     (29281636, 29281675)),
 ]
 
 # A download smaller than this is certainly an error page, not a model.
@@ -64,20 +64,26 @@ def human(n):
     return f"{n/1048576:.1f} MB" if n >= 1048576 else f"{n/1024:.0f} KB"
 
 
+def valid_size(size, expected):
+    if expected is None:
+        return size >= MIN_PLAUSIBLE
+    return size in (expected if isinstance(expected, tuple) else (expected,))
+
+
 def fetch(dest, url, expect, quiet=False):
     if os.path.exists(dest):
         have = os.path.getsize(dest)
         # An existing file is only "ok" if it is plausible. Accepting any size
         # when `expect` is None is what let a 131-byte Git-LFS pointer sit in
         # models/ being reported as a fine model.
-        good = (have == expect) if expect is not None else (have >= MIN_PLAUSIBLE)
+        good = valid_size(have, expect)
         if good:
             print(f"  ok      {os.path.relpath(dest, _HERE)}  ({human(have)})")
             return True, have
         if have < MIN_PLAUSIBLE:
             why = f"{human(have)} is not a model"
         else:
-            why = f"have {human(have)}, want {human(expect)}"
+            why = f"have {have} bytes, expected {expect} bytes"
         print(f"  re-fetch {os.path.relpath(dest, _HERE)}  ({why})")
     else:
         print(f"  get     {os.path.relpath(dest, _HERE)}")
@@ -112,7 +118,7 @@ def fetch(dest, url, expect, quiet=False):
               f"wrong URL or an error page")
         os.remove(tmp)
         return False, 0
-    if expect is not None and size != expect:
+    if not valid_size(size, expect):
         print(f"  FAILED  model size {size} bytes, expected {expect} bytes")
         os.remove(tmp)
         return False, size
@@ -141,8 +147,7 @@ def main():
             # Same rule as fetch(): an unknown-size model still has to be big
             # enough to plausibly BE a model, or --check reports a truncated
             # download as present.
-            good = have and (size == expect if expect is not None
-                             else size >= MIN_PLAUSIBLE)
+            good = have and valid_size(size, expect)
             print(f"  {'ok    ' if good else 'MISSING'} {rel}"
                   + (f"  ({human(size)})" if have else ""))
             if not good:

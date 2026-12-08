@@ -36,7 +36,7 @@ try {
         if ($LASTEXITCODE) { throw 'Runtime dependency check failed.' }
         & $python download_models.py --check --whisper base
         if ($LASTEXITCODE) { throw 'Offline cache check failed.' }
-        & $python -c 'import numpy, cv2, PIL, faster_whisper, mediapipe, sherpa_onnx, shortsmith, webapp; from faster_whisper import WhisperModel; WhisperModel("base", device="cpu", compute_type="int8", local_files_only=True); shortsmith._load_detector(); assert webapp.HOST == "127.0.0.1"; print("Offline Whisper, face detector and loopback preflight passed.")'
+        & $python -c 'import numpy, cv2, PIL, faster_whisper, mediapipe, sherpa_onnx, shortsmith, webapp; from faster_whisper import WhisperModel; WhisperModel("base", device="cpu", compute_type="int8", local_files_only=True); shortsmith._load_detector(); embed = sherpa_onnx.SpeakerEmbeddingExtractor(sherpa_onnx.SpeakerEmbeddingExtractorConfig(model="models/diarization/embed_en_campplus.onnx", num_threads=1)); assert embed.dim == 512; assert webapp.HOST == "127.0.0.1"; print("Offline Whisper, face detector, speaker model and loopback preflight passed.")'
         if ($LASTEXITCODE) { throw 'Offline model load or server preflight failed.' }
         & ffmpeg.exe -v error -f lavfi -i 'color=size=64x64:duration=1' -c:v libx264 -f null -
         if ($LASTEXITCODE) { throw 'FFmpeg encoding preflight failed.' }
