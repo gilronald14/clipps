@@ -156,6 +156,10 @@ class LocalOllama:
 
     def __init__(self, model):
         self.model = model
+        try:
+            self.timeout = max(5, min(300, int(os.getenv('CLIPPS_DIRECTOR_TIMEOUT_SECONDS', '90'))))
+        except ValueError:
+            self.timeout = 90
 
     def decide(self, evidence):
         packet = dict(model=self.model, stream=False, format=schema(), keep_alive=0,
@@ -167,7 +171,7 @@ class LocalOllama:
                                  'supplies necessary context or completes the ending. Keep established assets '
                                  'only if useful. If completion cannot be judged, omit the candidate. JSON only.'},
                                 {'role': 'user', 'content': json.dumps(evidence, ensure_ascii=False)}])
-        connection = HTTPConnection('127.0.0.1', 11434, timeout=90)
+        connection = HTTPConnection('127.0.0.1', 11434, timeout=self.timeout)
         try:
             connection.request('POST', '/api/chat', json.dumps(packet), {'Content-Type': 'application/json'})
             response = connection.getresponse()

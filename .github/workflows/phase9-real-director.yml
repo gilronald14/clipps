@@ -49,6 +49,7 @@ jobs:
           HF_HUB_OFFLINE: '1'
           TRANSFORMERS_OFFLINE: '1'
           CLIPPS_DIRECTOR_OLLAMA_MODEL: 'qwen2.5:1.5b'
+          CLIPPS_DIRECTOR_TIMEOUT_SECONDS: '240'
           OLLAMA_HOST: '127.0.0.1:11434'
           OLLAMA_NUM_PARALLEL: '1'
         run: |
