@@ -53,7 +53,7 @@ FILES = [
     ("diarization/embed_en_campplus.onnx",
      "https://huggingface.co/csukuangfj/speaker-embedding-models/resolve/main/"
      "wespeaker_en_voxceleb_CAM++.onnx",
-     29292684),
+     29281636),
 ]
 
 # A download smaller than this is certainly an error page, not a model.
@@ -113,7 +113,9 @@ def fetch(dest, url, expect, quiet=False):
         os.remove(tmp)
         return False, 0
     if expect is not None and size != expect:
-        print(f"  WARNING size {human(size)} != expected {human(expect)}; keeping it")
+        print(f"  FAILED  model size {size} bytes, expected {expect} bytes")
+        os.remove(tmp)
+        return False, size
     os.replace(tmp, dest)
     print(f"  done    {os.path.relpath(dest, _HERE)}  ({human(size)})")
     return True, size
@@ -165,12 +167,11 @@ def main():
             continue
         if a.check:
             try:
-                from huggingface_hub import snapshot_download
-                snapshot_download(WHISPER_REPOS[size], local_files_only=True)
+                download_model(size, local_files_only=True)
                 print(f"  ok      whisper {size}  (cached)")
-            except Exception:                     # noqa: BLE001
+            except Exception as error:            # noqa: BLE001
                 print(f"  MISSING whisper {size} — run with --whisper {size} "
-                      "while online")
+                      f"while online ({type(error).__name__}: {error})")
                 missing.append(f"whisper/{size}")
             continue
         try:
