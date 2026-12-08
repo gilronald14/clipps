@@ -100,12 +100,19 @@ def compact_candidate(plan, evidence):
     for key, available in row['effects'].items():
         if available:
             treatments[f'no_{key}'] = {key: 'off'}
+    boundary_offers = {}
+    for key, offer in row['boundary_options'].items():
+        edge = 'opening' if key == 'earlier_context' else 'closing'
+        adjoining = plan['transcript'][proof[edge][0]['cue']]
+        speaker = adjoining.get('speaker')
+        if (speaker is not None and plan['transcript'][offer['cue']].get('speaker') == speaker
+                and len(offer['text']) <= 300):
+            boundary_offers[key] = [offer['cue'], offer['text']]
     return {
         'candidate': row['candidate'], 'spoken_cues': sorted(cues.items()),
         'story_skill': 'Name the subject, preserve qualifiers, require a complete payoff.',
         'boundary_skill': 'Choose an offered complete cue only if it supplies context or resolves the ending.',
-        'boundary_offers': {key: [offer['cue'], offer['text'][:300]]
-                            for key, offer in row['boundary_options'].items()},
+        'boundary_offers': boundary_offers,
         'treatments': list(treatments), 'treatment_changes': treatments,
     }
 
@@ -182,49 +189,49 @@ def request_evidence(plan, source, options):
 
 def validate(raw, evidence):
     if not isinstance(raw, str) or len(raw.encode('utf-8')) > MAX_REPLY:
-        raise ValueError('Oversized director reply')
+        raise DecisionError('response_size')
     value = json.loads(raw)
     if (not isinstance(value, dict) or set(value) != {'version', 'selections'}
             or type(value['version']) is not int or value['version'] != VERSION):
-        raise ValueError('Unknown decision format')
+        raise DecisionError('invalid_contract')
     selections = value['selections']
     if not isinstance(selections, list) or len(selections) > evidence['action_count']:
-        raise ValueError('Invalid selection count')
+        raise DecisionError('selection_count')
     used = set()
     ranges = []
     for choice in selections:
         if not isinstance(choice, dict) or set(choice).difference(BOUNDARIES) != {*ACTIONS, 'candidate', 'hook', 'payoff', 'context'}:
-            raise ValueError('Unknown action')
+            raise DecisionError('invalid_fields')
         i = choice['candidate']
         if type(i) is not int or not 0 <= i < len(evidence['candidates']) or i in used:
-            raise ValueError('Unknown or repeated candidate')
+            raise DecisionError('candidate_id')
         used.add(i)
         row = evidence['candidates'][i]
         for key in ('hook', 'payoff'):
             if type(choice[key]) is not int or choice[key] not in {cue['id'] for cue in row[key]}:
-                raise ValueError('Reference outside candidate evidence')
+                raise DecisionError('story_cue_id')
         context = choice['context']
         if (not isinstance(context, list) or len(context) > 4
                 or any(type(x) is not int or x not in {cue['id'] for cue in row['context']} for x in context)
                 or context != sorted(set(context))):
-            raise ValueError('Invalid context references')
+            raise DecisionError('context_cue_ids')
         if any(choice[key] not in values for key, values in ACTIONS.items()):
-            raise ValueError('Unsupported renderer choice')
+            raise DecisionError('renderer_treatment')
         start, end = row['range']
         for key in BOUNDARIES:
             if choice.get(key) is None:
                 continue
             offer = row['boundary_options'].get(key)
             if type(choice[key]) is not int or not offer or offer['cue'] != choice[key]:
-                raise ValueError('Unsupported boundary cue')
+                raise DecisionError('boundary_cue_id')
             if key == 'earlier_context':
                 start = offer['start']
             else:
                 end = offer['end']
         if (start, end) != tuple(row['range']) and end - start > evidence['max_seconds']:
-            raise ValueError('Extended candidate exceeds duration limit')
+            raise DecisionError('duration_limit')
         if any(max(0, min(end, b) - max(start, a)) > .30 * min(end-start, b-a) for a, b in ranges):
-            raise ValueError('Extended selections overlap')
+            raise DecisionError('selection_overlap')
         ranges.append((start, end))
     return selections
 
@@ -288,8 +295,7 @@ def direct(plan, source, options, provider=None):
         return seal(dict(payload, clips=fallback, director=dict(
             status='fallback', reason=type(error).__name__, provider=provider.name,
             model=getattr(provider, 'model', None),
-            diagnostic=getattr(error, 'details', {'code': str(error) if type(error) is ValueError
-                                                   else type(error).__name__}),
+            diagnostic=getattr(error, 'details', {'code': type(error).__name__}),
             elapsed_ms=round((time.perf_counter()-start)*1000, 1),
             provider_timings_ns=getattr(provider, 'timings', {}),
             provider_tokens=getattr(provider, 'tokens', {}))))

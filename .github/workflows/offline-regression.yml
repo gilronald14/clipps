@@ -19,8 +19,6 @@ jobs:
     steps:
       - name: Check out development changes
         uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
       - name: Python 3.11
         uses: actions/setup-python@v5
@@ -77,30 +75,47 @@ jobs:
           path: browser-evidence/
           if-no-files-found: ignore
 
-      - name: Verify isolated Windows staging and assemble preview source
+      - name: Package isolated Windows preview source
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          $stage = Join-Path $env:RUNNER_TEMP ('clipps-stage-' + $env:GITHUB_RUN_ID)
-          .\Install-ClippsPreview.ps1 -Destination $stage -StageOnly
-          $settings = Get-Content (Join-Path $stage 'preview-settings.json') -Raw | ConvertFrom-Json
-          if ($settings.status -ne 'staged') { throw 'Staging status not recorded.' }
-          if (-not (Test-Path (Join-Path $stage 'Replay-Clipps.py'))) { throw 'Replay script missing.' }
-          $refused = $false
-          try { .\Install-ClippsPreview.ps1 -Destination $stage -StageOnly }
-          catch { if ($_.Exception.Message -like '*Destination already exists*') { $refused = $true } else { throw } }
-          if (-not $refused) { throw 'Existing installation was not protected.' }
-          New-Item -ItemType Directory -Path preview-package | Out-Null
-          $zip = 'CLIPPS-Preview-' + (git rev-parse --short HEAD) + '.zip'
-          git archive --format=zip --prefix=CLIPPS-Preview/ --output="preview-package/$zip" HEAD
-          if ($LASTEXITCODE) { throw 'Package generation failed.' }
-          $hash = (Get-FileHash "preview-package/$zip" -Algorithm SHA256).Hash.ToLowerInvariant()
-          "$hash  $zip" | Set-Content "preview-package/$zip.sha256" -Encoding ascii
+          New-Item -ItemType Directory -Path preview-package
+          git archive --format=zip --prefix=CLIPPS-Preview/ --output=preview-package/CLIPPS-Windows-Preview.zip HEAD
+          if ($LASTEXITCODE) { throw 'Source packaging failed.' }
+          (Get-FileHash preview-package/CLIPPS-Windows-Preview.zip).Hash.ToLowerInvariant() + '  CLIPPS-Windows-Preview.zip' |
+            Set-Content -Encoding ascii preview-package/SHA256SUMS.txt
 
-      - name: Preserve versioned Windows preview source package
+      - uses: actions/upload-artifact@v4
         if: runner.os == 'Windows'
-        uses: actions/upload-artifact@v4
         with:
           name: clipps-windows-preview-source
           path: preview-package/
           if-no-files-found: error
+
+      - name: Install the packaged preview and replay its browser workflow
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $source = Join-Path $env:RUNNER_TEMP 'clipps-package'
+          $preview = Join-Path $env:RUNNER_TEMP 'clipps-installed-preview'
+          $browserTest = (Resolve-Path tools/browser_acceptance.py).Path
+          $evidence = Join-Path $PWD 'installed-browser-evidence'
+          Expand-Archive preview-package/CLIPPS-Windows-Preview.zip -DestinationPath $source
+          & (Join-Path $source 'CLIPPS-Preview/Install-ClippsPreview.ps1') -Destination $preview
+          $runtime = Join-Path $preview '.venv/Scripts/python.exe'
+          & $runtime -m pip install playwright==1.51.0
+          if ($LASTEXITCODE) { throw 'Browser test dependency installation failed.' }
+          Push-Location $preview
+          try {
+            & $runtime $browserTest $evidence
+            if ($LASTEXITCODE) { throw 'Installed browser acceptance failed.' }
+          } finally {
+            Pop-Location
+          }
+
+      - uses: actions/upload-artifact@v4
+        if: always() && runner.os == 'Windows'
+        with:
+          name: installed-windows-browser-acceptance
+          path: installed-browser-evidence/
+          if-no-files-found: ignore

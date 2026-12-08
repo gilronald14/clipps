@@ -18,6 +18,20 @@ class DirectorTests(unittest.TestCase):
         self.choice = dict(candidate=0, hook=0, context=[1], payoff=2,
                            background='neutral', captions='plain', graphics='off', music='off', b_roll='off')
 
+    def test_compact_contract_keeps_full_story_and_rejects_unoffered_edit(self):
+        evidence = director.request_evidence(self.plan, self.source, self.options)
+        candidate = director.compact_candidate(self.plan, evidence)
+        self.assertEqual(len(candidate['spoken_cues']), 3)
+        self.assertNotIn('word_edges', json.dumps(candidate))
+        response = dict(candidate=0, story='accept', treatment='neutral', earlier_context=None, later_ending=None)
+        decision, = director.compact_decisions(json.dumps(response), candidate, evidence)
+        self.assertEqual(decision['background'], 'neutral')
+        with self.assertRaises(director.DecisionError) as failure:
+            director.compact_decisions(json.dumps(dict(response, later_ending=42)), candidate, evidence)
+        self.assertEqual(failure.exception.details, dict(code='unoffered_value', field='later_ending', identifier=42))
+        self.assertEqual(director.compact_decisions(
+            json.dumps(dict(response, story='abstain', treatment='keep')), candidate, evidence), [])
+
     def fake(self, raw):
         class Fake:
             name = 'fixture'

@@ -95,7 +95,7 @@ jobs:
                   path = Path(name)
                   sidecar = json.loads(path.with_suffix('.json').read_text())
                   print(label, path.name, hashlib.file_digest(path.open('rb'), 'sha256').hexdigest(),
-                        sidecar.get('source_interval'), sidecar.get('start'), sidecar.get('end'))
+                        sidecar.get('segments'))
           assert report.get('status') in {'advisory', 'abstained'}, report
           if not result['files']:
               raise SystemExit(0)
