@@ -1,0 +1,66 @@
+name: Experimental CPU answer verification
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'nli_experiment.py'
+      - 'docs/autonomy/evidence/phase7-nli-pairs.json'
+      - '.github/workflows/experimental-nli.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pretrained-cpu:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      HF_HUB_DISABLE_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Prepare one public model on the hosted runner
+        run: |
+          python -m pip install onnxruntime==1.22.0 tokenizers==0.21.1 huggingface-hub==0.30.2
+          mkdir -p nli-evidence
+          python - <<'PY'
+          import hashlib
+          import json
+          from pathlib import Path
+          from shutil import copyfile
+          from huggingface_hub import model_info, hf_hub_download
+
+          repo = 'cross-encoder/nli-deberta-v3-xsmall'
+          revision = model_info(repo).sha
+          bundle = Path('nli-bundle')
+          bundle.mkdir()
+          files = {}
+          for name in ('config.json', 'tokenizer.json', 'onnx/model_quint8_avx2.onnx'):
+              fetched = hf_hub_download(repo, name, revision=revision)
+              destination = bundle / Path(name).name
+              copyfile(fetched, destination)
+              with destination.open('rb') as model_file:
+                  files[name] = {'sha256': hashlib.file_digest(model_file, 'sha256').hexdigest(),
+                                 'bytes': destination.stat().st_size}
+          Path('nli-evidence/model.json').write_text(json.dumps(
+              {'repository': repo, 'revision': revision, 'files': files}, indent=2))
+          PY
+          lscpu > nli-evidence/host-cpu.txt
+      - name: Compare local CPU inference to lexical overlap
+        env:
+          HF_HUB_OFFLINE: '1'
+          TRANSFORMERS_OFFLINE: '1'
+        run: |
+          python nli_experiment.py nli-bundle docs/autonomy/evidence/phase7-nli-pairs.json --threads 4 | tee nli-evidence/results.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: hosted-nli-evidence
+          path: nli-evidence/
+          if-no-files-found: warn
