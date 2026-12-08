@@ -10,6 +10,9 @@ if (-not (Test-Path -LiteralPath $python -PathType Leaf) -or
     throw 'Run Install-ClippsPreview.ps1 for this directory first.'
 }
 $settings = Get-Content -LiteralPath $settingsPath -Raw | ConvertFrom-Json
+if (-not $VerifyOnly -and $settings.status -eq 'staged') {
+    throw 'This preview did not finish setup. Run the installer again using a new destination and inspect any dependency or model error.'
+}
 $port = [int]$settings.port
 if ($port -lt 1024 -or $port -gt 65535) { throw 'Invalid preview port.' }
 
@@ -33,7 +36,7 @@ try {
         if ($LASTEXITCODE) { throw 'Runtime dependency check failed.' }
         & $python download_models.py --check --whisper base
         if ($LASTEXITCODE) { throw 'Offline cache check failed.' }
-        & $python -c 'import numpy, cv2, PIL, faster_whisper, mediapipe, sherpa_onnx, webapp; from faster_whisper import WhisperModel; WhisperModel("base", device="cpu", compute_type="int8", local_files_only=True); assert webapp.HOST == "127.0.0.1"; print("Offline Whisper load and loopback binding preflight passed.")'
+        & $python -c 'import numpy, cv2, PIL, faster_whisper, mediapipe, sherpa_onnx, webapp; from faster_whisper import WhisperModel; WhisperModel("base", device="cpu", compute_type="int8", local_files_only=True); assert webapp.HOST == "127.0.0.1"; print("Offline Whisper load and loopback configuration preflight passed.")'
         if ($LASTEXITCODE) { throw 'Offline model load or server preflight failed.' }
         & ffmpeg.exe -v error -f lavfi -i 'color=size=64x64:duration=1' -c:v libx264 -f null -
         if ($LASTEXITCODE) { throw 'FFmpeg encoding preflight failed.' }

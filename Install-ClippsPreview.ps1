@@ -1,8 +1,8 @@
 [CmdletBinding(SupportsShouldProcess)]
 param(
     [string] $Destination = 'E:\CLIPPS-Preview',
-    [Parameter(Mandatory)] [string] $Python,
-    [Parameter(Mandatory)] [string] $FFmpegBin,
+    [string] $Python,
+    [string] $FFmpegBin,
     [string] $Wheelhouse,
     [string] $ModelBundle,
     [switch] $UseObservedLock,
@@ -22,6 +22,25 @@ if (Test-Path -LiteralPath $target) {
     throw "Destination already exists. Choose a new directory: $target"
 }
 
+if (-not $Python) {
+    $preferred = 'E:\Clippers\Python312\python.exe'
+    if (Test-Path -LiteralPath $preferred -PathType Leaf) { $Python = $preferred }
+    else {
+        $command = Get-Command python.exe -ErrorAction SilentlyContinue
+        if (-not $command) { throw 'Python was not found. Supply -Python with a Python 3.11 or 3.12 executable.' }
+        $Python = $command.Source
+    }
+}
+if (-not $FFmpegBin) {
+    $preferred = 'E:\Clippers\ffmpeg-2026-11-19-git-01ca75d350-full_build\bin'
+    if ((Test-Path -LiteralPath (Join-Path $preferred 'ffmpeg.exe')) -and
+        (Test-Path -LiteralPath (Join-Path $preferred 'ffprobe.exe'))) { $FFmpegBin = $preferred }
+    else {
+        $command = Get-Command ffmpeg.exe -ErrorAction SilentlyContinue
+        if (-not $command) { throw 'FFmpeg was not found. Supply -FFmpegBin with both ffmpeg.exe and ffprobe.exe.' }
+        $FFmpegBin = Split-Path $command.Source
+    }
+}
 $pythonPath = (Resolve-Path -LiteralPath $Python).ProviderPath
 $ffmpegPath = (Resolve-Path -LiteralPath $FFmpegBin).ProviderPath
 foreach ($exe in 'ffmpeg.exe', 'ffprobe.exe') {
@@ -74,7 +93,7 @@ if ($ModelBundle) {
     Get-ChildItem -LiteralPath (Join-Path $ModelBundle 'hf-home') -Force |
         Copy-Item -Destination (Join-Path $target 'hf-home') -Recurse -Force
 }
-@{ port = $Port } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $target 'preview-settings.json') -Encoding utf8
+@{ port = $Port; status = 'staged' } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $target 'preview-settings.json') -Encoding utf8
 if ($StageOnly) {
     Write-Output "Staged files only at $target. Runtime dependencies and models were not verified."
     return
@@ -101,4 +120,7 @@ if (-not $ModelBundle) {
     if ($LASTEXITCODE) { throw 'Model preparation failed. The original installation was not changed.' }
 }
 & (Join-Path $target 'Start-ClippsPreview.ps1') -VerifyOnly
+$settings = Join-Path $target 'preview-settings.json'
+@{ port = $Port; status = 'ready' } | ConvertTo-Json | Set-Content -LiteralPath "$settings.tmp" -Encoding utf8
+Move-Item -LiteralPath "$settings.tmp" -Destination $settings -Force
 Write-Output "Start from $target with Start-ClippsPreview.ps1"

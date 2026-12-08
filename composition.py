@@ -247,6 +247,8 @@ def graph(clip, start, w, h):
         x, y = axis(1,clip['x']), axis(2,clip['y'])
         if focus_h == h:
             return crop(w,h,x,y)
+        if clip.get('neutral_background'):
+            return f'{crop(w,focus_h,x,y)},pad={w}:{h}:0:(oh-ih)/2:color=0x101923'
         return (f"split[ambient][sharp];[ambient]scale={w//4}:{h//4}:force_original_aspect_ratio=increase,"
                 f"crop={w//4}:{h//4},boxblur=8:2,scale={w}:{h},setsar=1,eq=brightness=-0.18[base];"
                 f"[sharp]{crop(w,focus_h,x,y)}[main];[base][main]overlay=0:(H-h)/2")

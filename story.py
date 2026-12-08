@@ -28,6 +28,8 @@ INTRO = ('about to interview', 'coming up', 'stay tuned', 'my goal for this conv
 QUESTION_START = re.compile(r"^(?:so[, ]+)?(?:who|what|where|when|why|how|is|are|can|could|do|did|does|would|will)\b", re.I)
 SECOND_QUESTION = re.compile(r"\b(?:and|or)\s+(?=(?:who|what|where|when|why|how|can|could|do|did|does|would|will)\b)", re.I)
 EXPLANATION = re.compile(r"\b(?:because|for example|that means|so that|the reason|as a result|which means|turns out|instead)\b", re.I)
+CAUSE = re.compile(r"\b(?:because|the reason|due to|caused by|stemmed from|resulted from|led to|as a result)\b", re.I)
+WHY = re.compile(r"^(?:so[, ]+)?why\b", re.I)
 EXPERIENCE = re.compile(r"\b(?:i remember|i realized|i learned|i felt|i was afraid|we discovered|never expected)\b", re.I)
 FOLLOW_UP = re.compile(
     r"^(?:then\b|(?:and |so )?i (?:just )?mean[, ]+|"
@@ -142,6 +144,15 @@ def select(transcript, minimum, maximum, duration, profile='interview'):
             if parts and (any(not match for match in covered)
                           or len(set().union(*(set(m) for m in covered))) < len(covered)):
                 continue
+            # A reason must appear in a topical sentence, not an unrelated aside.
+            causal_matches = [
+                [cue for sentence in body
+                 if part & topics(sentence['text']) and CAUSE.search(sentence['text'])
+                 for cue in sentence['cues']]
+                for question, part in zip(parts, question_topics) if WHY.match(question)
+            ]
+            if any(not cues for cues in causal_matches):
+                continue
             overlap = initial & body_topics
             if not parts and not overlap:
                 continue
@@ -175,6 +186,7 @@ def select(transcript, minimum, maximum, duration, profile='interview'):
                                               closing_cues=closing['cues'],
                                               question_parts=parts, answer_topic_matches=covered,
                                               answer_cue_matches=answer_cues,
+                                              causal_cue_matches=causal_matches,
                                               topic_continuity=round(relevance, 3),
                                               explanation_signal=explained, emotional_signal=emotional,
                                               source_order_preserved=True)))

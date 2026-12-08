@@ -159,9 +159,9 @@ def plan(job, source, hits, layouts, transcript):
                 clips[-1], transcript, hit.get('profile_used', options['profile']), source['audio']))
             if aspect == '9:16' and not clips[-1]['enhancements'].get('b_roll'):
                 clips[-1]['enhancements']['graphics'] = motion_graphics.plan(clips[-1], transcript)
-            apply_creative_preferences(clips[-1], options)
             if any(clips[-1]['enhancements'].get(key) for key in ('music', 'b_roll')):
                 applicable.append('licensed_assets')
+        apply_creative_preferences(clips[-1], options)
     referenced = {key for event in clips for key in event['lessons']}
     payload = dict(version=VERSION, lesson_version=catalog['version'], key=job_key(job),
                    lessons={key: lessons[key] for key in sorted(referenced)},
@@ -175,6 +175,17 @@ def seal(payload):
 
 def apply_creative_preferences(event, preferences):
     effects = event['enhancements']
+    settings = event['render']
+    if preferences.get('background') == 'neutral':
+        if settings.get('fit') == 'blur':
+            settings['fit'] = 'fit'
+        for shot in settings.get('shots', []):
+            if shot['fit'] == 'blur':
+                shot['fit'] = 'fit'
+            elif shot['fit'] == 'follow' and shot.get('focus_fraction', 1) < 1:
+                shot['neutral_background'] = True
+        if settings.get('fit') == 'follow' and settings.get('focus_fraction', 1) < 1:
+            settings['neutral_background'] = True
     if preferences.get('graphics') == 'off':
         effects['graphics'] = []
     if preferences.get('music') == 'off':
@@ -281,6 +292,8 @@ def feedback(path, body):
         changes['captions'] = 'plain'
     if re.search(r'fewer zoom|no zoom|full frame|too (close|cropped)', normalized):
         changes['framing'] = 'full'
+    if re.search(r'\b(?:less blur|no blur|remove (?:the )?blur|neutral background)\b', normalized):
+        changes['background'] = 'neutral'
     if re.search(r'no graphics|remove.*graphic', normalized):
         changes['graphics'] = 'off'
     if re.search(r'no music|remove.*music', normalized):

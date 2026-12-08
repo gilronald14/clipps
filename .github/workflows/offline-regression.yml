@@ -74,3 +74,31 @@ jobs:
           name: windows-browser-acceptance
           path: browser-evidence/
           if-no-files-found: ignore
+
+      - name: Verify isolated Windows staging and assemble preview source
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $stage = Join-Path $env:RUNNER_TEMP ('clipps-stage-' + $env:GITHUB_RUN_ID)
+          .\Install-ClippsPreview.ps1 -Destination $stage -StageOnly
+          $settings = Get-Content (Join-Path $stage 'preview-settings.json') -Raw | ConvertFrom-Json
+          if ($settings.status -ne 'staged') { throw 'Staging status not recorded.' }
+          if (-not (Test-Path (Join-Path $stage 'Replay-Clipps.py'))) { throw 'Replay script missing.' }
+          $refused = $false
+          try { .\Install-ClippsPreview.ps1 -Destination $stage -StageOnly }
+          catch { if ($_.Exception.Message -like '*Destination already exists*') { $refused = $true } else { throw } }
+          if (-not $refused) { throw 'Existing installation was not protected.' }
+          New-Item -ItemType Directory -Path preview-package | Out-Null
+          $zip = 'CLIPPS-Preview-' + (git rev-parse --short HEAD) + '.zip'
+          git archive --format=zip --prefix=CLIPPS-Preview/ --output="preview-package/$zip" HEAD
+          if ($LASTEXITCODE) { throw 'Package generation failed.' }
+          $hash = (Get-FileHash "preview-package/$zip" -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  $zip" | Set-Content "preview-package/$zip.sha256" -Encoding ascii
+
+      - name: Preserve versioned Windows preview source package
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: clipps-windows-preview-source
+          path: preview-package/
+          if-no-files-found: error
