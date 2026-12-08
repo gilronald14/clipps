@@ -22,6 +22,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+      - name: Stage one Ollama instruction model
+        run: |
+          mkdir -p "$RUNNER_TEMP/clipps-ollama"
+          curl -fsSL --retry 2 https://ollama.com/download/ollama-linux-amd64.tar.zst | tar --zstd -xf - -C "$RUNNER_TEMP/clipps-ollama"
+          echo "$RUNNER_TEMP/clipps-ollama/bin" >> "$GITHUB_PATH"
+          echo "OLLAMA_MODELS=$RUNNER_TEMP/clipps-models" >> "$GITHUB_ENV"
       - name: Prepare licensed interview and speech model
         run: |
           sudo apt-get update && sudo apt-get install -y ffmpeg
@@ -38,12 +44,6 @@ jobs:
           CLIPPS_DIRECTOR_OLLAMA_MODEL: ''
         run: |
           python Replay-Clipps.py green-interview.webm --project-root interview-evidence/production --profile interview --min-sec 18 --max-sec 45 --count 3
-      - name: Stage one Ollama instruction model
-        run: |
-          mkdir -p "$RUNNER_TEMP/clipps-ollama"
-          curl -fsSL --retry 2 https://github.com/ollama/ollama/releases/download/v0.13.5/ollama-linux-amd64.tar.zst | tar --zstd -xf - -C "$RUNNER_TEMP/clipps-ollama"
-          echo "$RUNNER_TEMP/clipps-ollama/bin" >> "$GITHUB_PATH"
-          echo "OLLAMA_MODELS=$RUNNER_TEMP/clipps-models" >> "$GITHUB_ENV"
       - name: Run local CPU model and compare identical source
         env:
           HF_HUB_OFFLINE: '1'
@@ -108,4 +108,5 @@ jobs:
           name: phase9-real-director-evidence
           path: interview-evidence/
           if-no-files-found: warn
+
 
