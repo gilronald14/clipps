@@ -45,3 +45,19 @@ class DirectorTests(unittest.TestCase):
         result = director.direct(self.plan, self.source, self.options,
                                  self.fake('{"version":1,"selections":[]}'))
         self.assertEqual(result['clips'], [])
+        self.assertEqual(result['director']['status'], 'abstained')
+
+    def test_boundaries_must_reference_offered_whole_cues(self):
+        clip = dict(self.clip, end=30, reasons=[])
+        transcript = [{}, {}, {}, dict(start=30.2, end=33, text='They saved half an hour on the commute.')]
+        plan = editorial.seal(dict(clips=[clip], transcript=transcript))
+        source = dict(self.source, duration=40)
+        options = dict(self.options, max_sec=34)
+        choice = dict(self.choice, later_ending=3)
+        reply = lambda value: self.fake(json.dumps(dict(version=1, selections=[value])))
+        result = director.direct(plan, source, options, reply(choice))
+        self.assertEqual(result['clips'][0]['end'], 33)
+        self.assertEqual(result['clips'][0]['evidence']['closing'][0]['cue'], 3)
+        result = director.direct(plan, source, options, reply(dict(choice, later_ending=2)))
+        self.assertEqual(result['director']['status'], 'fallback')
+        self.assertEqual(result['clips'][0]['end'], 30)

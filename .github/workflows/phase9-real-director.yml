@@ -74,11 +74,33 @@ jobs:
           python Replay-Clipps.py green-interview.webm --transcript "$transcript" --project-root interview-evidence/director --profile interview --min-sec 18 --max-sec 45 --count 3
           python - <<'PY'
           import json
+          import os
+          import time
           from pathlib import Path
-          result = json.loads(Path('interview-evidence/director/replay-result.json').read_text())['result']
+          root = Path('interview-evidence/director').resolve()
+          result = json.loads((root / 'replay-result.json').read_text())['result']
           report = result.get('director', {})
           print('Director outcome:', report)
           assert report.get('status') in {'advisory', 'abstained'}, report
+          if not result['files']:
+              raise SystemExit(0)
+          work = Path(result['files'][0]).parent
+          os.environ['CLIPPS_PROJECTS'] = str(root)
+          import editorial
+          import workspace
+          settings = editorial.load_checkpoint(work / 'plan.json', result)['clips'][0]['render']
+          note = 'plain captions' if settings.get('caption_emphasis') else 'use word emphasis'
+          feedback = editorial.feedback(work / 'feedback.json', dict(
+              verdict='revise', clip=0, scope='clip', note=note,
+              captions='plain' if settings.get('caption_emphasis') else 'word'))
+          workspace.atomic(work / 'feedback.json', feedback)
+          pid = work.parent.name
+          revision = workspace.start(pid, 'auto', revision_of=result['id'], feedback_id=feedback[-1]['id'])
+          while revision['id'] in workspace.ACTIVE:
+              time.sleep(.25)
+          result = next(job for job in workspace.load(pid)['jobs'] if job['id'] == revision['id'])
+          workspace.atomic(root / 'revision-result.json', result)
+          assert result['state'] == 'completed' and result['files'], result
           PY
       - uses: actions/upload-artifact@v4
         if: always()
@@ -86,5 +108,4 @@ jobs:
           name: phase9-real-director-evidence
           path: interview-evidence/
           if-no-files-found: warn
-
 
