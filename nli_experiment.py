@@ -95,9 +95,17 @@ def evaluate(predict, rows):
                            predicted=max(scores, key=scores.get), scores=scores,
                            lexical_baseline='entailment' if overlap >= .65 else 'neutral',
                            latency_ms=round(1000*elapsed, 3)))
+    thresholds = []
+    for threshold in (.5, .7, .85, .95, .99):
+        approved = [row for row in report if row['predicted'] == 'entailment'
+                    and row['scores']['entailment'] >= threshold]
+        thresholds.append(dict(min_entailment=threshold, approvals=len(approved),
+                               abstentions=len(report)-len(approved),
+                               false_approvals=sum(row['expected'] != 'entailment' for row in approved),
+                               true_approvals=sum(row['expected'] == 'entailment' for row in approved)))
     return dict(pairs=len(report), nli_accuracy=sum(x['expected']==x['predicted'] for x in report)/len(report),
                 lexical_accuracy=sum(x['expected']==x['lexical_baseline'] for x in report)/len(report),
-                results=report)
+                thresholds=thresholds, results=report)
 
 
 def peak_rss_mib():

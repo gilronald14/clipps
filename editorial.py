@@ -85,13 +85,13 @@ def speech_candidates(transcript, minimum, maximum, duration):
     return selected
 
 
-def plan(job, source, hits, layouts, transcript):
+def plan(job, source, hits, layouts, transcript, *, candidate_limit=None):
     options = job['options']
     catalog = json.loads(Path(__file__).with_name('editorial_lessons.json').read_text(encoding='utf-8'))
     lessons = catalog['modules']
     clips = []
     for hit, layout in zip(hits, layouts):
-        if len(clips) >= options['count']:
+        if len(clips) >= (candidate_limit or options['count']):
             break
         start, end = hit['start'], hit['end']
         spoken = [
@@ -315,3 +315,4 @@ def feedback(path, body):
                         changes=changes, status={'keep': 'approved', 'reject': 'rejected',
                                                  'revise': 'proposed'}[verdict]))
     return history
+

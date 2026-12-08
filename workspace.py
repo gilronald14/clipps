@@ -17,6 +17,7 @@ import uuid
 import offline_scan
 import composition
 import editorial
+import editorial_director
 import story
 import story_hooks
 import editorial_assets
@@ -546,7 +547,13 @@ def worker(p, job, selected, language, model):
                 if camera['warning']:
                     update_job(pid,jid,camera_warning=camera['warning'])
             if job['action'] == 'auto':
-                checkpoint = editorial.plan(job, p['source'], hits, layouts, cues_for_ranking)
+                use_director = bool(cues_for_ranking) and editorial_director.enabled(opts['count'])
+                checkpoint = editorial.plan(job, p['source'], hits, layouts, cues_for_ranking,
+                                            candidate_limit=editorial_director.MAX_CANDIDATES if use_director else None)
+                if use_director and checkpoint['clips']:
+                    update_job(pid, jid, stage='Checking edit choices with optional local director')
+                    checkpoint = editorial_director.direct(checkpoint, p['source'], opts)
+                    update_job(pid, jid, director=checkpoint['director'])
                 atomic(work / 'plan.json', checkpoint)
                 finish_auto(p, job, checkpoint, work, run, ctl)
                 return
