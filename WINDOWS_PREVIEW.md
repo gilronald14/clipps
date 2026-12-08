@@ -46,31 +46,13 @@ Leave the server window open and visit `http://127.0.0.1:8766/`. Import a small 
 
 The preview binds to loopback. Press Ctrl+C in its own server window to stop it. Run setup and launch in a separate PowerShell window if keeping an existing CLIPPS session open. Files uploaded in the preview and its project data remain inside the new directory. Leave the original installation untouched when rolling back.
 
-## Development preview commands
+## Update an existing preview
 
-On the measured PC, setup can locate the known E: Python and FFmpeg paths.
-On other PCs it looks on PATH, or you may pass explicit paths as above.
-A partially prepared folder cannot be launched as if setup were complete.
+Let any current production finish and stop the preview server with Ctrl+C in its own window. Extract the new preview source ZIP into a separate folder. Open PowerShell in the extracted `CLIPPS-Preview` source folder and run:
 
 ```powershell
-.\Install-ClippsPreview.ps1 -Destination 'E:\CLIPPS-Preview'
-& 'E:\CLIPPS-Preview\Start-ClippsPreview.ps1' -VerifyOnly
+.\Update-ClippsPreview.ps1 -Destination 'E:\CLIPPS-Preview'
 & 'E:\CLIPPS-Preview\Start-ClippsPreview.ps1'
 ```
 
-For a second-podcast acceptance replay with a fresh data directory, run this
-from the prepared preview folder. Use the original source or the exact same
-excerpt file used for the prior test. This command transcribes locally with
-cached Whisper, runs the heuristic editor and saves `replay-result.json` with
-elapsed time, candidate status and all delivered file paths.
-
-```powershell
-cd 'E:\CLIPPS-Preview'
-.\.venv\Scripts\python.exe .\Replay-Clipps.py `
-  'E:\Download\clipps-offline-clipping-studio\videoplayback.m4v' `
-  --project-root 'E:\CLIPPS-Phase6-Replay' --profile podcast --count 3
-```
-
-Add `--transcript 'E:\path\to\transcript.json'` only if that cached transcript
-belongs to the exact same unchanged source file. Reruns require a fresh replay
-directory. This command never updates the existing installation or browser projects.
+Open `http://127.0.0.1:8766/` for the automatic studio. **Settings → Advanced editor** opens the manual workspace. The updater replaces only the studio HTML, two server files and the launcher. It uses the existing environment and model cache, preserves projects, and keeps a timestamp-independent backup in an `update-backup-*` folder. A failed verification restores the prior app files. No dependency download is required.

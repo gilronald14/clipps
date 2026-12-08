@@ -104,6 +104,28 @@ jobs:
           & (Join-Path $source 'CLIPPS-Preview/Install-ClippsPreview.ps1') -Destination $preview
           & powershell.exe -NoProfile -File (Join-Path $preview 'Start-ClippsPreview.ps1') -VerifyOnly
           if ($LASTEXITCODE) { throw 'Windows PowerShell 5.1 verification failed.' }
+          $dataMarker = Join-Path $preview 'data/existing-project.marker'
+          Set-Content -LiteralPath $dataMarker -Value 'Preserve installed project data'
+          $protected = @(
+            $dataMarker
+            (Join-Path $preview 'preview-settings.json')
+            (Join-Path $preview '.venv/Scripts/python.exe')
+            (Join-Path $preview 'models/blaze_face_full_range.tflite')
+          )
+          $hashes = $protected | Get-FileHash | ForEach-Object Hash
+          $launcher = Join-Path $preview 'Start-ClippsPreview.ps1'
+          Add-Content -LiteralPath $launcher -Value '# Previous launcher marker'
+          $oldLauncher = (Get-FileHash -LiteralPath $launcher).Hash
+          & powershell.exe -NoProfile -File (Join-Path $source 'CLIPPS-Preview/Update-ClippsPreview.ps1') -Destination $preview
+          if ($LASTEXITCODE) { throw 'In-place preview update failed.' }
+          $backup = Get-ChildItem -LiteralPath $preview -Directory -Filter 'update-backup-*' | Select-Object -First 1
+          if (!$backup -or (Get-FileHash -LiteralPath (Join-Path $backup.FullName 'Start-ClippsPreview.ps1')).Hash -ne $oldLauncher) {
+            throw 'The updater did not retain the previous launcher.'
+          }
+          if ((Get-FileHash -LiteralPath $launcher).Hash -eq $oldLauncher) { throw 'The launcher was not updated.' }
+          if (Compare-Object $hashes ($protected | Get-FileHash | ForEach-Object Hash)) {
+            throw 'The updater changed protected preview files.'
+          }
           $runtime = Join-Path $preview '.venv/Scripts/python.exe'
           & $runtime -m pip install playwright==1.51.0
           if ($LASTEXITCODE) { throw 'Browser test dependency installation failed.' }
