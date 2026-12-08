@@ -36,6 +36,11 @@ FOLLOW_UP = re.compile(
     r"(?:and |but |so )?(?:given that|talking about|one of (?:those|these|them))\b)", re.I)
 UNRESOLVED_GROUP = re.compile(r"^(?:and |but |so )?(?:some|all|few|many|one|two|three) of "
                               r"(?:these|those|them)\b", re.I)
+UNRESOLVED_SETUP = re.compile(
+    r"^(?:(?:and|but|so|like|yeah|right|well)[, ]+)*"
+    r"(?:for (?:them|him|her) to\b|if (?:they|he|she|it)\b|"
+    r"you(?:['’]re| are) (?:kind of|sort of) doing\b|"
+    r"(?:when|after|before) (?:they|he|she|it)\b)", re.I)
 COMPARISON = re.compile(r'\b(?:compared with|compared to|whereas|versus|in contrast)\b', re.I)
 PRODUCT = re.compile(r'\b(?:product|headset|prototype|device|software|application)\b', re.I)
 
@@ -103,7 +108,7 @@ def select(transcript, minimum, maximum, duration, profile='interview'):
         opening_words = words(text)
         if (len(opening_words) < 6 or CONTEXT_DEPENDENT.match(text) or VAGUE_REFERENCE.search(text)
                 or SUBORDINATE.match(text) or FOLLOW_UP.match(text) or UNRESOLVED_GROUP.match(text)
-                or is_intro(text)
+                or UNRESOLVED_SETUP.match(text) or is_intro(text)
                 or (len(opening_words) <= 10 and {'them', 'that', 'those'} & set(opening_words))):
             continue
         parts = question_parts(text)

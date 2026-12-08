@@ -1,26 +1,14 @@
 {
   "date": "2026-12-08",
-  "timezone": "Asia/Manila",
-  "phase": "phase 4 development preview",
+  "phase": "Phase 5 development preview",
   "branch": "dev/autonomous-studio",
-  "pr": 3,
-  "phase4_base": "5c6ad25c49abcb127d1a9a9191dcce451773742b",
   "deadline": "2026-12-13",
-  "tests": {
-    "implementation_hosted": 47894507519,
-    "word_sync_targeted": "5 passed"
-  },
-  "evidence": [
-    "docs/autonomy/PHASE_4.md",
-    "docs/autonomy/evidence/phase4-renders.json",
-    "docs/autonomy/evidence/phase4-heldout-results.json",
-    "WINDOWS_PREVIEW.md"
-  ],
-  "review": "Independent sampled-frame review confirmed bigger Quest labels and both faces visible in Ping-Pong. A possible early illustration reveal was corrected to the timed spoken word; full independent playback of corrected file remains open.",
-  "pending": [
-    "Fresh E: dependency/model setup and disconnected browser run",
-    "Broader story template and graphics collision tests",
-    "Adequately sized answer-completeness corpus and pretrained inference",
-    "Subjective mix listening and independent full audiovisual review"
+  "hosted_acceptance": 47980350115,
+  "open": [
+    "fresh E installation",
+    "unseen authorized human recordings",
+    "complete independent audiovisual review",
+    "final rerender after follow-up guards",
+    "larger independent semantic evaluation"
   ]
 }
