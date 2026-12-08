@@ -7,7 +7,7 @@ Extract the reviewed development source into a temporary directory. From a Power
 ```powershell
 .\Install-ClippsPreview.ps1 -Destination 'E:\CLIPPS-Preview' `
     -Python 'E:\Clippers\Python312\python.exe' `
-    -FFmpegBin 'E:\path\to\ffmpeg\bin'
+    -FFmpegBin 'E:\Clippers\ffmpeg-2026-11-19-git-01ca75d350-full_build\bin'
 ```
 
 Setup expects 64-bit Python 3.11 or 3.12. Online preparation downloads Python wheels and the declared transcription and detection models. It puts them under the preview directory. Starting CLIPPS afterward uses the prepared base Whisper model in offline mode, with CPU int8 as the predictable baseline. For true offline installation on a disconnected PC, provide a matching wheelhouse and a local model bundle:
@@ -15,14 +15,25 @@ Setup expects 64-bit Python 3.11 or 3.12. Online preparation downloads Python wh
 ```powershell
 .\Install-ClippsPreview.ps1 -Destination 'E:\CLIPPS-Preview' `
     -Python 'E:\Clippers\Python312\python.exe' `
-    -FFmpegBin 'E:\path\to\ffmpeg\bin' `
+    -FFmpegBin 'E:\Clippers\ffmpeg-2026-11-19-git-01ca75d350-full_build\bin' `
     -Wheelhouse 'E:\ClippsInstallMedia\wheels' `
     -ModelBundle 'E:\ClippsInstallMedia\model-bundle'
 ```
 
 Use `python -m pip download --only-binary=:all: -r requirements.txt -d E:\ClippsInstallMedia\wheels` on a connected Windows PC with the same Python version and architecture. The model bundle contains the `models` and `hf-home` folders from a prepared preview. If the Hugging Face model cache contains symlinks, prepare transport media with the actual resolved files so the target cache is self-contained. Preserve the directory tree under `hf-home\hub`. The installer verifies the bundled base checkpoint can load without network access.
 
+Add `-UseObservedLock` to use the exact dependency versions measured on the
+target Python 3.12 installation. Prepare wheels for that mode with
+`-r requirements-win-py312.lock`. The lock passed pip's checks on the existing
+environment. Availability from the package index and a clean install of all
+pinned wheels still need to be tested. `WINDOWS_MODEL_MANIFEST.json` records
+the cached speech snapshot and the SHA-256 hashes observed on this PC.
+
 Before installation, `-WhatIf` reports the proposed destination. `-StageOnly` copies code and FFmpeg to a new directory without preparing the runtime. A staged directory is for auditing packaging only. For a subsequent full install, choose a different new destination.
+
+If setup stops mid-run, leave the partial directory in place for diagnosis.
+Use another new destination, such as `E:\CLIPPS-Preview-Retry`, for the next
+attempt. This never requires deleting or modifying the original installation.
 
 Run from the new preview root:
 

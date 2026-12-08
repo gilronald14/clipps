@@ -3,6 +3,19 @@ import story
 
 
 class StoryTests(unittest.TestCase):
+    def test_reject_follow_up_even_when_it_contains_specific_nouns(self):
+        for text in (
+            "I mean, there's a couple of games with programmable companion characters.",
+            'Then you can visit the arcade and test the companion characters together.',
+            'I just mean I can only think of two games with programmable companion characters.',
+            'But one of those games has complex, programmable companion characters.',
+            'Talking about being able to program companion characters dynamically.',
+            'But given that these games are very different from older ones.',
+        ):
+            cues = [dict(start=0, end=4, text=text),
+                    dict(start=4, end=15, text='The companion characters can respond to game events because their dialogue uses different scripts for each level.')]
+            self.assertEqual(story.select(cues, 10, 20, 20), [])
+
     def test_discard_deictic_openers_and_subordinate_endings(self):
         cues = [
             dict(start=0, end=3, text="So it's not an ordinary camera anymore."),

@@ -155,7 +155,9 @@ def build(clip, transcript, width, height):
         words = [token[0] for token in phrase]
         start, spoken_end = phrase[0][1], phrase[-1][2]
         next_start = phrases[index + 1][0][1] if index + 1 < len(phrases) else float('inf')
-        end = min(next_start, duration, max(spoken_end, start + .47))
+        # Use available silence to leave short labels readable. Never cover the
+        # next phrase or retain a caption beyond the edited timeline.
+        end = min(next_start, duration, max(spoken_end, start + .60))
         if end - start < .011:
             continue
         if len(' '.join(words)) / (end - start) > 22:

@@ -29,6 +29,30 @@ QUESTION_START = re.compile(r"^(?:so[, ]+)?(?:who|what|where|when|why|how|is|are
 SECOND_QUESTION = re.compile(r"\b(?:and|or)\s+(?=(?:who|what|where|when|why|how|can|could|do|did|does|would|will)\b)", re.I)
 EXPLANATION = re.compile(r"\b(?:because|for example|that means|so that|the reason|as a result|which means|turns out|instead)\b", re.I)
 EXPERIENCE = re.compile(r"\b(?:i remember|i realized|i learned|i felt|i was afraid|we discovered|never expected)\b", re.I)
+FOLLOW_UP = re.compile(
+    r"^(?:then\b|(?:and |so )?i (?:just )?mean[, ]+|"
+    r"(?:there (?:is|are)|there['’]s) (?:a couple|a few|several)\b|"
+    r"(?:another|the other) (?:one|thing|example)\b|"
+    r"(?:and |but |so )?(?:given that|talking about|one of (?:those|these|them))\b)", re.I)
+UNRESOLVED_GROUP = re.compile(r"^(?:and |but |so )?(?:some|all|few|many|one|two|three) of "
+                              r"(?:these|those|them)\b", re.I)
+COMPARISON = re.compile(r'\b(?:compared with|compared to|whereas|versus|in contrast)\b', re.I)
+PRODUCT = re.compile(r'\b(?:product|headset|prototype|device|software|application)\b', re.I)
+
+
+def editorial_kind(opening, body, parts):
+    text = opening + ' ' + body
+    if parts:
+        return 'question_answer'
+    if COMPARISON.search(text):
+        return 'comparison'
+    if EXPERIENCE.search(text):
+        return 'personal_experience'
+    if PRODUCT.search(text) and EXPLANATION.search(body):
+        return 'product_explanation'
+    if EXPLANATION.search(body):
+        return 'educational_explanation'
+    return 'statement'
 
 
 def words(text):
@@ -78,7 +102,8 @@ def select(transcript, minimum, maximum, duration, profile='interview'):
         text = opening['text']
         opening_words = words(text)
         if (len(opening_words) < 6 or CONTEXT_DEPENDENT.match(text) or VAGUE_REFERENCE.search(text)
-                or SUBORDINATE.match(text) or is_intro(text)
+                or SUBORDINATE.match(text) or FOLLOW_UP.match(text) or UNRESOLVED_GROUP.match(text)
+                or is_intro(text)
                 or (len(opening_words) <= 10 and {'them', 'that', 'those'} & set(opening_words))):
             continue
         parts = question_parts(text)
@@ -133,11 +158,14 @@ def select(transcript, minimum, maximum, duration, profile='interview'):
             score += .28 * bool(parts)
             score += min(len(body_topics-initial), 20) * .009
             score -= (end-start-minimum) * .006
+            if i and re.match(r'i remember thinking\b', text, re.I) and initial & topics(sentences[i-1]['text']):
+                score -= .35
             answer_cues = [[cue for sentence in body if topics(sentence['text']) & part
                             for cue in sentence['cues']] for part in question_topics]
             candidates.append(dict(start=start, end=end, peak=opening['start'], score=score,
                                    profile_used=profile, reason='Offline story evidence: lexical correspondence',
                                    story=dict(method='offline_lexical_heuristic', verified=False,
+                                              kind=editorial_kind(text, body_text, parts),
                                               opening_cues=opening['cues'],
                                               closing_cues=closing['cues'],
                                               question_parts=parts, answer_topic_matches=covered,

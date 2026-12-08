@@ -5,6 +5,7 @@ param(
     [Parameter(Mandatory)] [string] $FFmpegBin,
     [string] $Wheelhouse,
     [string] $ModelBundle,
+    [switch] $UseObservedLock,
     [ValidateRange(1024,65535)] [int] $Port = 8766,
     [switch] $StageOnly
 )
@@ -30,6 +31,15 @@ foreach ($exe in 'ffmpeg.exe', 'ffprobe.exe') {
 }
 & $pythonPath -c 'import sys; assert (3, 11) <= sys.version_info[:2] <= (3, 12), "Use 64-bit Python 3.11 or 3.12"; assert sys.maxsize > 2**32'
 if ($LASTEXITCODE) { throw 'The selected Python did not pass the version and architecture check.' }
+$requirements = 'requirements.txt'
+if ($UseObservedLock) {
+    & $pythonPath -c 'import sys; assert sys.version_info[:2] == (3, 12)'
+    if ($LASTEXITCODE) { throw 'The observed dependency lock requires Python 3.12.' }
+    $requirements = 'requirements-win-py312.lock'
+    if (-not (Test-Path -LiteralPath (Join-Path $source $requirements) -PathType Leaf)) {
+        throw "Missing $requirements."
+    }
+}
 if ($Wheelhouse) { $Wheelhouse = (Resolve-Path -LiteralPath $Wheelhouse).ProviderPath }
 if ($Wheelhouse -and -not $ModelBundle -and -not $StageOnly) {
     throw 'For entirely offline setup, provide both -Wheelhouse and -ModelBundle.'
@@ -51,7 +61,8 @@ foreach ($folder in 'bin','data','tmp','hf-home','pip-cache') {
 Get-ChildItem -LiteralPath $source -File |
     Where-Object {
         ($_.Extension -in '.py','.html','.md' -and $_.Name -notmatch '^(test_|phase\d+-benchmark)') -or
-        $_.Name -in 'requirements.txt','editorial_lessons.json','Start-ClippsPreview.ps1'
+        $_.Name -in 'requirements.txt','requirements-win-py312.lock','WINDOWS_MODEL_MANIFEST.json',
+            'editorial_lessons.json','Start-ClippsPreview.ps1'
     } |
     Copy-Item -Destination $target
 Copy-Item -LiteralPath (Join-Path $source 'assets') -Destination $target -Recurse
@@ -80,7 +91,7 @@ $env:PYTHONUTF8 = '1'
 if ($LASTEXITCODE) { throw 'Unable to create the isolated Python environment.' }
 $runtime = Join-Path $target '.venv\Scripts\python.exe'
 $pipArgs = @('-m','pip','--disable-pip-version-check','install','--only-binary=:all:',
-    '-r',(Join-Path $target 'requirements.txt'))
+    '-r',(Join-Path $target $requirements))
 if ($Wheelhouse) { $pipArgs += @('--no-index','--find-links',$Wheelhouse) }
 & $runtime @pipArgs
 if ($LASTEXITCODE) { throw 'Runtime package installation failed. The original installation was not changed.' }

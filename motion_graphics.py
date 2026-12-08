@@ -1,5 +1,6 @@
 """Source-bound editorial cards and temporary portrait compositions."""
 import re
+from collections import defaultdict
 
 
 PRODUCT = re.compile(r'\bquest\s*3(?:\s*(s)\b|\b)', re.I)
@@ -112,17 +113,35 @@ def layout_filter(events, width, height, *, clip=None, source=None):
     tile_height = round(height * .37) * 2
     if clip and source and len(clip['segments']) == 1 and source['width'] > source['height']:
         offset = clip['segments'][0]['start']
-        spans = [(max(e['start'], shot['start'] - offset), min(e['end'], shot['end'] - offset))
-                 for e in panels for shot in clip.get('shots', []) if shot['fit'] == 'blur']
-        wide = '+'.join(f'between(t,{a:.3f},{b:.3f})' for a, b in spans if b > a)
-        if wide:
-            sharp_height = round(width * source['height'] / source['width'] / 2) * 2
-            return (f'split=3[normal][small][wide];[small]scale={tile_width}:{tile_height},'
-                    f'pad={width}:{height}:(ow-iw)/2:oh-ih:color=0x101923[pane];'
-                    f'[wide]crop={width}:{sharp_height}:0:(ih-oh)/2,'
-                    f'pad={width}:{height}:0:{round(height*.34)}:color=0x101923[widepane];'
-                    f"[normal][pane]overlay=0:0:enable='{active}'[combined];"
-                    f"[combined][widepane]overlay=0:0:enable='{wide}'")
+        spans = defaultdict(list)
+        for shot in clip.get('shots', []):
+            if shot['fit'] == 'blur':
+                sharp = width * source['height'] / source['width']
+            elif shot['fit'] == 'follow' and .5 <= shot.get('focus_fraction', 1) < .95:
+                sharp = height * shot['focus_fraction']
+            else:
+                continue
+            sharp = round(sharp/2)*2
+            for event in panels:
+                a = max(event['start'], shot['start'] - offset)
+                b = min(event['end'], shot['end'] - offset)
+                if b > a and 0 < sharp <= height:
+                    spans[sharp].append(f'between(t,{a:.3f},{b:.3f})')
+        if spans:
+            taps = ''.join(f'[sharp{i}]' for i in range(len(spans)))
+            graph = [f'split={len(spans)+2}[normal][small]{taps}',
+                     f'[small]scale={tile_width}:{tile_height},'
+                     f'pad={width}:{height}:(ow-iw)/2:oh-ih:color=0x101923[pane]',
+                     f"[normal][pane]overlay=0:0:enable='{active}'[stack0]"]
+            for i, (sharp, intervals) in enumerate(spans.items()):
+                ratio = min(1, height*.66/sharp)
+                sw, sh = round(width*ratio/2)*2, round(sharp*ratio/2)*2
+                top = round((height+height*.27-sh)/2)
+                graph.append(f'[sharp{i}]crop={width}:{sharp}:0:(ih-oh)/2,scale={sw}:{sh},'
+                             f'pad={width}:{height}:(ow-iw)/2:{top}:color=0x101923[clean{i}]')
+                output = f'[stack{i+1}]' if i+1 < len(spans) else ''
+                graph.append(f"[stack{i}][clean{i}]overlay=0:0:enable='{'+'.join(intervals)}'{output}")
+            return ';'.join(graph)
     return (f"split[normal][small];[small]scale={tile_width}:{tile_height},"
             f"pad={width}:{height}:(ow-iw)/2:oh-ih:color=0x101923[pane];"
             f"[normal][pane]overlay=0:0:enable='{active}'")
@@ -156,17 +175,19 @@ def build(events, width, height):
         if event.get('layout') == 'panel' and event['kind'] == 'price':
             longest = max(len(row) for row in event['rows'])
             large = min(round(width * .057), round(width * 1.15 / longest))
-            line(.055, large, event['rows'][0])
-            line(.102, large, event['rows'][1])
-            line(.151, round(width*.048), event['difference'])
+            colors = (r'{\1c&H00E7DF&}', r'{\1c&H00C9E9&}')
+            for y, highlight, row in zip((.055,.102), colors, event['rows']):
+                label, amount = row.rsplit('$', 1)
+                line(y, large, label + highlight + '$' + amount)
+            line(.151, round(width*.048), r'{\1c&H00C9E9&}' + event['difference'])
             line(.194, round(width*.039), 'Prices cited in interview')
         elif event['kind'] == 'illustration':
             line(.057, round(width*.057), event['title'])
             line(.112, round(width*.041), event['detail'])
             line(.178, round(width*.043), 'Paddle drops to table', end=event['impact'], x=.38)
             line(.178, round(width*.043), 'Paddle shatters', start=event['impact'], x=.38)
-            x, y = round(width*.73), round(height*.217)
-            u = max(3, round(width*.008))
+            x, y = round(width*.70), round(height*.217)
+            u = max(3, round(width*.011))
 
             def shape(a, b, location, points):
                 drawing = ' '.join(str(round(value*u)) if isinstance(value, int) else value for value in points)
