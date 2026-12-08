@@ -722,6 +722,11 @@ def finish_auto(project, job, plan, work, run, control):
         if publication:
             os.replace(*publication)
         label = f"{len(files)} of {job['options']['count']} clips delivered" if files else 'No suitable clips found'
+        director_status = plan.get('director', {}).get('status')
+        if director_status == 'fallback':
+            label += ' (local director unavailable, used offline selection)'
+        elif director_status == 'abstained':
+            label = 'Local director found no suitable clips'
         update_job(pid, jid, state='completed', stage=label, progress=1, files=files,
                    exported_to=export_dir or '', copied=copied)
 

@@ -60,6 +60,7 @@ jobs:
           ollama pull "$CLIPPS_DIRECTOR_OLLAMA_MODEL"
           ollama show "$CLIPPS_DIRECTOR_OLLAMA_MODEL" > interview-evidence/model.txt
           ollama list >> interview-evidence/model.txt
+          cat interview-evidence/model.txt
           transcript=$(find interview-evidence/production -name transcript.json -print -quit)
           test -s "$transcript"
           (
@@ -72,6 +73,7 @@ jobs:
           monitor=$!
           trap 'kill "$monitor" 2>/dev/null || true' EXIT
           python Replay-Clipps.py green-interview.webm --transcript "$transcript" --project-root interview-evidence/director --profile interview --min-sec 18 --max-sec 45 --count 3
+          awk '$2 > peak {peak=$2} END {printf "Peak sampled Ollama process RSS: %.1f MiB\n", peak/1024}' interview-evidence/ollama-rss-kib.txt
           python - <<'PY'
           import json
           import os
