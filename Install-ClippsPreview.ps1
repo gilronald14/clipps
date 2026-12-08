@@ -39,6 +39,11 @@ if (-not $FFmpegBin) {
         $command = Get-Command ffmpeg.exe -ErrorAction SilentlyContinue
         if (-not $command) { throw 'FFmpeg was not found. Supply -FFmpegBin with both ffmpeg.exe and ffprobe.exe.' }
         $FFmpegBin = Split-Path $command.Source
+        $packageBin = Join-Path (Split-Path $FFmpegBin -Parent) 'lib\ffmpeg\tools\ffmpeg\bin'
+        if ((Test-Path -LiteralPath (Join-Path $packageBin 'ffmpeg.exe') -PathType Leaf) -and
+            (Test-Path -LiteralPath (Join-Path $packageBin 'ffprobe.exe') -PathType Leaf)) {
+            $FFmpegBin = $packageBin
+        }
     }
 }
 $pythonPath = (Resolve-Path -LiteralPath $Python).ProviderPath
@@ -124,3 +129,4 @@ $settings = Join-Path $target 'preview-settings.json'
 @{ port = $Port; status = 'ready' } | ConvertTo-Json | Set-Content -LiteralPath "$settings.tmp" -Encoding utf8
 Move-Item -LiteralPath "$settings.tmp" -Destination $settings -Force
 Write-Output "Start from $target with Start-ClippsPreview.ps1"
+
