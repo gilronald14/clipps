@@ -62,7 +62,8 @@ def translation_explainer(event, cue_rows):
             if not 0 <= first['start'] - cue['end'] <= 16 or second['start'] - first['end'] > 1.2:
                 continue
             wording = first['text'] + ' ' + second['text']
-            if (not re.search(r'\bspeak to\s+each other\b', wording, re.I)
+            if (not re.search(r'\b(?:we|people|speakers) can (?:all )?speak to\s+each other\b', wording, re.I)
+                    or re.search(r"\b(?:not|never|cannot|can['’]t|couldn['’]t|don['’]t)\b", wording, re.I)
                     or not re.search(r'\breal\s*-?\s*time\s+in\s+different languages\b', wording, re.I)):
                 continue
             start = max(2, first['start'] - event['start'])
