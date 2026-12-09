@@ -188,6 +188,8 @@ def apply_creative_preferences(event, preferences):
             settings['neutral_background'] = True
     if preferences.get('graphics') == 'off':
         effects['graphics'] = []
+    if preferences.get('b_roll') == 'off':
+        effects['b_roll'] = None
     if preferences.get('music') == 'off':
         effects['music'] = None
     elif preferences.get('music') == 'quieter' and effects.get('music'):
@@ -288,7 +290,7 @@ def feedback(path, body):
         changes['caption_scale'] = .8
     elif re.search(r'(caption|subtitle).*(too small|larger|bigger)|larger.*(caption|subtitle)', normalized):
         changes['caption_scale'] = 1.2
-    if re.search(r'plain captions|stop.*caption.*animat', normalized):
+    if re.search(r'plain captions|stop.*caption.*animat|less caption emphasis|no caption emphasis', normalized):
         changes['captions'] = 'plain'
     if re.search(r'fewer zoom|no zoom|full frame|too (close|cropped)', normalized):
         changes['framing'] = 'full'
@@ -296,6 +298,8 @@ def feedback(path, body):
         changes['background'] = 'neutral'
     if re.search(r'no graphics|remove.*graphic', normalized):
         changes['graphics'] = 'off'
+    if re.search(r'\b(?:no|remove|skip) (?:the )?(?:b[- ]?roll|cutaways?)\b', normalized):
+        changes['b_roll'] = 'off'
     if re.search(r'no music|remove.*music', normalized):
         changes['music'] = 'off'
     elif re.search(r'music.*(too loud|quieter)|quieter music', normalized):

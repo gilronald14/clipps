@@ -5,7 +5,6 @@ from pathlib import Path
 
 
 KEYWORD = re.compile(r'\d|[A-Z]{2,}')
-STOP = set('about actually after again always because before being could does from going have into just like more really should that their them then there these thing think this those through what when where which while with would your'.split())
 CONNECTED = set('a an the in of to from with at our their his her its my your'.split())
 PRODUCT_SPELLING = {'quest3': 'Quest\u202f3', 'quest3s': 'Quest\u202f3S'}
 
@@ -28,7 +27,7 @@ def _measure(size):
     return 'Arial', lambda text: len(text) * size, 'conservative-estimate'
 
 
-def _words(clip, transcript):
+def _words(clip, transcript, quality):
     offset = 0.0
     for segment in clip['segments']:
         left, right = segment['start'], segment['end']
@@ -43,6 +42,10 @@ def _words(clip, transcript):
                               for w in words if w['end'] > start and w['start'] < end]
                 measured = True
             else:
+                # Cue timing cannot identify the words that survived a cut.
+                if start > cue['start'] + .001 or end < cue['end'] - .001:
+                    quality['untimed_clipped_cues'] += 1
+                    continue
                 tokens = text.split()
                 if not tokens:
                     continue
@@ -94,9 +97,7 @@ def _semantic_emphasis(words):
     for index, word in enumerate(words):
         if KEYWORD.search(word) and len(word.strip('.,!?')) > 1:
             return index
-    candidates = [(len(word), i) for i, word in enumerate(words)
-                  if len(word) >= 7 and word.lower().strip('.,!?') not in STOP]
-    return max(candidates)[1] if candidates else None
+    return None
 
 
 def _position(clip, height, size):
@@ -123,7 +124,8 @@ def build(clip, transcript, width, height):
     limit = width * .74
     phrases = []
     current = []
-    for token in _words(clip, transcript):
+    quality = {'untimed_clipped_cues': 0}
+    for token in _words(clip, transcript, quality):
         word, begin, finish, _ = token
         if current:
             lines = _lines([entry[0] for entry in current] + [word], measure, limit)
@@ -197,5 +199,6 @@ def build(clip, transcript, width, height):
         horizontally_fitted_phrases=overflow, measured_by=measure_source, font_px=size,
         font_phone_px=round(size * 360 / width, 1), position_y_px=y, keyword_emphases=emphasis_count,
         fast_phrases=fast_count, subject_overlap_estimate=face_overlap,
+        **quality,
     )
     return '\n'.join(body) + '\n', report

@@ -41,7 +41,7 @@ UNRESOLVED_GROUP = re.compile(r"^(?:and |but |so )?(?:some|all|few|many|one|two|
 UNRESOLVED_SETUP = re.compile(
     r"^(?:(?:and|but|so|like|yeah|right|well)[, ]+)*"
     r"(?:for (?:them|him|her) to\b|if (?:they|he|she|it)\b|"
-    r"you(?:['’]re| are) (?:kind of|sort of) doing\b|"
+    r"you(?:['']re| are) (?:kind of|sort of)\b|"
     r"(?:when|after|before) (?:they|he|she|it)\b)", re.I)
 COMPARISON = re.compile(r'\b(?:compared with|compared to|whereas|versus|in contrast)\b', re.I)
 PRODUCT = re.compile(r'\b(?:product|headset|prototype|device|software|application)\b', re.I)
@@ -179,6 +179,8 @@ def select(transcript, minimum, maximum, duration, profile='interview'):
                 continue
             score = 1.0 + relevance + .18*explained + .13*emotional
             score += .15 * bool(topics(payoff) & initial)
+            if not parts and not (topics(payoff) & initial) and not CAUSE.search(payoff):
+                score -= .22
             score += .28 * bool(parts)
             score += min(len(body_topics-initial), 20) * .009
             score -= (end-start-minimum) * .006

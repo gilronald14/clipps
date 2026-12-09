@@ -11,6 +11,16 @@ import workspace as w
 
 
 class AutomaticJobTests(unittest.TestCase):
+    def test_plain_language_cutaway_and_caption_preferences(self):
+        with tempfile.TemporaryDirectory() as directory:
+            history = editorial.feedback(Path(directory) / 'feedback.json', dict(
+                verdict='revise', clip=0, scope='project', note='No cutaways and less caption emphasis.'))
+        self.assertEqual(history[-1]['changes'], {'b_roll': 'off', 'captions': 'plain'})
+        event = {'enhancements': {'b_roll': {'id': 'approved-cutaway'}}, 'render': {}}
+        editorial.apply_creative_preferences(event, history[-1]['changes'])
+        self.assertIsNone(event['enhancements']['b_roll'])
+        self.assertEqual(history[-1]['status'], 'proposed')
+
     def test_trailer_is_not_selected_as_a_question_and_answer(self):
         transcript = [
             dict(start=0, end=2, text='How does the interview wrap up?'),

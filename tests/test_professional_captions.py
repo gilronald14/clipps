@@ -9,7 +9,7 @@ from captions_professional import build
 
 class ProfessionalCaptionsTest(unittest.TestCase):
     def setUp(self):
-        self.words = 'Recovered memories connect ideas through storytelling and conversation.'.split()
+        self.words = 'Recovered memories connect 24 ideas through storytelling and conversation.'.split()
         self.transcript = [dict(
             text=' '.join(self.words), start=10, end=14,
             words=[dict(text=word, start=10 + i * .5, end=10.5 + i * .5)
@@ -35,6 +35,24 @@ class ProfessionalCaptionsTest(unittest.TestCase):
         self.assertNotIn('{text}', ass)
         self.assertTrue(report['estimated_timing'])
         self.assertLess(report['position_y_px'], 600)
+
+    def test_cut_without_word_timing_does_not_display_unverified_words(self):
+        clip = dict(self.clip, segments=[dict(start=11, end=14)])
+        cue = dict(self.transcript[0], words=[])
+        ass, report = build(clip, [cue], 1080, 1920)
+        self.assertNotIn('Recovered', ass)
+        self.assertEqual(report['untimed_clipped_cues'], 1)
+        ass, report = build(clip, self.transcript, 1080, 1920)
+        self.assertNotIn('Recovered', ass)
+        self.assertIn('24', ass)
+        self.assertEqual(report['untimed_clipped_cues'], 0)
+
+    def test_long_ordinary_words_do_not_trigger_emphasis(self):
+        words = [dict(word, text='conversation') if word['text'] == '24' else word
+                 for word in self.transcript[0]['words']]
+        cue = dict(self.transcript[0], words=words, text=' '.join(w['text'] for w in words))
+        _, report = build(self.clip, [cue], 1080, 1920)
+        self.assertEqual(report['keyword_emphases'], 0)
 
     @unittest.skipUnless(shutil.which('ffmpeg'), 'FFmpeg is required to check rendered pixel bounds')
     def test_actual_render_at_phone_size(self):

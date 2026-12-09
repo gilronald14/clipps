@@ -213,6 +213,9 @@ def cues(clip, transcript, emphasize=False):
                         continue
                     text = ' '.join(w['text'] for w in kept)
                     a, b = max(a, kept[0]['start']), min(b, kept[-1]['end'])
+                elif clip.get('caption_engine') == 'professional' and (
+                        a > cue['start'] + .001 or b < cue['end'] - .001):
+                    continue
                 out.append(dict(start=offset + a - seg['start'],
                                 end=offset + b - seg['start'], text=text))
         offset += seg['end'] - seg['start']
@@ -798,7 +801,7 @@ def render(p, c, dest, run):
             cmd = ['ffmpeg', '-v', 'error', '-nostdin', '-y'] + final_input
     mapped = cues(c, p['transcript'], emphasize=c.get('caption_style') in ('word', 'hype'))
     caption_qc = None
-    if c['captions'] and mapped and c.get('caption_engine') == 'professional':
+    if c['captions'] and p['transcript'] and c.get('caption_engine') == 'professional':
         import captions_professional
         ass, caption_qc = captions_professional.build(c, p['transcript'], w, h)
         (work / 'captions.ass').write_text(ass, encoding='utf-8')
