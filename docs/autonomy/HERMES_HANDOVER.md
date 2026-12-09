@@ -1,0 +1,22 @@
+# CLIPPS continuation for Hermes
+
+Work on draft PR [#3](https://github.com/gilronald14/clipps/pull/3), branch `dev/autonomous-studio`. Read the current branch head and the [Phase 12 checkpoint](evidence/phase12-checkpoint.md) before changing code. Ronald approved the Phase 11 automatic studio. Preserve that interface, the existing E: installation, model caches, project history and preferences. Use the existing Python, FFmpeg and local models. CLIPPS must function without a paid service or a Hermes connection.
+
+## Running and updating
+
+Follow the [Windows preview guide](../../WINDOWS_PREVIEW.md). After the official update, the desktop shortcut starts the installed Python environment and opens the studio root at port 8766 for the target installation. The updater uses an explicit file allowlist. If a later change adds runtime files, update that list and test the updater before referring users to it. Never overwrite the previous installation through a fresh install.
+
+## Editorial workflow
+
+1. Reuse `Replay-Clipps.py` with a new project root, identical options and an identity-matched cached transcript. Keep source footage and private transcripts on authorized storage. Use diverse licensed human footage for independent evaluation.
+2. Inspect `plan.json`, timed captions, camera decisions, completed clips and QC output. Compare identical source intervals for visual changes. Listen to the entire clip in sequence for a standalone opening, a complete payoff, natural pacing and clear dialogue. Mark weak results and retain them as regression examples.
+3. Apply the existing rules in `editorial_lessons.json`. Story selection runs in `story.py`, with source-order hook refinements in `story_hooks.py`. Camera planning and rendering use `composition.py`. Review text and source evidence before changing `captions_professional.py`, `motion_graphics.py` or `editorial_assets.py`. Use music, graphics or B-roll only when the clip benefits from a grounded, licensed treatment.
+4. Preserve the approved feedback and preference paths. They store user-approved revision preferences. Keep experimental Qwen and DeBERTa expansion frozen unless an independently reviewed benchmark justifies reconsideration.
+5. Run focused Python regressions and the Windows and Linux CI workflow. Verify the updater as well as fresh setup when changing packaging. Keep full sound-on human review and the physical browser check separate from CI and decoder results. A technically good render still needs editorial approval.
+
+## Release priorities through December 13, 2026
+
+- First, confirm the Desktop shortcut on the real E: installation and perform the disconnected browser acceptance. Test a second click while a job is active.
+- Then review the two Phase 12 sources with sound. Prioritize broken standalone context, unfinished thoughts, caption accuracy and framing that clips gestures or important objects. Compare the next candidate on held-out material before changing defaults again.
+- Keep reference-video analysis and any new paid or model dependency outside the release path until the existing workflow and outputs meet the acceptance checks. Preserve localized data and approved UI.
+- Keep PR #3 draft until Ronald approves release. Record exact run IDs, artifact locations and known limits in the durable evidence directory.

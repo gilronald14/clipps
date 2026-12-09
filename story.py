@@ -114,7 +114,8 @@ def select(transcript, minimum, maximum, duration, profile='interview'):
         standalone = SPOKEN_PREAMBLE.sub('', text)
         opening_words = words(standalone)
         if (len(opening_words) < 6 or CONTEXT_DEPENDENT.match(standalone) or VAGUE_REFERENCE.search(text)
-                or SUBORDINATE.match(standalone) or FOLLOW_UP.match(standalone) or UNRESOLVED_GROUP.match(standalone)
+                or SUBORDINATE.match(standalone) or FOLLOW_UP.match(text) or FOLLOW_UP.match(standalone)
+                or re.match(r'^(?:but|and) also\b', standalone, re.I) or UNRESOLVED_GROUP.match(standalone)
                 or UNRESOLVED_SETUP.match(standalone) or UNNAMED_SPECULATION.match(standalone) or is_intro(text)
                 or (len(opening_words) <= 10 and {'them', 'that', 'those'} & set(opening_words))):
             continue
@@ -164,7 +165,8 @@ def select(transcript, minimum, maximum, duration, profile='interview'):
             payoff = closing['text']
             closing_statement = SPOKEN_PREAMBLE.sub('', payoff)
             if (len(words(payoff)) < 6 or payoff.endswith('?') or VAGUE_REFERENCE.search(payoff)
-                    or SUBORDINATE.match(closing_statement) or UNRESOLVED_SETUP.match(closing_statement)
+                    or SUBORDINATE.match(closing_statement) or CONTEXT_DEPENDENT.match(closing_statement)
+                    or UNRESOLVED_SETUP.match(closing_statement)
                     or len(topics(payoff)) < 3
                     or payoff.casefold().startswith(('i don\'t know.', 'it depends.'))):
                 continue
