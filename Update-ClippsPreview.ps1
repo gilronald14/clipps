@@ -13,7 +13,7 @@ if ($target -eq $source -or !(Test-Path -LiteralPath $settings -PathType Leaf) -
 $config = Get-Content -LiteralPath $settings -Raw | ConvertFrom-Json
 $port = [int]$config.port
 if ($port -lt 1024 -or $port -gt 65535) { throw 'Invalid installed preview port.' }
-$files = 'studio.html','workspace.py','webapp.py','Start-ClippsPreview.ps1'
+$files = 'studio.html','workspace.py','webapp.py','Start-ClippsPreview.ps1','Launch-ClippsPreview.py','composition.py'
 foreach ($file in $files) {
     if (!(Test-Path -LiteralPath (Join-Path $source $file) -PathType Leaf)) {
         throw "The update archive is missing $file."
@@ -41,6 +41,7 @@ try {
         Copy-Item -LiteralPath (Join-Path $source $file) -Destination (Join-Path $target $file) -Force
     }
     & (Join-Path $target 'Start-ClippsPreview.ps1') -VerifyOnly
+    & (Join-Path $source 'New-ClippsShortcut.ps1') -Destination $target
 } catch {
     foreach ($file in $files) {
         $original = Join-Path $backup $file
@@ -54,4 +55,4 @@ try {
     throw "Update verification failed. Previous app files were restored from $backup. $($_.Exception.Message)"
 }
 Write-Output "CLIPPS updated. Backup: $backup"
-Write-Output "Start with $(Join-Path $target 'Start-ClippsPreview.ps1')."
+Write-Output 'Open CLIPPS from the Windows Desktop.'

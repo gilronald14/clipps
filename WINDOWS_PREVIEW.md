@@ -55,4 +55,6 @@ Let any current production finish and stop the preview server with Ctrl+C in its
 & 'E:\CLIPPS-Preview\Start-ClippsPreview.ps1'
 ```
 
-Open `http://127.0.0.1:8766/` for the automatic studio. **Settings → Advanced editor** opens the manual workspace. The updater replaces only the studio HTML, two server files and the launcher. It uses the existing environment and model cache, preserves projects, and keeps a timestamp-independent backup in an `update-backup-*` folder. A failed verification restores the prior app files. No dependency download is required.
+After setup or an update, double-click **CLIPPS** on the Windows Desktop. The shortcut starts the local server and opens the automatic studio at `http://127.0.0.1:8766/`. Clicking again opens the studio in the existing server. **Settings → Advanced editor** opens the manual workspace.
+
+The updater reuses the installed environment and model cache, preserves projects and preferences, and backs up the app files in an `update-backup-*` folder. A failed verification restores the prior app files. No dependency download is required.

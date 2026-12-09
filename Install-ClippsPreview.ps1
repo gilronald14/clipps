@@ -128,5 +128,6 @@ if (-not $ModelBundle) {
 $settings = Join-Path $target 'preview-settings.json'
 @{ port = $Port; status = 'ready' } | ConvertTo-Json | Set-Content -LiteralPath "$settings.tmp" -Encoding utf8
 Move-Item -LiteralPath "$settings.tmp" -Destination $settings -Force
-Write-Output "Start from $target with Start-ClippsPreview.ps1"
+& (Join-Path $source 'New-ClippsShortcut.ps1') -Destination $target
+Write-Output 'Open CLIPPS from the Windows Desktop.'
 

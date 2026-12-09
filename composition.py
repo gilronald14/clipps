@@ -142,7 +142,10 @@ def direct_shot(samples, width, height):
 
     # Height bounds enlargement. A 480p source uses a taller sharp window than
     # fitting the landscape image, while keeping more source pixels per face.
-    preferred_fraction = min(1, max(.58, height / 720))
+    # Keep a sharp frame as tall as the source permits. At 1080p portrait,
+    # height / 600 caps vertical enlargement at 3.2x for sources at least 360p.
+    # The fit test below still requires side room in every reliable sample.
+    preferred_fraction = min(1, max(.58, height / 600))
     centers = [x+w/2 for _, (x, _, w, _) in single]
     center = statistics.median(centers)
 
@@ -266,3 +269,4 @@ if __name__=='__main__':
     source,hits=json.loads(Path(sys.argv[1]).read_text(encoding='utf-8'))
     layouts,warning=inspect(source,hits)
     atomic(sys.argv[2],dict(layouts=layouts,warning=warning))
+

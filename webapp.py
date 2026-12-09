@@ -30,6 +30,7 @@ import mimetypes
 import re
 import subprocess
 import sys
+import socket
 import threading
 import time
 import urllib.parse
@@ -303,6 +304,9 @@ class Handler(BaseHTTPRequestHandler):
         path = u.path
         if workspace.api(self, "GET", path, q):
             return
+        if path == "/api/preview-instance":
+            self._send(200, {"instance": preview_instance()})
+            return
 
         if path == "/legacy":
             try:
@@ -495,15 +499,47 @@ class Handler(BaseHTTPRequestHandler):
             pass
 
 
+def preview_instance():
+    import hashlib
+    return hashlib.sha256(os.path.normcase(str(workspace.DATA)).encode("utf-8")).hexdigest()
+
+
+class PreviewServer(ThreadingHTTPServer):
+    allow_reuse_address = sys.platform != "win32"
+
+    def server_bind(self):
+        if sys.platform == "win32":
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        super().server_bind()
+
+
 def main():
+    from urllib.request import ProxyHandler, build_opener
+    import webbrowser
+
+    url = f"http://{HOST}:{PORT}/"
+    try:
+        srv = PreviewServer((HOST, PORT), Handler)
+    except OSError as error:
+        if error.errno not in (13, 48, 98, 10013, 10048):
+            raise
+        local = build_opener(ProxyHandler({}))
+        for _ in range(20):
+            try:
+                with local.open(url + "api/preview-instance", timeout=.25) as response:
+                    if json.load(response).get("instance") == preview_instance():
+                        webbrowser.open(url)
+                        return
+            except (OSError, ValueError, AttributeError):
+                pass
+            time.sleep(.1)
+        raise SystemExit(f"Port {PORT} is already in use. Close the other application and try again.") from error
     workspace.LEGACY_BUSY = lambda: JOB.state == "running" or (
         JOB.proc is not None and JOB.proc.poll() is None
     )
     workspace.recover()
     import atexit
     atexit.register(workspace.shutdown)
-    srv = ThreadingHTTPServer((HOST, PORT), Handler)
-    url = f"http://{HOST}:{PORT}/"
     print("=" * 66)
     print("  Shortsmith — local web UI")
     print("=" * 66)
@@ -514,8 +550,7 @@ def main():
     print("  thing works offline.")
     print("=" * 66)
     try:
-        import webbrowser
-        threading.Timer(0.8, lambda: webbrowser.open(url + "editor")).start()
+        threading.Timer(0.8, lambda: webbrowser.open(url)).start()
     except Exception:                                    # noqa: BLE001
         pass
     try:

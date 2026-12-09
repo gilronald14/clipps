@@ -102,6 +102,12 @@ jobs:
           $evidence = Join-Path $PWD 'installed-browser-evidence'
           Expand-Archive preview-package/CLIPPS-Windows-Preview.zip -DestinationPath $source
           & (Join-Path $source 'CLIPPS-Preview/Install-ClippsPreview.ps1') -Destination $preview
+          $desktopLink = Join-Path ([Environment]::GetFolderPath('DesktopDirectory')) 'CLIPPS.lnk'
+          $shell = New-Object -ComObject WScript.Shell
+          $link = $shell.CreateShortcut($desktopLink)
+          if (!(Test-Path -LiteralPath $desktopLink) -or
+              $link.TargetPath -ne (Join-Path $preview '.venv\Scripts\python.exe') -or
+              $link.Arguments -notmatch 'Launch-ClippsPreview\.py') { throw 'The desktop shortcut is invalid.' }
           & powershell.exe -NoProfile -File (Join-Path $preview 'Start-ClippsPreview.ps1') -VerifyOnly
           if ($LASTEXITCODE) { throw 'Windows PowerShell 5.1 verification failed.' }
           $dataMarker = Join-Path $preview 'data/existing-project.marker'
