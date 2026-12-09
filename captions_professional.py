@@ -93,7 +93,13 @@ def _safe(text):
     return text.translate(str.maketrans({'\\': '＼', '{': '｛', '}': '｝'}))
 
 
-def _semantic_emphasis(words):
+def _semantic_emphasis(words, concepts=()):
+    normalized = [word.strip('.,!?').casefold() for word in words]
+    for concept in concepts:
+        parts = concept.casefold().split()
+        for i in range(len(words) - len(parts) + 1):
+            if normalized[i:i+len(parts)] == parts:
+                return i + len(parts) - 1
     for index, word in enumerate(words):
         if KEYWORD.search(word) and len(word.strip('.,!?')) > 1:
             return index
@@ -171,7 +177,7 @@ def build(clip, transcript, width, height):
         if widest > limit:
             overflow += 1
             tags += rf'\fscx{int(100 * limit / widest)}'
-        selected = (_semantic_emphasis(words)
+        selected = (_semantic_emphasis(words, clip.get('caption_focus', ()))
                     if clip.get('caption_emphasis', True) and widest <= limit and start - last_emphasis >= 2
                     and all(token[3] for token in phrase) else None)
         if selected is not None:

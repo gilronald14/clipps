@@ -13,7 +13,7 @@ if ($target -eq $source -or !(Test-Path -LiteralPath $settings -PathType Leaf) -
 $config = Get-Content -LiteralPath $settings -Raw | ConvertFrom-Json
 $port = [int]$config.port
 if ($port -lt 1024 -or $port -gt 65535) { throw 'Invalid installed preview port.' }
-$files = 'studio.html','workspace.py','webapp.py','Start-ClippsPreview.ps1','Launch-ClippsPreview.py','composition.py','story.py','captions_professional.py','editorial.py'
+$files = 'studio.html','workspace.py','webapp.py','Start-ClippsPreview.ps1','Launch-ClippsPreview.py','composition.py','story.py','captions_professional.py','editorial.py','motion_graphics.py'
 foreach ($file in $files) {
     if (!(Test-Path -LiteralPath (Join-Path $source $file) -PathType Leaf)) {
         throw "The update archive is missing $file."

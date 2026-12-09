@@ -22,6 +22,17 @@ class MotionGraphicsTests(unittest.TestCase):
         self.assertEqual(set(comparison['cues']), {0, 1, 2, 3})
         self.assertIn('Prices cited in interview', motion_graphics.build(cards, 1080, 1920))
 
+    def test_translation_panel_requires_the_spoken_mechanism(self):
+        cues = [dict(start=1, end=3, text='We use a universal translator.'),
+                dict(start=7, end=9, text='That means we can speak to'),
+                dict(start=9, end=11, text='each other in real -time in different languages.')]
+        card, = motion_graphics.plan(self.event, cues)
+        self.assertEqual(card['cues'], [0, 1, 2])
+        self.assertGreaterEqual(card['end'] - card['start'], 3)
+        self.assertIn('Speech in another language', motion_graphics.build([card], 1080, 1920))
+        cues[2]['text'] = 'each other about different languages.'
+        self.assertEqual(motion_graphics.plan(self.event, cues), [])
+
     def test_unverified_and_space_constrained(self):
         self.cues[2]['text'] = 'Last year we delivered Quest 30.'
         self.assertEqual(motion_graphics.plan(self.event, self.cues), [])

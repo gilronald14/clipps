@@ -803,7 +803,8 @@ def render(p, c, dest, run):
     caption_qc = None
     if c['captions'] and p['transcript'] and c.get('caption_engine') == 'professional':
         import captions_professional
-        ass, caption_qc = captions_professional.build(c, p['transcript'], w, h)
+        focus = [card['caption_focus'] for card in effects.get('graphics') or [] if card.get('caption_focus')]
+        ass, caption_qc = captions_professional.build(dict(c, caption_focus=focus), p['transcript'], w, h)
         (work / 'captions.ass').write_text(ass, encoding='utf-8')
         cmd += ['-vf', 'subtitles=captions.ass', '-c:v', 'libx264', '-preset', 'veryfast',
                 '-crf', str(c.get('crf', 20)), '-c:a', 'copy']

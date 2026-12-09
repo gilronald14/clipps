@@ -52,6 +52,28 @@ def illustration(event, cue_rows):
     return []
 
 
+def translation_explainer(event, cue_rows):
+    """Illustrate the stated communication mechanism, without naming languages."""
+    complete = [(i, cue) for i, cue in cue_rows if cue['start'] >= event['start']]
+    for index, cue in complete:
+        if not re.search(r'\b(?:universal translator|speech translation)\b', cue['text'], re.I):
+            continue
+        for (i, first), (j, second) in zip(complete, complete[1:]):
+            if not 0 <= first['start'] - cue['end'] <= 16 or second['start'] - first['end'] > 1.2:
+                continue
+            wording = first['text'] + ' ' + second['text']
+            if (not re.search(r'\bspeak to\s+each other\b', wording, re.I)
+                    or not re.search(r'\breal\s*-?\s*time\s+in\s+different languages\b', wording, re.I)):
+                continue
+            start = max(2, first['start'] - event['start'])
+            end = min(second['end'] - event['start'] + .8, start + 6, event['end'] - event['start'] - 1)
+            if end - start >= 3:
+                return [dict(kind='translation', layout='panel', start=start, end=end,
+                             cues=[index, i, j], caption_focus='different languages',
+                             reason='Illustrate the stated real-time conversation across languages')]
+    return []
+
+
 def plan(event, transcript):
     start, end = event['start'], event['end']
     cue_rows = [(i, cue) for i, cue in enumerate(transcript)
@@ -62,6 +84,9 @@ def plan(event, transcript):
     comparison = named_comparison(event, cue_rows)
     if comparison:
         return comparison
+    explanation = translation_explainer(event, cue_rows)
+    if explanation:
+        return explanation
     seen = {}
     current = None
     for i, cue in cue_rows:
@@ -181,6 +206,13 @@ def build(events, width, height):
                 line(y, large, label + highlight + '$' + amount)
             line(.151, round(width*.048), r'{\1c&H00C9E9&}' + event['difference'])
             line(.194, round(width*.039), 'Prices cited in interview')
+        elif event['kind'] == 'translation':
+            title_size = round(width*.050)
+            detail_size = round(width*.038)
+            line(.055, title_size, 'Real-time translation')
+            line(.106, detail_size, 'Speech in one language')
+            line(.151, detail_size, r'{\1c&H00D7F8&}' + '↓  Translation  ↓', start=event['start']+.25)
+            line(.196, detail_size, 'Speech in another language', start=event['start']+.5)
         elif event['kind'] == 'illustration':
             line(.057, round(width*.057), event['title'])
             line(.112, round(width*.041), event['detail'])
