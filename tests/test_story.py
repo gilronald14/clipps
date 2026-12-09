@@ -11,6 +11,11 @@ class StoryTests(unittest.TestCase):
             'But one of those games has complex, programmable companion characters.',
             'Talking about being able to program companion characters dynamically.',
             'But given that these games are very different from older ones.',
+            "You're kind of doing, they only need to script the companion characters.",
+            'For them to be able to program companion characters takes a long time.',
+            'Like, yeah, if they pull it off, it would change companion characters.',
+            "Oh yeah, I mean, it's exponentially more complicated to script companion characters.",
+            "I'm curious to see how interesting it'll be to play with companion characters.",
         ):
             cues = [dict(start=0, end=4, text=text),
                     dict(start=4, end=15, text='The companion characters can respond to game events because their dialogue uses different scripts for each level.')]

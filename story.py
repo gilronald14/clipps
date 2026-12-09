@@ -45,6 +45,10 @@ UNRESOLVED_SETUP = re.compile(
     r"(?:when|after|before) (?:they|he|she|it)\b)", re.I)
 COMPARISON = re.compile(r'\b(?:compared with|compared to|whereas|versus|in contrast)\b', re.I)
 PRODUCT = re.compile(r'\b(?:product|headset|prototype|device|software|application)\b', re.I)
+SPOKEN_PREAMBLE = re.compile(r"^(?:(?:oh|yeah|well|right|like|i (?:just )?mean)[, ]+)+", re.I)
+UNNAMED_SPECULATION = re.compile(
+    r"^i(?:'m| am) (?:curious|interested) to (?:see|find out) (?:how|what) "
+    r"[^,.!?]{0,45}\bit(?:'ll|'s| will| would| is)\b", re.I)
 
 
 def editorial_kind(opening, body, parts):
@@ -107,10 +111,11 @@ def select(transcript, minimum, maximum, duration, profile='interview'):
     candidates = []
     for i, opening in enumerate(sentences):
         text = opening['text']
-        opening_words = words(text)
-        if (len(opening_words) < 6 or CONTEXT_DEPENDENT.match(text) or VAGUE_REFERENCE.search(text)
-                or SUBORDINATE.match(text) or FOLLOW_UP.match(text) or UNRESOLVED_GROUP.match(text)
-                or UNRESOLVED_SETUP.match(text) or is_intro(text)
+        standalone = SPOKEN_PREAMBLE.sub('', text)
+        opening_words = words(standalone)
+        if (len(opening_words) < 6 or CONTEXT_DEPENDENT.match(standalone) or VAGUE_REFERENCE.search(text)
+                or SUBORDINATE.match(standalone) or FOLLOW_UP.match(standalone) or UNRESOLVED_GROUP.match(standalone)
+                or UNRESOLVED_SETUP.match(standalone) or UNNAMED_SPECULATION.match(standalone) or is_intro(text)
                 or (len(opening_words) <= 10 and {'them', 'that', 'those'} & set(opening_words))):
             continue
         parts = question_parts(text)
@@ -157,8 +162,9 @@ def select(transcript, minimum, maximum, duration, profile='interview'):
             if not parts and not overlap:
                 continue
             payoff = closing['text']
+            closing_statement = SPOKEN_PREAMBLE.sub('', payoff)
             if (len(words(payoff)) < 6 or payoff.endswith('?') or VAGUE_REFERENCE.search(payoff)
-                    or SUBORDINATE.match(payoff)
+                    or SUBORDINATE.match(closing_statement) or UNRESOLVED_SETUP.match(closing_statement)
                     or len(topics(payoff)) < 3
                     or payoff.casefold().startswith(('i don\'t know.', 'it depends.'))):
                 continue
@@ -195,3 +201,4 @@ def select(transcript, minimum, maximum, duration, profile='interview'):
         if not any(min(hit['end'], old['end']) > max(hit['start'], old['start']) for old in selected):
             selected.append(hit)
     return selected
+
