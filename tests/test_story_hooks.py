@@ -4,6 +4,17 @@ import story_hooks
 
 
 class StoryHookTests(unittest.TestCase):
+    def test_restore_complete_named_setup_before_matching_analogy(self):
+        hit = dict(start=4.4, end=28)
+        cues = [dict(start=0, end=4, text='For example, you mentioned automatic real-time translation.'),
+                dict(start=4.5, end=8, text='Basically the universal translator.')]
+        expanded = story_hooks.refine(hit, cues, 18, 30)
+        self.assertEqual((expanded['start'], expanded['end']), (0, 28))
+        self.assertEqual(expanded['hook']['cue_ids'], [0, 1])
+        self.assertEqual(story_hooks.refine(hit, cues, 18, 25), hit)
+        cues[1]['text'] = 'Basically the universal recording studio.'
+        self.assertEqual(story_hooks.refine(hit, cues, 18, 30), hit)
+
     def test_demo_hook_removes_general_intro_without_reordering(self):
         hit = dict(start=0, end=35)
         cues = [dict(start=0, end=7, text='Technology can make this feel convincing, right?'),

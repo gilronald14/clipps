@@ -5,15 +5,29 @@ import re
 DEMO_OPENING = re.compile(r"^when i (?:did|tried|used) (?:that|the|a) (.{3,38}?) demo\b", re.I)
 DEMO_PAYOFF = re.compile(r"\b(?:broke|shattered|stopped|crashed|worked|failed|fell)\b", re.I)
 RESTART = re.compile(r"^we just shipped or now it['’]s\s+([a-z][a-z\d-]+[,])", re.I)
+NAMED_SETUP = re.compile(r'^(?:for example,\s*)?(?:you|we) mentioned\s+([\w -]{8,70})\.$', re.I)
 
 
-def refine(hit, transcript, minimum):
+def refine(hit, transcript, minimum, maximum=None):
     """Keep the original end and timeline order; only move a supported in-point."""
     rows = [(i, cue) for i, cue in enumerate(transcript)
             if hit['start'] <= cue['start'] < cue['end'] <= hit['end']]
     if not rows:
         return hit
     index, first = rows[0]
+    if index and maximum is not None and re.match(r'^basically\b', first['text'].strip(), re.I):
+        setup = transcript[index - 1]
+        name = NAMED_SETUP.fullmatch(setup['text'].strip())
+        gap = first['start'] - setup['end']
+        start = max(0, setup['start'] - .08)
+        if name and .1 <= gap <= .85 and setup['end'] <= hit['start'] and hit['end'] - start <= maximum:
+            concept = {word[:7] for word in re.findall(r'[a-z]{7,}', name[1].casefold())}
+            analogy = {word[:7] for word in re.findall(r'[a-z]{7,}', first['text'].casefold())
+                       if word != 'basically'}
+            if concept & analogy:
+                return dict(hit, start=start, hook=dict(
+                    kind='named_setup', previous_start=hit['start'], cue_ids=[index - 1, index],
+                    edit_start=start, reason='Name the concept before its spoken analogy'))
     restart = RESTART.match(first['text'].strip())
     if restart and len(rows) > 1 and re.search(r'\b(?:new|latest)\b', first['text'], re.I):
         token = restart[1].casefold()

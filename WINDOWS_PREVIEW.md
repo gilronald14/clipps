@@ -58,3 +58,24 @@ Let any current production finish and stop the preview server with Ctrl+C in its
 After setup or an update, double-click **CLIPPS** on the Windows Desktop. The shortcut starts the local server and opens the automatic studio at `http://127.0.0.1:8766/`. Clicking again opens the studio in the existing server. **Settings → Advanced editor** opens the manual workspace.
 
 The updater reuses the installed environment and model cache, preserves projects and preferences, and backs up the app files in an `update-backup-*` folder. A failed verification restores the prior app files. No dependency download is required.
+
+## Consolidated update acceptance
+
+Before extracting the inner `CLIPPS-Windows-Preview.zip`, run `Get-FileHash .\CLIPPS-Windows-Preview.zip -Algorithm SHA256` and compare the hash with the packaged `SHA256SUMS.txt`. Save the backup path printed by the updater.
+
+1. Open CLIPPS from the Desktop. It should open the automatic studio on port 8766. Click again and confirm the existing window or tab still works.
+2. Reopen an existing project and confirm its file and preferences are present.
+3. Disconnect Internet access on the PC. In a separate project, import a short authorized recording, generate one Short and play the entire result with sound. Check the opening, captions, payoff and dialogue. Download the MP4, request a clip-only revision and play both versions. Reconnect after the test.
+
+## Roll back to the Phase 12 installation
+
+If the updater fails verification, it automatically restores the previous app files. If acceptance fails afterward, finish or stop any job and exit CLIPPS. Substitute the exact backup path printed by your update:
+
+```powershell
+$preview = 'E:\CLIPPS-Preview'
+$backup = 'E:\CLIPPS-Preview\update-backup-EXACT-ID'
+Get-ChildItem -LiteralPath $backup -File | Copy-Item -Destination $preview -Force
+& (Join-Path $preview 'Start-ClippsPreview.ps1') -VerifyOnly
+```
+
+The direct Phase 12 update backs up only existing application files. This restore keeps projects, source media, settings, preferences, models and the Python environment in place. Reopen from the same Desktop shortcut after verification.

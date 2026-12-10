@@ -137,14 +137,21 @@ jobs:
           $project = Join-Path $preview "data/$projectId/project.json"
           $preferences = Join-Path $preview 'data/global-editorial-preferences.json'
           Set-Content -LiteralPath $preferences -Value '{"enabled":true,"profiles":{"podcast":{"changes":{"graphics":"off"},"evidence":[]}}}'
+          $speechModel = Get-ChildItem -LiteralPath (Join-Path $preview 'hf-home') -Recurse -Filter 'model.bin' -File |
+            Select-Object -First 1
+          if (!$speechModel) { throw 'The baseline speech model is missing.' }
+          $dependencies = & $runtime -m pip freeze
+          if ($LASTEXITCODE) { throw 'Could not inventory the baseline dependencies.' }
           $protected = @(
             $dataMarker
             $project
             $env:CLIPPS_UPGRADE_FIXTURE
             $preferences
+            $desktopLink
             (Join-Path $preview 'preview-settings.json')
             (Join-Path $preview '.venv/Scripts/python.exe')
             (Join-Path $preview 'models/blaze_face_full_range.tflite')
+            $speechModel.FullName
           )
           $hashes = $protected | Get-FileHash | ForEach-Object Hash
           $launcher = Join-Path $preview 'Start-ClippsPreview.ps1'
@@ -159,6 +166,10 @@ jobs:
           if ((Get-FileHash -LiteralPath $launcher).Hash -eq $oldLauncher) { throw 'The launcher was not updated.' }
           if (Compare-Object $hashes ($protected | Get-FileHash | ForEach-Object Hash)) {
             throw 'The updater changed protected preview files.'
+          }
+          $updatedDependencies = & $runtime -m pip freeze
+          if ($LASTEXITCODE -or (Compare-Object $dependencies $updatedDependencies)) {
+            throw 'The updater changed preview dependencies.'
           }
           $runtime = Join-Path $preview '.venv/Scripts/python.exe'
           $env:CLIPPS_UPGRADE_PROJECT_ID = $projectId
@@ -182,6 +193,15 @@ jobs:
           } finally {
             Pop-Location
           }
+          Get-ChildItem -LiteralPath $backup.FullName -File | Copy-Item -Destination $preview -Force
+          if ((Get-FileHash -LiteralPath $launcher).Hash -ne $oldLauncher) {
+            throw 'Rollback did not restore the original launcher.'
+          }
+          if (Compare-Object $hashes ($protected | Get-FileHash | ForEach-Object Hash)) {
+            throw 'Rollback changed protected preview files.'
+          }
+          & powershell.exe -NoProfile -File $launcher -VerifyOnly
+          if ($LASTEXITCODE) { throw 'The rolled-back Phase 12 installation failed verification.' }
 
       - uses: actions/upload-artifact@v4
         if: always() && runner.os == 'Windows'

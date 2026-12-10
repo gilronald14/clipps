@@ -544,7 +544,7 @@ def worker(p, job, selected, language, model):
                                         profile='podcast' if opts['profile'] == 'podcast' else 'interview')
                 passages, semantic_report = semantic_editor.rerank(cues_for_ranking, passages)
                 update_job(pid, jid, semantic=semantic_report)
-                hits = [dict(story_hooks.refine(hit, cues_for_ranking, opts['min_sec']), shot_aware=True)
+                hits = [dict(story_hooks.refine(hit, cues_for_ranking, opts['min_sec'], opts['max_sec']), shot_aware=True)
                         for hit in passages[:opts['count'] * 2]]
                 if not hits:
                     update_job(pid, jid, analysis_warning='No transcript passages passed the offline story evidence checks.')

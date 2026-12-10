@@ -11,9 +11,14 @@ if (!(Test-Path -LiteralPath $target -PathType Leaf) -or !(Test-Path -LiteralPat
     throw 'The CLIPPS preview launcher is missing.'
 }
 $shell = New-Object -ComObject WScript.Shell
-$shortcut = $shell.CreateShortcut((Join-Path $desktop 'CLIPPS.lnk'))
+$path = Join-Path $desktop 'CLIPPS.lnk'
+$shortcut = $shell.CreateShortcut($path)
+$arguments = '-X utf8 "' + $launcher + '"'
+if ((Test-Path -LiteralPath $path -PathType Leaf) -and
+    $shortcut.TargetPath -eq $target -and $shortcut.Arguments -ceq $arguments -and
+    $shortcut.WorkingDirectory -eq $Destination) { return }
 $shortcut.TargetPath = $target
-$shortcut.Arguments = '-X utf8 "' + $launcher + '"'
+$shortcut.Arguments = $arguments
 $shortcut.WorkingDirectory = $Destination
 $shortcut.Description = 'Open the offline CLIPPS studio'
 $shortcut.Save()
