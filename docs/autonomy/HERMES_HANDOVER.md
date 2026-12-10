@@ -1,6 +1,6 @@
 # CLIPPS continuation for Hermes
 
-Work on draft PR [#3](https://github.com/gilronald14/clipps/pull/3), branch `dev/autonomous-studio`. Read the current branch head and the [Phase 16 release checkpoint](evidence/phase16-checkpoint.md) before changing code. Ronald approved the Phase 11 automatic studio. Preserve that interface, the existing E: installation, model caches, project history and preferences. Use the existing Python, FFmpeg and local models. CLIPPS must function without a paid service or a Hermes connection.
+Work on draft PR [#3](https://github.com/gilronald14/clipps/pull/3), branch `dev/autonomous-studio`. Read the current branch head and the [Phase 17 acceptance checkpoint](evidence/phase17-checkpoint.md) before changing code. The [Phase 16 recovery branch](https://github.com/gilronald14/clipps/tree/release/phase16-recovery) preserves the previous release candidate. Ronald approved the Phase 11 automatic studio. Preserve that interface, the existing E: installation, model caches, project history and preferences. Use the existing Python, FFmpeg and local models. CLIPPS must function without a paid service or a Hermes connection.
 
 ## Running and updating
 
@@ -28,6 +28,6 @@ Accumulate verified changes into one December 13 candidate. Package and test eac
 ## Release priorities through December 13, 2026
 
 - Confirm a first launch from the Desktop on the updated E: installation, then run the disconnected browser acceptance. The duplicate shortcut invocation against a running physical preview passed in Phase 13.
-- Then review the two Phase 12 sources with sound. Prioritize broken standalone context, unfinished thoughts, caption accuracy and framing that clips gestures or important objects. Compare the next candidate on held-out material before changing defaults again.
+- Review the retained Phase 17 clips with sound, especially the podcast candidate openings and endings. For the next editorial iteration, label complete arcs and failures on distinct recordings before changing thresholds. Check caption accuracy against the source audio. Prioritize framing that protects gestures and important objects. Add treatments only where the source justifies them and the catalog records the rights.
 - Keep reference-video analysis and any new paid or model dependency outside the release path until the existing workflow and outputs meet the acceptance checks. Preserve localized data and approved UI.
 - Keep PR #3 draft until Ronald approves release. Record exact run IDs, artifact locations and known limits in the durable evidence directory.
