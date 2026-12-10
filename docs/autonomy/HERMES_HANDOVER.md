@@ -1,6 +1,6 @@
 # CLIPPS continuation for Hermes
 
-Work on draft PR [#3](https://github.com/gilronald14/clipps/pull/3), branch `dev/autonomous-studio`. Read the current branch head and the [Phase 18 acceptance checkpoint](evidence/phase18-checkpoint.md) before changing code. The [Phase 17](https://github.com/gilronald14/clipps/tree/release/phase17-recovery) and [Phase 16](https://github.com/gilronald14/clipps/tree/release/phase16-recovery) recovery branches preserve the previous release candidates. Ronald approved the Phase 11 automatic studio. Preserve that interface, the existing E: installation, model caches, project history and preferences. Use the existing Python, FFmpeg and local models. CLIPPS must function without a paid service or a Hermes connection.
+Work on draft PR [#3](https://github.com/gilronald14/clipps/pull/3), branch `dev/autonomous-studio`. Read the current head and the [Phase 19 editorial validation](evidence/phase19-checkpoint.md) before changing code. The [Phase 18](https://github.com/gilronald14/clipps/tree/release/phase18-recovery), [Phase 17](https://github.com/gilronald14/clipps/tree/release/phase17-recovery) and [Phase 16](https://github.com/gilronald14/clipps/tree/release/phase16-recovery) recovery branches preserve the previous candidates. Ronald approved the Phase 11 automatic studio. Preserve that interface, the existing E: installation, model caches, project history and preferences. Use the existing Python, FFmpeg and local models. CLIPPS must function without a paid service or a Hermes connection.
 
 ## Running and updating
 
@@ -28,7 +28,7 @@ Accumulate verified changes into one December 13 candidate. Package and test eac
 ## Release priorities through December 13, 2026
 
 - Confirm a first launch from the Desktop on the updated E: installation, then run the disconnected browser acceptance. The duplicate shortcut invocation against a running physical preview passed in Phase 13.
-- Review the retained Phase 18 clips with sound, especially whether the overtime example is recognizable as reported speech. Label complete arcs and failures on distinct recordings before changing thresholds. In particular, distinguish explicit quoted examples from claims made by the speaker, and return fewer clips when the missing context cannot be restored.
+- Review the Phase 19 context trials and baseline with sound. Extend the corpus with unfamiliar licensed recordings and independent ratings. Keep the cohesion challenger outside the runtime. It still passed five problematic passages. Distinguish attributed or hypothetical examples from claims made by the speaker, and return fewer clips when the missing context cannot be restored.
 - Compare candidate framing against the same source interval and inspect motion at phone size. Separate face coverage from hand, product and source graphic visibility. Add treatments only where the source justifies them and the catalog records the rights.
 - Check caption disagreements against the source audio or a verified source transcript. Keep the raw transcript and evidence. Make corrections to display text with explicit review before generalizing them into editorial guidance.
 - Keep reference-video analysis and any new paid or model dependency outside the release path until the existing workflow and outputs meet the acceptance checks. Preserve localized data and approved UI.

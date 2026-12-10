@@ -1,0 +1,138 @@
+{
+  "scope": "Screen on emitted clips only. No estimate of missed good passages or full-audio accuracy.",
+  "baseline": {
+    "keep_as_keep": 2,
+    "keep_as_hold": 0,
+    "hold_as_keep": 7,
+    "hold_as_hold": 0
+  },
+  "challenger": {
+    "keep_as_keep": 2,
+    "keep_as_hold": 0,
+    "hold_as_keep": 5,
+    "hold_as_hold": 2
+  },
+  "passages": [
+    {
+      "id": "game-01",
+      "review": "keep",
+      "baseline": "keep",
+      "challenger": "keep",
+      "opening_to_middle": [
+        "big",
+        "company",
+        "made",
+        "problem",
+        "rockstar",
+        "still"
+      ],
+      "middle_to_ending": [
+        "leak",
+        "rockstar"
+      ]
+    },
+    {
+      "id": "game-02",
+      "review": "hold",
+      "baseline": "keep",
+      "challenger": "hold",
+      "opening_to_middle": [
+        "reddit"
+      ],
+      "middle_to_ending": []
+    },
+    {
+      "id": "game-03",
+      "review": "hold",
+      "baseline": "keep",
+      "challenger": "keep",
+      "opening_to_middle": [
+        "better",
+        "people"
+      ],
+      "middle_to_ending": [
+        "extra",
+        "people"
+      ]
+    },
+    {
+      "id": "boyle-01",
+      "review": "hold",
+      "baseline": "keep",
+      "challenger": "hold",
+      "opening_to_middle": [],
+      "middle_to_ending": [
+        "consequence",
+        "realized"
+      ]
+    },
+    {
+      "id": "boyle-02",
+      "review": "hold",
+      "baseline": "keep",
+      "challenger": "keep",
+      "opening_to_middle": [
+        "world"
+      ],
+      "middle_to_ending": [
+        "back",
+        "i've",
+        "into"
+      ]
+    },
+    {
+      "id": "boyle-03",
+      "review": "hold",
+      "baseline": "keep",
+      "challenger": "keep",
+      "opening_to_middle": [
+        "consume"
+      ],
+      "middle_to_ending": [
+        "kind"
+      ]
+    },
+    {
+      "id": "vigfusson-01",
+      "review": "hold",
+      "baseline": "keep",
+      "challenger": "keep",
+      "opening_to_middle": [
+        "now"
+      ],
+      "middle_to_ending": [
+        "capitalism",
+        "green"
+      ]
+    },
+    {
+      "id": "vigfusson-02",
+      "review": "hold",
+      "baseline": "keep",
+      "challenger": "keep",
+      "opening_to_middle": [
+        "one",
+        "salmon",
+        "stakeholder"
+      ],
+      "middle_to_ending": [
+        "one",
+        "stakeholder"
+      ]
+    },
+    {
+      "id": "vigfusson-03",
+      "review": "keep",
+      "baseline": "keep",
+      "challenger": "keep",
+      "opening_to_middle": [
+        "atlantic",
+        "ori"
+      ],
+      "middle_to_ending": [
+        "atlantic",
+        "salmon"
+      ]
+    }
+  ]
+}
