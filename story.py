@@ -51,6 +51,9 @@ UNNAMED_SPECULATION = re.compile(
     r"[^,.!?]{0,45}\bit(?:'ll|'s| will| would| is)\b", re.I)
 ARTICLE_RESTART = re.compile(r'^(?:\S+\s+){0,6}(?:a|an|the),\s+(?:a|an|the)\b', re.I)
 DANGLING_TAIL = re.compile(r'\b(?:and|or|but|because|unless|of|to|with)[.!?]$', re.I)
+UNRESOLVED_OPENING = re.compile(
+    r"^(?:or\b|(?:(?:and|so|but)[, ]+)?(?:it was (?:like |about |around )?\d|"
+    r"from [^.!?]{1,32} to [^.!?]{1,32} to (?:there|it|they)\b))", re.I)
 
 
 def editorial_kind(opening, body, parts):
@@ -123,7 +126,7 @@ def select(transcript, minimum, maximum, duration, profile='interview'):
         text = opening['text']
         standalone = SPOKEN_PREAMBLE.sub('', text)
         opening_words = words(standalone)
-        if (len(opening_words) < 6 or ARTICLE_RESTART.match(standalone)
+        if (len(opening_words) < 6 or ARTICLE_RESTART.match(standalone) or UNRESOLVED_OPENING.match(standalone)
                 or DANGLING_TAIL.search(text) or CONTEXT_DEPENDENT.match(standalone) or VAGUE_REFERENCE.search(text)
                 or SUBORDINATE.match(standalone) or FOLLOW_UP.match(text) or FOLLOW_UP.match(standalone)
                 or re.match(r'^(?:but|and) also\b', standalone, re.I) or UNRESOLVED_GROUP.match(standalone)
