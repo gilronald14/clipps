@@ -1,6 +1,6 @@
 # CLIPPS continuation for Hermes
 
-Work on draft PR [#3](https://github.com/gilronald14/clipps/pull/3), branch `dev/autonomous-studio`. Read the current branch head and the [Phase 14 checkpoint](evidence/phase14-checkpoint.md) before changing code. Ronald approved the Phase 11 automatic studio. Preserve that interface, the existing E: installation, model caches, project history and preferences. Use the existing Python, FFmpeg and local models. CLIPPS must function without a paid service or a Hermes connection.
+Work on draft PR [#3](https://github.com/gilronald14/clipps/pull/3), branch `dev/autonomous-studio`. Read the current branch head and the [Phase 15 checkpoint](evidence/phase15-checkpoint.md) before changing code. Ronald approved the Phase 11 automatic studio. Preserve that interface, the existing E: installation, model caches, project history and preferences. Use the existing Python, FFmpeg and local models. CLIPPS must function without a paid service or a Hermes connection.
 
 ## Running and updating
 
@@ -16,6 +16,8 @@ Accumulate verified changes into one December 13 candidate. Package and test eac
 3. Apply the existing rules in `editorial_lessons.json`. Story selection runs in `story.py`, with source-order hook refinements in `story_hooks.py`. Camera planning and rendering use `composition.py`. Review text and source evidence before changing `captions_professional.py`, `motion_graphics.py` or `editorial_assets.py`. Use music, graphics or B-roll only when the clip benefits from a grounded, licensed treatment.
 4. Preserve the approved feedback and preference paths. They store user-approved revision preferences. Keep experimental Qwen and DeBERTa expansion frozen unless an independently reviewed benchmark justifies reconsideration.
 5. Run focused Python regressions and the Windows and Linux CI workflow. Verify the updater as well as fresh setup when changing packaging. Keep full sound-on human review and the physical browser check separate from CI and decoder results. A technically good render still needs editorial approval.
+   Windows CI installs the approved Phase 12 commit in an isolated directory and upgrades it directly. Keep that baseline until Ronald approves a different installed version. Review preserved project, media and preference hashes as well as the post-update browser workflow.
+6. Consult the [asset catalog](ASSET_CATALOG.md) before adding a treatment. The speech-flow diagram records its built-in asset ID and source cues. Preserve the speech and the visual fallback for passages without the qualifying explanation. Add external footage or audio only with a rights record and a relevant source cue.
 
 ## Release priorities through December 13, 2026
 
