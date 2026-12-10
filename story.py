@@ -183,6 +183,7 @@ def select(transcript, minimum, maximum, duration, profile='interview'):
             payoff = closing['text']
             closing_statement = SPOKEN_PREAMBLE.sub('', payoff)
             if (len(words(payoff)) < 6 or payoff.endswith('?') or DANGLING_TAIL.search(payoff)
+                    or ARTICLE_RESTART.match(closing_statement) or UNRESOLVED_OPENING.match(closing_statement)
                     or VAGUE_REFERENCE.search(payoff)
                     or SUBORDINATE.match(closing_statement) or CONTEXT_DEPENDENT.match(closing_statement)
                     or UNRESOLVED_SETUP.match(closing_statement)

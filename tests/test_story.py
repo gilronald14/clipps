@@ -56,6 +56,13 @@ class StoryTests(unittest.TestCase):
         ]
         self.assertEqual(story.select(cues, 7, 20, 20), [])
 
+    def test_rejects_a_garbled_restart_as_payoff(self):
+        cues = [
+            dict(start=0, end=4, text='The companion characters use scripts that can change between levels.'),
+            dict(start=4, end=15, text='And from one release to another to there were companion character scripts that could continue between levels.'),
+        ]
+        self.assertEqual(story.select(cues, 10, 20, 20), [])
+
     def test_multipart_answer_requires_every_part_and_extends_to_payoff(self):
         cues = [
             dict(start=0, end=3, text='How did the repair reduce noise and why did testing take weeks?'),
