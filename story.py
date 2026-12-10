@@ -49,6 +49,8 @@ SPOKEN_PREAMBLE = re.compile(r"^(?:(?:oh|yeah|well|right|like|i (?:just )?mean)[
 UNNAMED_SPECULATION = re.compile(
     r"^i(?:'m| am) (?:curious|interested) to (?:see|find out) (?:how|what) "
     r"[^,.!?]{0,45}\bit(?:'ll|'s| will| would| is)\b", re.I)
+ARTICLE_RESTART = re.compile(r'^(?:\S+\s+){0,6}(?:a|an|the),\s+(?:a|an|the)\b', re.I)
+DANGLING_TAIL = re.compile(r'\b(?:and|or|but|because|unless|of|to|with)[.!?]$', re.I)
 
 
 def editorial_kind(opening, body, parts):
@@ -88,18 +90,21 @@ def question_parts(text):
 def sentence_spans(transcript):
     """Group ASR cues into sentence-shaped spans with original source indices."""
     result, pending = [], []
+    dropped_fragment = False
     for i, cue in sorted(enumerate(transcript), key=lambda entry: entry[1]['start']):
         text = cue['text'].strip()
         if not text:
             continue
         if pending and cue['start'] - pending[-1][1]['end'] > 1.5:
             pending = []
+            dropped_fragment = True
         pending.append((i, cue))
         if text.endswith(('.', '?', '!')):
             result.append(dict(start=pending[0][1]['start'], end=cue['end'],
                                text=' '.join(item['text'].strip() for _, item in pending),
-                               cues=[n for n, _ in pending]))
+                               cues=[n for n, _ in pending], break_before=dropped_fragment))
             pending = []
+            dropped_fragment = False
     return result
 
 
@@ -109,11 +114,17 @@ def select(transcript, minimum, maximum, duration, profile='interview'):
     counts = Counter(word for sentence in sentences for word in topics(sentence['text']))
     weight = {word: 1 + math.log((1+len(sentences))/(1+n)) for word, n in counts.items()}
     candidates = []
+    ordered = sorted(enumerate(transcript), key=lambda entry: entry[1]['start'])
+    previous_end = {index: ordered[pos-1][1]['end'] if pos else 0
+                    for pos, (index, _) in enumerate(ordered)}
+    next_start = {index: ordered[pos+1][1]['start'] if pos+1 < len(ordered) else duration
+                  for pos, (index, _) in enumerate(ordered)}
     for i, opening in enumerate(sentences):
         text = opening['text']
         standalone = SPOKEN_PREAMBLE.sub('', text)
         opening_words = words(standalone)
-        if (len(opening_words) < 6 or CONTEXT_DEPENDENT.match(standalone) or VAGUE_REFERENCE.search(text)
+        if (len(opening_words) < 6 or ARTICLE_RESTART.match(standalone)
+                or DANGLING_TAIL.search(text) or CONTEXT_DEPENDENT.match(standalone) or VAGUE_REFERENCE.search(text)
                 or SUBORDINATE.match(standalone) or FOLLOW_UP.match(text) or FOLLOW_UP.match(standalone)
                 or re.match(r'^(?:but|and) also\b', standalone, re.I) or UNRESOLVED_GROUP.match(standalone)
                 or UNRESOLVED_SETUP.match(standalone) or UNNAMED_SPECULATION.match(standalone) or is_intro(text)
@@ -128,16 +139,17 @@ def select(transcript, minimum, maximum, duration, profile='interview'):
         initial = topics(text)
         if len(initial) < 2:
             continue
-        start = max(0, opening['start'] - .12, sentences[i-1]['end'] if i else 0)
+        start = max(0, opening['start'] - .12, min(opening['start'], previous_end[opening['cues'][0]]))
         body = []
         for j in range(i+1, len(sentences)):
             closing = sentences[j]
-            if closing['end'] > start + maximum or is_intro(closing['text']):
+            if closing['break_before'] or closing['end'] > start + maximum or is_intro(closing['text']):
                 break
             if question_parts(closing['text']):
                 break
             body.append(closing)
-            end = min(duration, closing['end'] + .12, sentences[j+1]['start'] if j+1 < len(sentences) else duration)
+            end = min(duration, closing['end'] + .12,
+                      max(closing['end'], next_start[closing['cues'][-1]]))
             if end - start < minimum:
                 continue
             body_text = ' '.join(item['text'] for item in body)
@@ -164,7 +176,8 @@ def select(transcript, minimum, maximum, duration, profile='interview'):
                 continue
             payoff = closing['text']
             closing_statement = SPOKEN_PREAMBLE.sub('', payoff)
-            if (len(words(payoff)) < 6 or payoff.endswith('?') or VAGUE_REFERENCE.search(payoff)
+            if (len(words(payoff)) < 6 or payoff.endswith('?') or DANGLING_TAIL.search(payoff)
+                    or VAGUE_REFERENCE.search(payoff)
                     or SUBORDINATE.match(closing_statement) or CONTEXT_DEPENDENT.match(closing_statement)
                     or UNRESOLVED_SETUP.match(closing_statement)
                     or len(topics(payoff)) < 3

@@ -61,7 +61,7 @@ The updater reuses the installed environment and model cache, preserves projects
 
 ## Consolidated update acceptance
 
-Before extracting the inner `CLIPPS-Windows-Preview.zip`, run `Get-FileHash .\CLIPPS-Windows-Preview.zip -Algorithm SHA256` and compare the hash with the packaged `SHA256SUMS.txt`. Save the backup path printed by the updater.
+Before extracting the inner `CLIPPS-Windows-Preview-<commit>.zip`, run `Get-FileHash -Algorithm SHA256` on that file and compare the result with the packaged `SHA256SUMS.txt`. The artifact also contains the full source commit in `SOURCE-COMMIT.txt`. Save the backup path printed by the updater.
 
 1. Open CLIPPS from the Desktop. It should open the automatic studio on port 8766. Click again and confirm the existing window or tab still works.
 2. Reopen an existing project and confirm its file and preferences are present.

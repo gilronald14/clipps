@@ -80,10 +80,13 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Path preview-package
-          git archive --format=zip --prefix=CLIPPS-Preview/ --output=preview-package/CLIPPS-Windows-Preview.zip HEAD
+          $commit = git rev-parse HEAD
+          $archive = "CLIPPS-Windows-Preview-$($commit.Substring(0,12)).zip"
+          git archive --format=zip --prefix=CLIPPS-Preview/ "--output=preview-package/$archive" HEAD
           if ($LASTEXITCODE) { throw 'Source packaging failed.' }
-          (Get-FileHash preview-package/CLIPPS-Windows-Preview.zip).Hash.ToLowerInvariant() + '  CLIPPS-Windows-Preview.zip' |
+          (Get-FileHash "preview-package/$archive").Hash.ToLowerInvariant() + "  $archive" |
             Set-Content -Encoding ascii preview-package/SHA256SUMS.txt
+          $commit | Set-Content -Encoding ascii preview-package/SOURCE-COMMIT.txt
 
       - uses: actions/upload-artifact@v4
         if: runner.os == 'Windows'
@@ -107,7 +110,11 @@ jobs:
           $preview = Join-Path $env:RUNNER_TEMP 'clipps-installed-preview'
           $browserTest = (Resolve-Path tools/browser_acceptance.py).Path
           $evidence = Join-Path $PWD 'installed-browser-evidence'
-          Expand-Archive preview-package/CLIPPS-Windows-Preview.zip -DestinationPath $source
+          $archive = Get-ChildItem -LiteralPath preview-package -Filter 'CLIPPS-Windows-Preview-*.zip' -File
+          if (@($archive).Count -ne 1) { throw 'Expected one versioned preview source archive.' }
+          $expected = (Get-Content preview-package/SHA256SUMS.txt -Raw).Split(' ')[0]
+          if ((Get-FileHash -LiteralPath $archive.FullName).Hash -ne $expected) { throw 'Candidate archive checksum mismatch.' }
+          Expand-Archive -LiteralPath $archive.FullName -DestinationPath $source
           & (Join-Path $PWD 'approved-baseline/Install-ClippsPreview.ps1') -Destination $preview
           $desktopLink = Join-Path ([Environment]::GetFolderPath('DesktopDirectory')) 'CLIPPS.lnk'
           $shell = New-Object -ComObject WScript.Shell

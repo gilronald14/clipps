@@ -3,6 +3,28 @@ import story
 
 
 class StoryTests(unittest.TestCase):
+    def test_rejects_article_restart_and_dangling_payoff(self):
+        clean = 'A photorealistic avatar preserves the gestures of a speaker.'
+        payoff = 'An avatar can make a conversation feel more natural with clear eye contact and gestures that match the speaker.'
+        cues = [dict(start=0, end=4, text=clean),
+                dict(start=4.2, end=14, text=payoff)]
+        self.assertTrue(story.select(cues, 10, 20, 20))
+        cues[0]['text'] = 'You can have the, a photorealistic avatar that preserves gestures.'
+        self.assertFalse(story.select(cues, 10, 20, 20))
+        cues[0]['text'] = clean
+        cues[1]['text'] = 'An avatar can make conversations feel more natural because.'
+        self.assertFalse(story.select(cues, 10, 20, 20))
+
+    def test_does_not_cross_discarded_speech_or_pad_into_next_cue(self):
+        cues = [
+            dict(start=0, end=4, text='The pump keeps the cooling system running at night.'),
+            dict(start=4.2, end=12, text='The pump circulates coolant because the metal holds heat after shutdown and can damage the seals.'),
+            dict(start=12.04, end=13, text='If the'),
+            dict(start=16, end=24, text='The pump was replaced during the next maintenance visit.'),
+        ]
+        hit, = story.select(cues, 10, 30, 30)
+        self.assertAlmostEqual(hit['end'], 12.04)
+
     def test_reject_follow_up_even_when_it_contains_specific_nouns(self):
         for text in (
             "I mean, there's a couple of games with programmable companion characters.",
