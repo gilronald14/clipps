@@ -45,7 +45,9 @@ UNRESOLVED_SETUP = re.compile(
     r"(?:when|after|before) (?:they|he|she|it)\b)", re.I)
 COMPARISON = re.compile(r'\b(?:compared with|compared to|whereas|versus|in contrast)\b', re.I)
 PRODUCT = re.compile(r'\b(?:product|headset|prototype|device|software|application)\b', re.I)
-SPOKEN_PREAMBLE = re.compile(r"^(?:(?:oh|yeah|well|right|like|i (?:just )?mean)[, ]+)+", re.I)
+SPOKEN_PREAMBLE = re.compile(
+    r"^(?:(?:oh|yeah|well|right|like|(?:so[, ]+)?basically|so[, ]+like|i (?:just )?mean)[, ]+)+",
+    re.I)
 UNNAMED_SPECULATION = re.compile(
     r"^i(?:'m| am) (?:curious|interested) to (?:see|find out) (?:how|what) "
     r"[^,.!?]{0,45}\bit(?:'ll|'s| will| would| is)\b", re.I)
@@ -53,7 +55,8 @@ ARTICLE_RESTART = re.compile(r'^(?:\S+\s+){0,6}(?:a|an|the),\s+(?:a|an|the)\b', 
 DANGLING_TAIL = re.compile(r'\b(?:and|or|but|because|unless|of|to|with)[.!?]$', re.I)
 UNRESOLVED_OPENING = re.compile(
     r"^(?:or\b|(?:(?:and|so|but)[, ]+)?(?:it was (?:like |about |around )?\d|"
-    r"from [^.!?]{1,32} to [^.!?]{1,32} to (?:there|it|they)\b))", re.I)
+    r"from [^.!?]{1,32} to [^.!?]{1,32} to (?:there|it|they)\b|"
+    r"(?:one|another|an) example of (?:that|this)\b))", re.I)
 
 
 def editorial_kind(opening, body, parts):

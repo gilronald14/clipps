@@ -27,6 +27,8 @@ class StoryTests(unittest.TestCase):
 
     def test_reject_follow_up_even_when_it_contains_specific_nouns(self):
         for text in (
+            'So basically if you sign up for the companion characters program, you get a voucher.',
+            'So like, one example of that is the arcade with companion characters.',
             'Or this issue affects the production of companion characters.',
             'It was like 90 videos about the companion characters.',
             'And from one release to another to there were companion characters.',

@@ -162,6 +162,19 @@ def direct_shot(samples, width, height):
                     camera_evidence=result_evidence, camera_reason=style)
 
     medium_fraction = max(.58, preferred_fraction * .82)
+    # A stable, distant face can justify a modestly taller image on a 360p
+    # source. Keep the same shot and reserve horizontal room around the face.
+    median_face_area = statistics.median(box[2]*box[3] for _, box in single)
+    closer_fraction = min(.72, height / 520)
+    if (closer_fraction > preferred_fraction and median_face_area <= .032
+            and len(single) >= 8 and len(single) == len(samples)
+            and max(centers) - min(centers) <= .08):
+        closer_width = min(1, height / width * (9/16) / closer_fraction)
+        if all(fits(center, (x-face_w*.45, y, face_w*1.9, face_h), closer_width)
+               for _, (x, y, face_w, face_h) in single):
+            return result(closer_fraction, [[single[0][0], round(center, 4), .5]],
+                          'Taller stable portrait window with measured side room')
+
     for fraction in dict.fromkeys((preferred_fraction, medium_fraction)):
         crop_width = min(1, height / width * (9/16) / fraction)
         if all(fits(center, box, crop_width) for _, box in single):

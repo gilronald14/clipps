@@ -30,6 +30,15 @@ class CompositionTests(unittest.TestCase):
             cue=speech_chunks.owned_segment(SimpleNamespace(words=[word]),offset,left,right,4)
             self.assertEqual(cue is not None, n==1)
 
+    def test_taller_portrait_requires_consistent_distant_subject_and_side_room(self):
+        samples = [(i / 5, [(.37, .25, .115, .20)]) for i in range(10)]
+        shot = composition.direct_shot(samples, 640, 360)
+        self.assertGreater(shot['focus_fraction'], .6)
+        self.assertLessEqual(shot['focus_fraction'] * 1920 / 360, 3.7)
+        self.assertEqual(len(shot['camera']), 1)
+        samples[-1] = (1.8, [(.58, .25, .115, .20)])
+        self.assertLessEqual(composition.direct_shot(samples, 640, 360).get('focus_fraction', 0), .6)
+
     def test_shot_direction_separates_subjects_and_preserves_unknown_insert(self):
         left = [(.17,.24,.17,.28)]
         right = [(.64,.25,.18,.28)]
