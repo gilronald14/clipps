@@ -3,6 +3,11 @@ import re
 from collections import defaultdict
 
 
+# Original CLIPPS vector artwork. Geometry is intentionally independent of
+# product branding and does not depict any source footage.
+TRANSLATION_ASSET = 'clipps.original.speech-flow.v1'
+
+
 PRODUCT = re.compile(r'\bquest\s*3(?:\s*(s)\b|\b)', re.I)
 PRICE = re.compile(r'\$\s*(\d{2,4})(?![\d,]|\.\d)')
 HISTORICAL_PRICE = re.compile(
@@ -69,7 +74,7 @@ def translation_explainer(event, cue_rows):
             start = max(2, first['start'] - event['start'])
             end = min(second['end'] - event['start'] + .8, start + 6, event['end'] - event['start'] - 1)
             if end - start >= 3:
-                return [dict(kind='translation', layout='panel', start=start, end=end,
+                return [dict(kind='translation', layout='panel', start=start, end=end, asset_id=TRANSLATION_ASSET,
                              cues=[index, i, j], caption_focus='different languages',
                              reason='Illustrate the stated real-time conversation across languages')]
     return []
@@ -192,11 +197,11 @@ def build(events, width, height):
     for event in events:
         if event['end'] - event['start'] < 1:
             continue
-        def line(y, font, label, start=None, end=None, x=.5):
+        def line(y, font, label, start=None, end=None, x=.5, layer=0):
             a = event['start'] if start is None else start
             b = event['end'] if end is None else end
             tag = rf'{{\an8\pos({round(width*x)},{round(height*y)})\fs{font}\fad(170,180)}}'
-            rows.append(f'Dialogue: 0,{timestamp(a)},{timestamp(b)},Fact,,0,0,0,,' + tag + label)
+            rows.append(f'Dialogue: {layer},{timestamp(a)},{timestamp(b)},Fact,,0,0,0,,' + tag + label)
 
         if event.get('layout') == 'panel' and event['kind'] == 'price':
             longest = max(len(row) for row in event['rows'])
@@ -208,12 +213,24 @@ def build(events, width, height):
             line(.151, round(width*.048), r'{\1c&H00C9E9&}' + event['difference'])
             line(.194, round(width*.039), 'Prices cited in interview')
         elif event['kind'] == 'translation':
-            title_size = round(width*.050)
-            detail_size = round(width*.038)
-            line(.055, title_size, 'Real-time translation')
-            line(.106, detail_size, 'Speech in one language')
-            line(.151, detail_size, r'{\1c&H00D7F8&}' + '↓  Translation  ↓', start=event['start']+.25)
-            line(.196, detail_size, 'Speech in another language', start=event['start']+.5)
+            def vector(points, color, delay=0, moving=False):
+                path = 'm ' + ' l '.join(f'{round(x*width)} {round(y*height)}' for x, y in points)
+                position = r'\move(0,0,' + str(round(width*.11)) + ',0,0,500)' if moving else r'\pos(0,0)'
+                style = rf'{{\an7{position}\p1\bord0\shad0\1c&H{color}&\fad(170,180)}}'
+                rows.append(f"Dialogue: 1,{timestamp(event['start']+delay)},{timestamp(event['end'])},Fact,,0,0,0,," + style + path)
+
+            for x, delay, heading, detail in (
+                    (.07, .10, 'Speech in', 'One language'),
+                    (.55, .65, 'Speech out', 'Another language')):
+                vector([(x,.103),(x+.38,.103),(x+.38,.230),(x,.230)], '35251C', delay)
+                vector([(x,.103),(x+.38,.103),(x+.38,.107),(x,.107)], 'D8BA69', delay)
+                for dx, top, bottom in ((.13,.137,.157),(.17,.129,.165),(.21,.138,.156)):
+                    vector([(x+dx,top),(x+dx+.018,top),(x+dx+.018,bottom),(x+dx,bottom)], 'D8BA69', delay)
+                line(.170, round(width*.048), heading, start=event['start']+delay, x=x+.19, layer=2)
+                line(.202, round(width*.032), detail, start=event['start']+delay, x=x+.19, layer=2)
+            vector([(.465,.156),(.535,.156),(.535,.160),(.465,.160)], '76614A', .25)
+            vector([(.44,.152),(.455,.152),(.455,.164),(.44,.164)], 'D8BA69', .25, moving=True)
+            line(.047, round(width*.059), 'Real-time translation')
         elif event['kind'] == 'illustration':
             line(.057, round(width*.057), event['title'])
             line(.112, round(width*.041), event['detail'])

@@ -29,7 +29,10 @@ class MotionGraphicsTests(unittest.TestCase):
         card, = motion_graphics.plan(self.event, cues)
         self.assertEqual(card['cues'], [0, 1, 2])
         self.assertGreaterEqual(card['end'] - card['start'], 3)
-        self.assertIn('Speech in another language', motion_graphics.build([card], 1080, 1920))
+        self.assertEqual(card['asset_id'], motion_graphics.TRANSLATION_ASSET)
+        rendered = motion_graphics.build([card], 1080, 1920)
+        self.assertIn('Another language', rendered)
+        self.assertIn(r'\move(', rendered)
         cues[1]['text'] = "That means we can't speak to"
         self.assertEqual(motion_graphics.plan(self.event, cues), [])
         cues[1]['text'] = 'That means we can speak to'

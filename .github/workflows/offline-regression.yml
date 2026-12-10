@@ -92,7 +92,14 @@ jobs:
           path: preview-package/
           if-no-files-found: error
 
-      - name: Install the packaged preview and replay its browser workflow
+      - name: Check out the approved Phase 12 updater baseline
+        if: runner.os == 'Windows'
+        uses: actions/checkout@v4
+        with:
+          ref: 8e2d7f8b42fe9234abbdfe51cee746bddcb1c5de
+          path: approved-baseline
+
+      - name: Upgrade the approved preview baseline and replay its browser workflow
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
@@ -101,7 +108,7 @@ jobs:
           $browserTest = (Resolve-Path tools/browser_acceptance.py).Path
           $evidence = Join-Path $PWD 'installed-browser-evidence'
           Expand-Archive preview-package/CLIPPS-Windows-Preview.zip -DestinationPath $source
-          & (Join-Path $source 'CLIPPS-Preview/Install-ClippsPreview.ps1') -Destination $preview
+          & (Join-Path $PWD 'approved-baseline/Install-ClippsPreview.ps1') -Destination $preview
           $desktopLink = Join-Path ([Environment]::GetFolderPath('DesktopDirectory')) 'CLIPPS.lnk'
           $shell = New-Object -ComObject WScript.Shell
           $link = $shell.CreateShortcut($desktopLink)
@@ -112,8 +119,29 @@ jobs:
           if ($LASTEXITCODE) { throw 'Windows PowerShell 5.1 verification failed.' }
           $dataMarker = Join-Path $preview 'data/existing-project.marker'
           Set-Content -LiteralPath $dataMarker -Value 'Preserve installed project data'
+          $runtime = Join-Path $preview '.venv/Scripts/python.exe'
+          $env:CLIPPS_PROJECTS = Join-Path $preview 'data'
+          $env:CLIPPS_UPGRADE_FIXTURE = Join-Path $preview 'pre-upgrade.mp4'
+          & ffmpeg -v error -f lavfi -i 'color=s=160x90:d=1:r=24' -c:v libx264 $env:CLIPPS_UPGRADE_FIXTURE
+          if ($LASTEXITCODE) { throw 'Could not create the baseline project fixture.' }
+          Push-Location $preview
+          try {
+            $projectId = @'
+          import os, workspace
+          print(workspace.create(os.environ['CLIPPS_UPGRADE_FIXTURE'])['id'])
+          '@ | & $runtime -
+            if ($LASTEXITCODE -or $projectId -notmatch '^[a-f0-9]{32}$') { throw 'Failed to create a baseline project.' }
+          } finally {
+            Pop-Location
+          }
+          $project = Join-Path $preview "data/$projectId/project.json"
+          $preferences = Join-Path $preview 'data/global-editorial-preferences.json'
+          Set-Content -LiteralPath $preferences -Value '{"enabled":true,"profiles":{"podcast":{"changes":{"graphics":"off"},"evidence":[]}}}'
           $protected = @(
             $dataMarker
+            $project
+            $env:CLIPPS_UPGRADE_FIXTURE
+            $preferences
             (Join-Path $preview 'preview-settings.json')
             (Join-Path $preview '.venv/Scripts/python.exe')
             (Join-Path $preview 'models/blaze_face_full_range.tflite')
@@ -133,6 +161,18 @@ jobs:
             throw 'The updater changed protected preview files.'
           }
           $runtime = Join-Path $preview '.venv/Scripts/python.exe'
+          $env:CLIPPS_UPGRADE_PROJECT_ID = $projectId
+          Push-Location $preview
+          try {
+            @'
+          import os, workspace
+          assert workspace.load(os.environ['CLIPPS_UPGRADE_PROJECT_ID'])['source']['duration'] > 0
+          assert workspace.global_preferences()['profiles']['podcast']['changes']['graphics'] == 'off'
+          '@ | & $runtime -
+            if ($LASTEXITCODE) { throw 'The updated workspace could not reopen the baseline project or preferences.' }
+          } finally {
+            Pop-Location
+          }
           & $runtime -m pip install playwright==1.51.0
           if ($LASTEXITCODE) { throw 'Browser test dependency installation failed.' }
           Push-Location $preview
