@@ -1,12 +1,18 @@
 # CLIPPS continuation for Hermes
 
-Work on draft PR [#3](https://github.com/gilronald14/clipps/pull/3), branch `dev/autonomous-studio`. Read the current branch head and the [Phase 15 checkpoint](evidence/phase15-checkpoint.md) before changing code. Ronald approved the Phase 11 automatic studio. Preserve that interface, the existing E: installation, model caches, project history and preferences. Use the existing Python, FFmpeg and local models. CLIPPS must function without a paid service or a Hermes connection.
+Work on draft PR [#3](https://github.com/gilronald14/clipps/pull/3), branch `dev/autonomous-studio`. Read the current branch head and the [Phase 16 release checkpoint](evidence/phase16-checkpoint.md) before changing code. Ronald approved the Phase 11 automatic studio. Preserve that interface, the existing E: installation, model caches, project history and preferences. Use the existing Python, FFmpeg and local models. CLIPPS must function without a paid service or a Hermes connection.
 
 ## Running and updating
 
 Follow the [Windows preview guide](../../WINDOWS_PREVIEW.md). After the official update, the desktop shortcut starts the installed Python environment and opens the studio root at port 8766 for the target installation. The updater uses an explicit file allowlist. If a later change adds runtime files, update that list and test the updater before referring users to it. Never overwrite the previous installation through a fresh install.
 
 Accumulate verified changes into one December 13 candidate. Package and test each increment in development without asking Ronald to install it. Request physical help only for the cold shortcut launch, disconnected browser acceptance, essential source or asset rights, or final approval.
+
+## Architecture
+
+- `webapp.py` binds the browser to loopback. The Desktop launcher opens the studio root and a duplicate launch reuses the same installation. `studio.html` handles the approved user flow and polls persisted jobs.
+- `workspace.py` owns project data, durable job state, cancellation, recovery, exports and preference storage. Automatic jobs derive a validated plan and render to local MP4 output. Preserve artifact fingerprints and source identity when changing the pipeline.
+- `story.py` proposes passages. `story_hooks.py` refines only source-grounded boundaries. `editorial.py` builds plans and revisions. `composition.py`, `captions_professional.py`, `motion_graphics.py` and `editorial_assets.py` implement the selected treatments. Keep the original dialogue and avoid substituting plausible words for verified ones.
 
 ## Editorial workflow
 
