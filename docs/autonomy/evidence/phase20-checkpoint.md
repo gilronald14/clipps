@@ -34,4 +34,10 @@ To reproduce the source-context trial, extract the baseline workflow artifact in
 
 ## Continuing independently
 
+### Standalone arc follow-up
+
+The [city-life storytelling trial](https://chatgpt.com/library?file_id=libfile_98613a1469b88191b4833eddffdd00ef&account_id=personal) is a contiguous 38.83 s render of source 323.86–362.66 s. It starts at the timed conjunction introducing the city setting, preserves the hypothetical voice, develops the jobs-and-economy argument, and ends with Suzuki's qualified conclusion. Compared with the biography-led baseline candidate at 13.46–46.78 s, it presents one argument from setup through payoff. They are different source intervals, so this is a selection comparison.
+
+The isolated script uses the final five original words of cue 68 and intact cues 69–75. The cached-model check on source 323–339 s gave 0.96 token agreement. Base and medium disagree on the phrase about activities in parks, so the trial retains the original wording and records the disagreement. Strict video and audio decoding passed at −16.0 LUFS and −1.4 dBTP. Sampled frames still show extensive blur padding and limited gesture visibility. Hold for independent sound-on and composition review. The evidence supports this source-specific cut, with no release selector or package change.
+
 Start with the [Hermes handover](../HERMES_HANDOVER.md) and [operating playbook](../OPERATING_PLAYBOOK.md). They link the original product requirements, exact release SHA and checksum, system boundaries and data contracts, speech and composition procedures, evidence-first prompt, scratch preference handling, regression procedures, model freeze and ranked work. The [Phase 19 checkpoint](phase19-checkpoint.md) distinguishes existing owner annotations from the implementation desk review and records the failed cohesion screen.
