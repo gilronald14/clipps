@@ -219,6 +219,30 @@ def build(events, width, height):
                 style = rf'{{\an7{position}\p1\bord0\shad0\1c&H{color}&\fad(170,180)}}'
                 rows.append(f"Dialogue: 1,{timestamp(event['start']+delay)},{timestamp(event['end'])},Fact,,0,0,0,," + style + path)
 
+            if event.get('style') == 'detailed_translation':
+                # All three labels explain the existing source-backed concept.
+                # No specific languages, device, or unspoken claim is added.
+                line(.036, round(width*.054), 'Real-time translation')
+                for x, delay, heading, detail, color in (
+                        (.055, .10, 'Speech in', 'One language', 'E4BD74'),
+                        (.37, .40, 'Translation', 'Real time', 'C6A2EF'),
+                        (.685, .70, 'Speech out', 'Another language', 'A9DCAF')):
+                    vector([(x,.096),(x+.26,.096),(x+.26,.235),(x,.235)], '35251C', delay)
+                    vector([(x,.096),(x+.26,.096),(x+.26,.101),(x,.101)], color, delay)
+                    if heading == 'Translation':
+                        vector([(x+.065,.145),(x+.17,.145),(x+.17,.135),(x+.202,.151),
+                                (x+.17,.167),(x+.17,.157),(x+.065,.157)], color, delay)
+                    else:
+                        for dx, top, bottom in ((.076,.139,.159),(.113,.126,.172),(.15,.136,.162)):
+                            vector([(x+dx,top),(x+dx+.019,top),(x+dx+.019,bottom),
+                                    (x+dx,bottom)], color, delay)
+                    line(.176, round(width*.037), heading, start=event['start']+delay, x=x+.13, layer=2)
+                    line(.207, round(width*.027), detail, start=event['start']+delay, x=x+.13, layer=2)
+                for x, delay in ((.319,.24),(.634,.54)):
+                    vector([(x,.145),(x+.026,.145),(x+.026,.136),(x+.046,.152),
+                            (x+.026,.168),(x+.026,.159),(x,.159)], 'D8BA69', delay)
+                continue
+
             for x, delay, heading, detail in (
                     (.07, .10, 'Speech in', 'One language'),
                     (.55, .65, 'Speech out', 'Another language')):
