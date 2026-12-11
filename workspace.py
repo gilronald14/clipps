@@ -382,6 +382,7 @@ def start(pid, action, clip_ids=None, language='auto', model='base', count=7, mi
                     raise ValueError('Choose feedback with a supported correction')
                 opts.update(revision_of=revision_of, feedback_id=feedback['id'],
                             revision_clip=feedback['clip'], changes=feedback['changes'],
+                            feedback_unhandled=feedback.get('unhandled', []),
                             profile=previous['options']['profile'], count=1)
             for existing in reversed(p['jobs']):
                 if existing['id'] in ACTIVE and existing['action'] == 'auto' and existing['options'] == opts:
