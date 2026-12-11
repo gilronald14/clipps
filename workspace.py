@@ -1021,7 +1021,19 @@ def api(handler, method, route, query):
                     if body.get('timestamp') is not None:
                         body['timestamp'] = number(body['timestamp'], 0, 600)
                     path = folder(pid) / job['id'] / 'feedback.json'
-                    result = editorial.feedback(path, body)
+                    # A graphic upgrade can only use a treatment already grounded
+                    # in this clip's sealed plan. Older or missing plans cannot
+                    # authorize a new graphic.
+                    graphics_kinds = ()
+                    if body.get('verdict') == 'revise':
+                        try:
+                            plan = editorial.load_checkpoint(folder(pid) / job['id'] / 'plan.json', job)
+                            graphics_kinds = tuple(card.get('kind') for card in
+                                (plan['clips'][clip]['enhancements'].get('graphics') or [])
+                                if card.get('layout') == 'panel')
+                        except (OSError, ValueError, KeyError, IndexError, TypeError):
+                            pass
+                    result = editorial.feedback(path, body, graphics_kinds=graphics_kinds)
                     result[-1].update(project=pid, version=job['id'], recorded_at=time.time(),
                                       technical_verification='completed' if job['state'] == 'completed' else job['state'])
                     atomic(path, result)
