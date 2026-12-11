@@ -145,6 +145,8 @@ def plan(job, source, hits, layouts, transcript, *, candidate_limit=None):
             settings['caption_emphasis'] = options.get('captions') != 'plain'
         if options.get('captions') == 'word' and any(cue.get('words') for cue in transcript):
             settings['caption_style'] = 'word'
+        if spoken and options.get('captions') == 'progressive':
+            settings['caption_style'] = 'progressive'
         clips.append(dict(
             start=start, end=end, title=f"Highlight at {start:.1f}s",
             evidence={'opening': spoken[:1], 'context': spoken[1:-1], 'closing': spoken[-1:]},
@@ -209,7 +211,7 @@ def revise(original, job):
         for key in ('anchors', 'camera', 'shots'):
             settings.pop(key, None)
     if 'captions' in changes:
-        if changes['captions'] == 'word' and not any(cue.get('words') for cue in result['transcript']):
+        if changes['captions'] in ('word', 'progressive') and not any(cue.get('words') for cue in result['transcript']):
             raise ValueError('Word emphasis requires a transcript with word timing')
         settings['caption_style'] = changes['captions']
         if settings.get('caption_engine') == 'professional':
@@ -275,7 +277,7 @@ def feedback(path, body):
         raise ValueError('Choose approve, revise or reject')
     framing = body.get('framing', 'auto')
     captions = body.get('captions', 'plain')
-    if framing not in ('auto', 'full') or captions not in ('plain', 'word'):
+    if framing not in ('auto', 'full') or captions not in ('plain', 'word', 'progressive'):
         raise ValueError('Unknown revision preference')
     note = body.get('note', '')
     if not isinstance(note, str) or len(note) > 1000:
@@ -283,15 +285,24 @@ def feedback(path, body):
     changes = {}
     if framing == 'full':
         changes['framing'] = framing
-    if captions == 'word':
+    if captions in ('word', 'progressive'):
         changes['captions'] = captions
     normalized = note.casefold()
     if re.search(r'(caption|subtitle).*(too (large|big)|smaller)|smaller.*(caption|subtitle)', normalized):
         changes['caption_scale'] = .8
     elif re.search(r'(caption|subtitle).*(too small|larger|bigger)|larger.*(caption|subtitle)', normalized):
         changes['caption_scale'] = 1.2
-    if re.search(r'plain captions|stop.*caption.*animat|less caption emphasis|no caption emphasis', normalized):
+    # Explicit requests for progressive reveal are separate from legacy emphasis.
+    static_request = re.search(r'\b(?:plain|static|stationary|non[- ]animated) (?:captions|subtitles)\b|'
+                               r'\b(?:no|stop|disable|avoid|remove|don.t use|do not use) (?:the )?(?:word[- ]by[- ]word|progressive|karaoke|dynamic|animated)(?: (?:caption|subtitle)\w*)?\b|'
+                               r'stop.*caption.*animat|less caption emphasis|no caption emphasis', normalized)
+    reveal_request = re.search(r'\b(?:word[- ]by[- ]word|one word at a time|progressive reveal|karaoke captions)\b|'
+                               r'(?:caption|subtitle)\w*[^.!?]*(?:stationary|too static|follow (?:the |what (?:it|he|she) says|speech)|reveal (?:each |the )?word|appear as (?:it|they|he|she) (?:speak|says))|'
+                               r'(?:sync|synchroniz)\w*[^.!?]*(?:caption|subtitle)\w*[^.!?]*(?:speech|spoken words)', normalized)
+    if static_request:
         changes['captions'] = 'plain'
+    elif reveal_request:
+        changes['captions'] = 'progressive'
     if re.search(r'fewer zoom|no zoom|full frame|too (close|cropped)', normalized):
         changes['framing'] = 'full'
     if re.search(r'\b(?:less blur|no blur|remove (?:the )?blur|neutral background)\b', normalized):
@@ -304,8 +315,15 @@ def feedback(path, body):
         changes['music'] = 'off'
     elif re.search(r'music.*(too loud|quieter)|quieter music', normalized):
         changes['music'] = 'quieter'
+    unhandled = []
+    if (re.search(r'\b(?:graphic(?:s|al)?|visual(?:s| effects)?|animation)\b', normalized)
+            and re.search(r'\b(?:too simple|so simple|basic|more creative|improve|better|more detailed|redesign)\b', normalized)
+            and changes.get('graphics') != 'off'):
+        unhandled.append('Creative graphics redesign is not yet supported; the original comment is retained.')
     if verdict == 'revise' and not changes:
-        raise ValueError('Try a supported correction such as “captions are too large” or “use the full frame.”')
+        if unhandled:
+            raise ValueError(unhandled[0].replace('; the original comment is retained', ''))
+        raise ValueError('Try “word by word captions”, “captions are too large”, or “use the full frame.”')
     rating = body.get('rating')
     if rating is not None and (type(rating) is not int or not 1 <= rating <= 5):
         raise ValueError('Choose a rating from one to five')
@@ -316,7 +334,7 @@ def feedback(path, body):
     history.append(dict(id=uuid.uuid4().hex, verdict=verdict, note=note, rating=rating,
                         clip=body['clip'], timestamp=body.get('timestamp'),
                         scope=scope,
-                        changes=changes, status={'keep': 'approved', 'reject': 'rejected',
+                        changes=changes, unhandled=unhandled, status={'keep': 'approved', 'reject': 'rejected',
                                                  'revise': 'proposed'}[verdict]))
     return history
 
