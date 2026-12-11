@@ -4,6 +4,8 @@ Work on draft PR [#3](https://github.com/gilronald14/clipps/pull/3), branch `dev
 
 ## Running and updating
 
+The [final release checkpoint](evidence/final-release-checkpoint.md) anchors the production freeze and the December 13 physical acceptance. Keep its exact Phase 19 ZIP and the local handover together. Resume production-engine changes before acceptance only for a reproduced critical release blocker.
+
 Follow the [Windows preview guide](../../WINDOWS_PREVIEW.md). After the official update, the desktop shortcut starts the installed Python environment and opens the studio root at port 8766 for the target installation. The updater uses an explicit file allowlist. If a later change adds runtime files, update that list and test the updater before referring users to it. Never overwrite the previous installation through a fresh install.
 
 Accumulate verified changes into one December 13 candidate. Package and test each increment in development without asking Ronald to install it. Request physical help only for the cold shortcut launch, disconnected browser acceptance, essential source or asset rights, or final approval.
