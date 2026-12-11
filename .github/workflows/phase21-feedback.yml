@@ -22,7 +22,7 @@ jobs:
           python-version: '3.11'
       - name: Prepare the pinned source and speech model
         run: |
-          sudo apt-get update && sudo apt-get install -y ffmpeg
+          sudo apt-get update && sudo apt-get install -y ffmpeg espeak-ng
           python -m pip install -r requirements.txt faster-whisper==1.2.1 playwright==1.51.0
           python -m playwright install --with-deps chromium
           mkdir -p phase21-evidence
@@ -33,6 +33,8 @@ jobs:
           echo 'be29858b4a07a04ea7afad8f771e492f43565292  boyle.webm' | sha1sum --check
           cp docs/autonomy/evidence/phase8-interview-license.md phase21-evidence/BOYLE-ATTRIBUTION.md
           python download_models.py --whisper base
+      - name: Render the supported graphical treatment before and after
+        run: python tools/phase21_graphics_fixture.py phase21-evidence/graphics-fixture
       - name: Submit the owner feedback and verify the rendered revision in Chromium
         env:
           HF_HUB_OFFLINE: '1'
