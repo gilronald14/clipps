@@ -212,7 +212,7 @@ def revise(original, job):
             settings.pop(key, None)
     if 'captions' in changes:
         if changes['captions'] in ('word', 'progressive') and not any(cue.get('words') for cue in result['transcript']):
-            raise ValueError('Word emphasis requires a transcript with word timing')
+            raise ValueError('Word-level captions require a transcript with word timing; reanalyze the source first')
         settings['caption_style'] = changes['captions']
         if settings.get('caption_engine') == 'professional':
             settings['caption_emphasis'] = changes['captions'] != 'plain'
@@ -295,6 +295,8 @@ def feedback(path, body):
     # Explicit requests for progressive reveal are separate from legacy emphasis.
     static_request = re.search(r'\b(?:plain|static|stationary|non[- ]animated) (?:captions|subtitles)\b|'
                                r'\b(?:no|stop|disable|avoid|remove|don.t use|do not use) (?:the )?(?:word[- ]by[- ]word|progressive|karaoke|dynamic|animated)(?: (?:caption|subtitle)\w*)?\b|'
+                               r'\b(?:make|keep) (?:the )?(?:captions|subtitles) (?:plain|static|stationary)\b|'
+                               r'\b(?:don.t|do not|never) (?:reveal|show|animate)[^.!?]*word[- ]by[- ]word\b|'
                                r'stop.*caption.*animat|less caption emphasis|no caption emphasis', normalized)
     reveal_request = re.search(r'\b(?:word[- ]by[- ]word|one word at a time|progressive reveal|karaoke captions)\b|'
                                r'(?:caption|subtitle)\w*[^.!?]*(?:stationary|too static|follow (?:the |what (?:it|he|she) says|speech)|reveal (?:each |the )?word|appear as (?:it|they|he|she) (?:speak|says))|'
@@ -323,7 +325,7 @@ def feedback(path, body):
     if verdict == 'revise' and not changes:
         if unhandled:
             raise ValueError(unhandled[0].replace('; the original comment is retained', ''))
-        raise ValueError('Try “word by word captions”, “captions are too large”, or “use the full frame.”')
+        raise ValueError('Try a supported correction such as “word by word captions”, “captions are too large”, or “use the full frame.”')
     rating = body.get('rating')
     if rating is not None and (type(rating) is not int or not 1 <= rating <= 5):
         raise ValueError('Choose a rating from one to five')
