@@ -158,6 +158,10 @@ def build(clip, transcript, width, height):
     emphasis_count = 0
     fast_count = 0
     last_emphasis = -10.0
+    progressive = clip.get('caption_style') == 'progressive'
+    reveal_phrases = 0
+    reveal_fallbacks = 0
+    reveal_events = 0
     duration = sum(segment['end'] - segment['start'] for segment in clip['segments'])
     for index, phrase in enumerate(phrases):
         words = [token[0] for token in phrase]
@@ -177,6 +181,36 @@ def build(clip, transcript, width, height):
         if widest > limit:
             overflow += 1
             tags += rf'\fscx{int(100 * limit / widest)}'
+        # Reserve the final line geometry with invisible future words.
+        if progressive:
+            if all(token[3] for token in phrase):
+                boundaries = {}
+                for word_index, token in enumerate(phrase):
+                    at = round(max(start, token[1]) * 100)
+                    if at < round(end * 100):
+                        boundaries[at] = word_index
+                if boundaries:
+                    reveal_phrases += 1
+                    cuts = sorted(boundaries) + [round(end * 100)]
+                    for step, at in enumerate(cuts[:-1]):
+                        shown = boundaries[at]
+                        rendered = []
+                        word_index = 0
+                        for line in lines:
+                            styled = []
+                            for word in line.split(' '):
+                                style = (r'{\alpha&HFF&}' if word_index > shown
+                                         else r'{\alpha&H00&\1c&H00D7F8&}' if word_index == shown
+                                         else r'{\alpha&H00&\1c&HFFFFFF&}')
+                                styled.append(style + _safe(word))
+                                word_index += 1
+                            rendered.append(' '.join(styled))
+                        body.append(f'Dialogue: 0,{_timestamp(at/100)},{_timestamp(cuts[step+1]/100)},Caption,,0,0,0,,'
+                                    + '{' + tags + '}' + r'\N'.join(rendered))
+                        reveal_events += 1
+                    continue
+            # Do not present estimated per-word times as measured synchronization.
+            reveal_fallbacks += 1
         selected = (_semantic_emphasis(words, clip.get('caption_focus', ()))
                     if clip.get('caption_emphasis', True) and widest <= limit and start - last_emphasis >= 2
                     and all(token[3] for token in phrase) else None)
@@ -205,6 +239,9 @@ def build(clip, transcript, width, height):
         horizontally_fitted_phrases=overflow, measured_by=measure_source, font_px=size,
         font_phone_px=round(size * 360 / width, 1), position_y_px=y, keyword_emphases=emphasis_count,
         fast_phrases=fast_count, subject_overlap_estimate=face_overlap,
+        caption_mode='progressive' if progressive else 'phrase',
+        progressive_phrases=reveal_phrases, progressive_events=reveal_events,
+        progressive_fallback_phrases=reveal_fallbacks,
         **quality,
     )
     return '\n'.join(body) + '\n', report
