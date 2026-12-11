@@ -4,6 +4,8 @@ Work on draft PR [#3](https://github.com/gilronald14/clipps/pull/3), branch `dev
 
 ## Running and updating
 
+The [Phase 21 corrective checkpoint](evidence/phase21-checkpoint.md) is the current feedback and progressive-caption evidence. Preserve the Phase 19 recovery package. An actual browser trial reproduced the review request on licensed speech and verified approved caption carry-forward. Keep the synthetic translation fixture and the actual interview evidence distinct when judging visual outcomes.
+
 The [final release checkpoint](evidence/final-release-checkpoint.md) anchors the production freeze and the December 13 physical acceptance. Keep its exact Phase 19 ZIP and the local handover together. Resume production-engine changes before acceptance only for a reproduced critical release blocker.
 
 Follow the [Windows preview guide](../../WINDOWS_PREVIEW.md). After the official update, the desktop shortcut starts the installed Python environment and opens the studio root at port 8766 for the target installation. The updater uses an explicit file allowlist. If a later change adds runtime files, update that list and test the updater before referring users to it. Never overwrite the previous installation through a fresh install.
