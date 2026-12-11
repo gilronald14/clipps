@@ -79,6 +79,7 @@ dialog{width:min(540px,calc(100vw - 30px));max-height:90vh;background:var(--pane
       <label>Apply approved preference<select id="scope"><option value="clip">This clip only</option><option value="project">This project</option><option value="global">Future projects of this type</option></select></label>
       <button id="revise" class="primary">Revise video</button>
       <p id="feedbackStatus" role="status" class="muted"></p>
+      <p id="feedbackLimitations" role="status" class="muted" hidden></p>
       <div id="decision" class="actions" hidden><button id="approve" class="primary">Approve revision</button><button id="reject">Reject revision</button></div>
     </div>
   </div>
@@ -263,6 +264,8 @@ function openFeedback(job, index) {
   $('scope').value = 'clip';
   $('scope').querySelector('[value=global]').disabled = job.options.profile === 'auto';
   $('feedbackStatus').dataset.job = '';
+  $('feedbackLimitations').hidden = true;
+  $('feedbackLimitations').textContent = '';
   say('', 'feedbackStatus');
   $('feedback').showModal();
   updateFeedback();
@@ -278,6 +281,9 @@ async function feedback(verdict) {
     const history = await api('feedback', {job:target.id, clip:revised ? 0 : index, verdict,
       note:revised ? '' : $('note').value, scope:$('scope').value, rating:Number($('rating').value) || null});
     if (verdict === 'revise') {
+      const limitations = history.at(-1).unhandled || [];
+      $('feedbackLimitations').textContent = limitations.join(' ');
+      $('feedbackLimitations').hidden = !limitations.length;
       const change = await api('auto', {...job.options, revision_of:job.id, feedback_id:history.at(-1).id});
       project.jobs.push(change);
       updateFeedback();
