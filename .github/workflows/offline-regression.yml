@@ -95,11 +95,11 @@ jobs:
           path: preview-package/
           if-no-files-found: error
 
-      - name: Check out the approved Phase 12 updater baseline
+      - name: Check out the approved Phase 19 updater baseline
         if: runner.os == 'Windows'
         uses: actions/checkout@v4
         with:
-          ref: 8e2d7f8b42fe9234abbdfe51cee746bddcb1c5de
+          ref: f81169d458fc14bc6fe94797ba56af55001728b7
           path: approved-baseline
 
       - name: Upgrade the approved preview baseline and replay its browser workflow
@@ -208,7 +208,7 @@ jobs:
             throw 'Rollback changed protected preview files.'
           }
           & powershell.exe -NoProfile -File $launcher -VerifyOnly
-          if ($LASTEXITCODE) { throw 'The rolled-back Phase 12 installation failed verification.' }
+          if ($LASTEXITCODE) { throw 'The rolled-back Phase 19 installation failed verification.' }
 
       - uses: actions/upload-artifact@v4
         if: always() && runner.os == 'Windows'

@@ -1,0 +1,49 @@
+name: Phase 21 exact feedback browser validation
+
+on:
+  pull_request:
+    branches: [main]
+    paths: ['.github/workflows/phase21-feedback.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  editorial-trial:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Prepare the pinned source and speech model
+        run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          python -m pip install -r requirements.txt faster-whisper==1.2.1 playwright==1.51.0
+          python -m playwright install --with-deps chromium
+          mkdir -p phase21-evidence
+          curl -fL --retry 2 -A 'CLIPPS editorial benchmark (github.com/gilronald14/clipps)' -o phase21-evidence/suzuki.webm 'https://upload.wikimedia.org/wikipedia/commons/b/bb/David_Suzuki%2C_The_Green_Interview.webm'
+          echo '4e00e0eb32acf719997129084911d62f2e1b51d0  phase21-evidence/suzuki.webm' | sha1sum --check
+          cp docs/autonomy/evidence/phase20-suzuki-license.md phase21-evidence/ATTRIBUTION.md
+          curl -fL --retry 2 -A 'CLIPPS editorial benchmark (github.com/gilronald14/clipps)' -o boyle.webm 'https://upload.wikimedia.org/wikipedia/commons/8/87/Mark_Boyle%2C_The_Green_Interview.webm'
+          echo 'be29858b4a07a04ea7afad8f771e492f43565292  boyle.webm' | sha1sum --check
+          cp docs/autonomy/evidence/phase8-interview-license.md phase21-evidence/BOYLE-ATTRIBUTION.md
+          python download_models.py --whisper base
+      - name: Submit the owner feedback and verify the rendered revision in Chromium
+        env:
+          HF_HUB_OFFLINE: '1'
+          TRANSFORMERS_OFFLINE: '1'
+          CLIPPS_DIRECTOR_OLLAMA_MODEL: ''
+        run: python tools/phase21_feedback_acceptance.py phase21-evidence/suzuki.webm boyle.webm phase21-evidence
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phase21-feedback-before-after
+          path: |
+            phase21-evidence/*
+            !phase21-evidence/suzuki.webm
+          if-no-files-found: warn
