@@ -114,6 +114,17 @@ class ProgressiveFeedbackTests(unittest.TestCase):
         self.assertNotIn(r'\alpha&HFF&', ass)
 
     @unittest.skipUnless(shutil.which('ffmpeg'), 'FFmpeg unavailable')
+    def test_detailed_translation_ass_decodes(self):
+        card = dict(kind='translation', layout='panel', style='detailed_translation',
+                    start=0, end=3, cues=[1, 2, 3])
+        ass = motion_graphics.build([card], 360, 640)
+        with tempfile.TemporaryDirectory() as temp:
+            Path(temp, 'graphics.ass').write_text(ass, encoding='utf-8')
+            subprocess.run(['ffmpeg', '-v', 'error', '-nostdin', '-f', 'lavfi',
+                '-i', 'color=c=black:s=360x640:r=10:d=3', '-vf', 'subtitles=graphics.ass',
+                '-f', 'null', '-'], cwd=temp, check=True, timeout=45)
+
+    @unittest.skipUnless(shutil.which('ffmpeg'), 'FFmpeg unavailable')
     def test_ass_renders_changing_frames(self):
         ass, _ = captions_professional.build(clip(), source(), 360, 640)
         with tempfile.TemporaryDirectory() as temp:
