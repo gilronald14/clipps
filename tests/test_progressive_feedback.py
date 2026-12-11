@@ -8,16 +8,18 @@ from pathlib import Path
 
 import captions_professional
 import editorial
+import motion_graphics
 
 
 REPORT = ("The caption is stationary what I mean is it put all the captions instead "
           "follow what it says also the graphical output its so simple")
 
 
-def parse(note):
+def parse(note, *, graphics_kinds=()):
     with tempfile.TemporaryDirectory() as temp:
         return editorial.feedback(Path(temp) / 'feedback.json', dict(
-            clip=0, verdict='revise', rating=2, scope='clip', note=note))[-1]
+            clip=0, verdict='revise', rating=2, scope='clip', note=note),
+            graphics_kinds=graphics_kinds)[-1]
 
 
 def source():
@@ -57,6 +59,24 @@ class ProgressiveFeedbackTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'graphics redesign'):
             parse('The graphical output is too simple')
         self.assertEqual(parse('Remove graphics')['changes'], {'graphics': 'off'})
+
+    def test_graphics_upgrade_only_on_existing_translation(self):
+        result = parse(REPORT, graphics_kinds=('translation',))
+        self.assertEqual(result['changes'], {'captions': 'progressive',
+                                           'graphics_style': 'detailed_translation'})
+        self.assertEqual(result['unhandled'], [])
+        event = dict(render={}, enhancements={'graphics': [dict(
+            kind='translation', layout='panel', start=1, end=7, cues=[1, 2, 3])]})
+        editorial.apply_creative_preferences(event, result['changes'])
+        card = event['enhancements']['graphics'][0]
+        self.assertEqual(card['cues'], [1, 2, 3])
+        self.assertEqual(card['style'], 'detailed_translation')
+        ass = motion_graphics.build([card], 1080, 1920)
+        self.assertIn('Real-time translation', ass)
+        self.assertIn('One language', ass)
+        self.assertIn('Another language', ass)
+        self.assertIn('Real time', ass)
+        self.assertIn('Translation', ass)
 
     def test_revision_preserves_source_and_graphics(self):
         original = dict(transcript=source(), clips=[dict(start=10, end=13,
