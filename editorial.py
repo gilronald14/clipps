@@ -190,6 +190,10 @@ def apply_creative_preferences(event, preferences):
             settings['neutral_background'] = True
     if preferences.get('graphics') == 'off':
         effects['graphics'] = []
+    elif preferences.get('graphics_style') == 'detailed_translation':
+        for card in effects.get('graphics') or []:
+            if card.get('kind') == 'translation' and card.get('layout') == 'panel':
+                card['style'] = 'detailed_translation'
     if preferences.get('b_roll') == 'off':
         effects['b_roll'] = None
     if preferences.get('music') == 'off':
@@ -271,7 +275,7 @@ def artifact_valid(dest, event):
         return False
 
 
-def feedback(path, body):
+def feedback(path, body, *, graphics_kinds=()):
     verdict = body.get('verdict')
     if verdict not in ('keep', 'revise', 'reject'):
         raise ValueError('Choose approve, revise or reject')
@@ -321,7 +325,10 @@ def feedback(path, body):
     if (re.search(r'\b(?:graphic(?:s|al)?|visual(?:s| effects)?|animation)\b', normalized)
             and re.search(r'\b(?:too simple|so simple|basic|more creative|improve|better|more detailed|redesign)\b', normalized)
             and changes.get('graphics') != 'off'):
-        unhandled.append('Creative graphics redesign is not yet supported; the original comment is retained.')
+        if 'translation' in graphics_kinds:
+            changes['graphics_style'] = 'detailed_translation'
+        else:
+            unhandled.append('Creative graphics redesign is not yet supported for this clip; the original comment is retained.')
     if verdict == 'revise' and not changes:
         if unhandled:
             raise ValueError(unhandled[0].replace('; the original comment is retained', ''))
