@@ -25,7 +25,7 @@ def render(page, source, projects):
     page.get_by_label('Content type').select_option('interview')
     page.get_by_role('button', name='Close', exact=True).click()
     page.get_by_role('button', name='Generate Shorts').click()
-    expect(page.get_by_role('heading', name='Your Shorts')).to_be_visible(timeout=300_000)
+    expect(page.locator('#cards video').first).to_be_visible(timeout=300_000)
     project_id = page.evaluate("localStorage.getItem('clipps.studio')")
     project = projects / project_id
     job = json.loads((project / 'project.json').read_text(encoding='utf-8'))['jobs'][-1]
