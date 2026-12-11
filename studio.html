@@ -238,6 +238,11 @@ function updateFeedback() {
   if (!$('feedback').open || !feedbackTarget) return;
   const change = revision();
   const done = change?.state === 'completed' && change.files?.length;
+  if (change) {
+    const limitations = change.options?.feedback_unhandled || [];
+    $('feedbackLimitations').textContent = limitations.join(' ');
+    $('feedbackLimitations').hidden = !limitations.length;
+  }
   $('revise').disabled = Boolean(change && active(change));
   $('decision').hidden = !done;
   const key = feedbackTarget.job.id + ':' + feedbackTarget.index + ':' + (done ? change.id : '');
