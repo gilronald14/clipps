@@ -1,0 +1,59 @@
+test_overlap_owns_word_once (test_composition.CompositionTests.test_overlap_owns_word_once) ... ok
+test_project_layouts_real_decode (test_composition.CompositionTests.test_project_layouts_real_decode) ... ok
+test_stable_camera_and_two_face_selection (test_composition.CompositionTests.test_stable_camera_and_two_face_selection) ... ok
+test_bounded_motion_keeps_setup_and_recovery (test_offline_scan.OfflineTests.test_bounded_motion_keeps_setup_and_recovery) ... ok
+test_corrected_caption_takes_priority_over_cached_words (test_offline_scan.OfflineTests.test_corrected_caption_takes_priority_over_cached_words) ... ok
+test_flat_silent_source (test_offline_scan.OfflineTests.test_flat_silent_source) ... ok
+test_interview_keeps_question_with_answer (test_offline_scan.OfflineTests.test_interview_keeps_question_with_answer) ... ok
+test_legacy_project_migration (test_offline_scan.OfflineTests.test_legacy_project_migration) ... ok
+test_missing_smart_packages_fails_before_job_is_queued (test_offline_scan.OfflineTests.test_missing_smart_packages_fails_before_job_is_queued) ... ok
+test_new_landscape_projects_preserve_full_frame_by_default (test_offline_scan.OfflineTests.test_new_landscape_projects_preserve_full_frame_by_default) ... ok
+test_silent_gameplay_rescan_preserves_edits (test_offline_scan.OfflineTests.test_silent_gameplay_rescan_preserves_edits) ... ok
+test_waveform_export_for_audio_only (test_offline_scan.OfflineTests.test_waveform_export_for_audio_only) ... ok
+test_duplicate_suggestions (test_workspace.ProviderValidationTests.test_duplicate_suggestions) ... ok
+test_invalid_provider_intervals (test_workspace.ProviderValidationTests.test_invalid_provider_intervals) ... ok
+test_cancellation (test_workspace.WorkspaceTests.test_cancellation) ... ok
+test_caption_remapping_reordered_and_removed_pause (test_workspace.WorkspaceTests.test_caption_remapping_reordered_and_removed_pause) ... ok
+test_changed_source_rejected (test_workspace.WorkspaceTests.test_changed_source_rejected) ... ok
+test_corrupt_import (test_workspace.WorkspaceTests.test_corrupt_import) ... ok
+test_export_folder_copies_consistent_sidecars (test_workspace.WorkspaceTests.test_export_folder_copies_consistent_sidecars) ... ok
+test_http_ranges_upload_and_project_api (test_workspace.WorkspaceTests.test_http_ranges_upload_and_project_api) ... ERROR
+test_invalid_trims (test_workspace.WorkspaceTests.test_invalid_trims) ... ok
+test_real_export_caption_crop_edl (test_workspace.WorkspaceTests.test_real_export_caption_crop_edl) ... ok
+test_real_noaudio_portrait_export (test_workspace.WorkspaceTests.test_real_noaudio_portrait_export) ... ok
+test_recovery (test_workspace.WorkspaceTests.test_recovery) ... ok
+test_save_reopen_conflict_and_schema (test_workspace.WorkspaceTests.test_save_reopen_conflict_and_schema) ... ok
+test_waveform_real_audio (test_workspace.WorkspaceTests.test_waveform_real_audio) ... ok
+
+======================================================================
+ERROR: test_http_ranges_upload_and_project_api (test_workspace.WorkspaceTests.test_http_ranges_upload_and_project_api)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\ronvg\Documents\Codex\2026-12-07\new-chat\work\clipps-audit\tests\test_workspace.py", line 174, in test_http_ranges_upload_and_project_api
+    status,data,_=request('POST','/api/upload?name=video.mp4',body)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "C:\Users\ronvg\Documents\Codex\2026-12-07\new-chat\work\clipps-audit\tests\test_workspace.py", line 170, in request
+    conn.request(method,path,body,headers or {})
+  File "E:\Clippers\Python312\Lib\http\client.py", line 1338, in request
+    self._send_request(method, url, body, headers, encode_chunked)
+  File "E:\Clippers\Python312\Lib\http\client.py", line 1384, in _send_request
+    self.endheaders(body, encode_chunked=encode_chunked)
+  File "E:\Clippers\Python312\Lib\http\client.py", line 1333, in endheaders
+    self._send_output(message_body, encode_chunked=encode_chunked)
+  File "E:\Clippers\Python312\Lib\http\client.py", line 1093, in _send_output
+    self.send(msg)
+  File "E:\Clippers\Python312\Lib\http\client.py", line 1037, in send
+    self.connect()
+  File "E:\Clippers\Python312\Lib\http\client.py", line 1003, in connect
+    self.sock = self._create_connection(
+                ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "E:\Clippers\Python312\Lib\socket.py", line 865, in create_connection
+    raise exceptions[0]
+  File "E:\Clippers\Python312\Lib\socket.py", line 850, in create_connection
+    sock.connect(sa)
+PermissionError: [WinError 10013] An attempt was made to access a socket in a way forbidden by its access permissions
+
+----------------------------------------------------------------------
+Ran 26 tests in 12.498s
+
+FAILED (errors=1)

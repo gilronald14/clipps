@@ -26,9 +26,11 @@ import math
 import uuid
 import workspace
 import os
+import mimetypes
 import re
 import subprocess
 import sys
+import socket
 import threading
 import time
 import urllib.parse
@@ -39,7 +41,7 @@ sys.path.insert(0, _HERE)
 
 HOST = "127.0.0.1"
 PORT = int(os.environ.get("SHORTSMITH_PORT", "8765"))
-VIDEO_EXTS = (".mp4", ".mkv", ".mov", ".avi", ".webm", ".m4v", ".flv")
+VIDEO_EXTS = (".mp4", ".mkv", ".mov", ".avi", ".webm", ".m4v", ".flv", ".mp3", ".wav", ".m4a", ".flac", ".ogg", ".aac")
 UPLOAD_DIR = os.path.join(_HERE, "uploads")
 
 # One render at a time, matching the pipeline: transcoding is CPU-bound, and
@@ -172,7 +174,7 @@ def start_job(opts):
             raise ValueError('Choose 1–100 clips')
     except (ValueError, TypeError, AttributeError) as e:
         return {'error': str(e)}
-    with JOB.lock:
+    with workspace.LOCK, JOB.lock:
         if JOB.state == "running" or (JOB.proc and JOB.proc.poll() is None):
             return {"error": "a render is already running"}
         if workspace.ACTIVE:
@@ -217,7 +219,8 @@ def start_job(opts):
         proc = subprocess.Popen(cmd, cwd=_HERE, stdout=subprocess.PIPE,
                                 stderr=subprocess.STDOUT, text=True,
                                 encoding="utf-8", errors="replace", bufsize=1,
-                                start_new_session=os.name != 'nt')
+                                start_new_session=os.name != 'nt',
+                                creationflags=subprocess.CREATE_NO_WINDOW if os.name == 'nt' else 0)
     except (OSError, ValueError, subprocess.TimeoutExpired) as e:
         JOB.set(state='failed')
         return {'error': str(e)}
@@ -243,6 +246,16 @@ class Handler(BaseHTTPRequestHandler):
     server_version = "Shortsmith"
     protocol_version = "HTTP/1.1"
 
+    def handle(self):
+        # Browsers often cancel an idle HTTP keep-alive connection when a video
+        # seeks or the tab reloads. On Windows this can surface as WinError 10053.
+        # Suppress only expected transport disconnects; real application errors
+        # must still produce tracebacks.
+        try:
+            super().handle()
+        except (ConnectionAbortedError, ConnectionResetError, BrokenPipeError):
+            return
+
     def log_message(self, fmt, *args):
         pass                                   # the page has its own log
 
@@ -261,7 +274,7 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         try:
             self.wfile.write(body)
-        except (BrokenPipeError, ConnectionResetError):
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
             pass
 
     def _json_body(self):
@@ -291,8 +304,11 @@ class Handler(BaseHTTPRequestHandler):
         path = u.path
         if workspace.api(self, "GET", path, q):
             return
+        if path == "/api/preview-instance":
+            self._send(200, {"instance": preview_instance()})
+            return
 
-        if path in ("/", "/index.html"):
+        if path == "/legacy":
             try:
                 with open(os.path.join(_HERE, "webui.html"), encoding="utf-8") as f:
                     self._send(200, f.read(), "text/html; charset=utf-8")
@@ -461,7 +477,7 @@ class Handler(BaseHTTPRequestHandler):
                 return
         length = end - start + 1
         ctype = "video/mp4" if path.lower().endswith((".mp4", ".m4v")) else \
-                "application/octet-stream"
+                mimetypes.guess_type(path)[0] or "application/octet-stream"
         self.send_response(206 if m else 200)
         self.send_header("Content-Type", ctype)
         self.send_header("Accept-Ranges", "bytes")
@@ -483,12 +499,47 @@ class Handler(BaseHTTPRequestHandler):
             pass
 
 
+def preview_instance():
+    import hashlib
+    return hashlib.sha256(os.path.normcase(str(workspace.DATA)).encode("utf-8")).hexdigest()
+
+
+class PreviewServer(ThreadingHTTPServer):
+    allow_reuse_address = sys.platform != "win32"
+
+    def server_bind(self):
+        if sys.platform == "win32":
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        super().server_bind()
+
+
 def main():
+    from urllib.request import ProxyHandler, build_opener
+    import webbrowser
+
+    url = f"http://{HOST}:{PORT}/"
+    try:
+        srv = PreviewServer((HOST, PORT), Handler)
+    except OSError as error:
+        if error.errno not in (13, 48, 98, 10013, 10048):
+            raise
+        local = build_opener(ProxyHandler({}))
+        for _ in range(20):
+            try:
+                with local.open(url + "api/preview-instance", timeout=.25) as response:
+                    if json.load(response).get("instance") == preview_instance():
+                        webbrowser.open(url)
+                        return
+            except (OSError, ValueError, AttributeError):
+                pass
+            time.sleep(.1)
+        raise SystemExit(f"Port {PORT} is already in use. Close the other application and try again.") from error
+    workspace.LEGACY_BUSY = lambda: JOB.state == "running" or (
+        JOB.proc is not None and JOB.proc.poll() is None
+    )
     workspace.recover()
     import atexit
     atexit.register(workspace.shutdown)
-    srv = ThreadingHTTPServer((HOST, PORT), Handler)
-    url = f"http://{HOST}:{PORT}/"
     print("=" * 66)
     print("  Shortsmith — local web UI")
     print("=" * 66)
@@ -499,7 +550,6 @@ def main():
     print("  thing works offline.")
     print("=" * 66)
     try:
-        import webbrowser
         threading.Timer(0.8, lambda: webbrowser.open(url)).start()
     except Exception:                                    # noqa: BLE001
         pass

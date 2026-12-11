@@ -1,0 +1,98 @@
+[
+  {
+    "provider": {
+      "provider": "offline_distributional_experimental",
+      "status": "experimental",
+      "scored": 2,
+      "limitation": "Topical relevance only; standalone context, payoff and qualifiers require editorial review."
+    },
+    "labels": 2,
+    "reference_documents": 800,
+    "fit_ms": 264.2,
+    "rerank_ms": 0.5,
+    "peak_process_ram_mib": 41.6,
+    "gpu_device_used_mib_before": "1491",
+    "gpu_device_used_mib_after": "1560",
+    "gpu_compute": "none: NumPy CPU",
+    "baseline_ndcg_at_5": 1.0,
+    "experimental_ndcg_at_5": 1.0,
+    "answer_completeness": {
+      "applicable": 1,
+      "partial": 1,
+      "complete": 0,
+      "verified_by_provider": false
+    },
+    "baseline_order": [
+      [
+        56.24,
+        79.82
+      ],
+      [
+        80.3,
+        127.08
+      ]
+    ],
+    "experimental_order": [
+      [
+        56.24,
+        79.82
+      ],
+      [
+        80.3,
+        127.08
+      ]
+    ]
+  },
+  {
+    "provider": {
+      "provider": "offline_distributional_experimental",
+      "status": "experimental",
+      "scored": 3,
+      "limitation": "Topical relevance only; standalone context, payoff and qualifiers require editorial review."
+    },
+    "labels": 3,
+    "reference_documents": 800,
+    "fit_ms": 169.9,
+    "rerank_ms": 0.7,
+    "peak_process_ram_mib": 41.5,
+    "gpu_device_used_mib_before": "1560",
+    "gpu_device_used_mib_after": "1560",
+    "gpu_compute": "none: NumPy CPU",
+    "baseline_ndcg_at_5": 1.0,
+    "experimental_ndcg_at_5": 1.0,
+    "answer_completeness": {
+      "applicable": 0,
+      "partial": 0,
+      "complete": 0,
+      "verified_by_provider": false
+    },
+    "baseline_order": [
+      [
+        53.7,
+        100.78
+      ],
+      [
+        17.3,
+        51.14
+      ],
+      [
+        100.8,
+        129.08
+      ]
+    ],
+    "experimental_order": [
+      [
+        53.7,
+        100.78
+      ],
+      [
+        17.3,
+        51.14
+      ],
+      [
+        100.8,
+        129.08
+      ]
+    ]
+  }
+]

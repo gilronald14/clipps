@@ -1,0 +1,128 @@
+"""Exercise the owner's exact feedback against real, licensed speech."""
+import json
+import os
+from pathlib import Path
+import shutil
+import socket
+import subprocess
+import sys
+import tempfile
+import time
+from urllib.request import urlopen
+
+from playwright.sync_api import expect, sync_playwright
+
+
+NOTE = ("The caption is stationary what I mean is it put all the captions instead "
+        "follow what it says also the graphical output its so simple")
+
+
+def render(page, source, projects):
+    page.locator('#file').set_input_files(str(source))
+    expect(page.get_by_text('Video ready')).to_be_visible(timeout=30_000)
+    page.locator('#count').fill('1')
+    page.get_by_role('button', name='Settings', exact=True).click()
+    page.get_by_label('Content type').select_option('interview')
+    page.get_by_role('button', name='Close', exact=True).click()
+    page.get_by_role('button', name='Generate Shorts').click()
+    expect(page.locator('#cards video').first).to_be_visible(timeout=300_000)
+    project_id = page.evaluate("localStorage.getItem('clipps.studio')")
+    project = projects / project_id
+    job = json.loads((project / 'project.json').read_text(encoding='utf-8'))['jobs'][-1]
+    assert job['state'] == 'completed' and job['files'], job
+    return project, job
+
+
+def copy_video(video, out, name):
+    target = out / (name + '.mp4')
+    shutil.copyfile(video, target)
+    subprocess.run(['ffmpeg', '-v', 'error', '-xerror', '-i', str(target),
+                    '-f', 'null', '-'], check=True)
+    return target
+
+
+def exercise(first_source, second_source, out, root):
+    projects = root / 'projects'
+    registry = projects / 'global-editorial-preferences.json'
+    with socket.socket() as server:
+        server.bind(('127.0.0.1', 0))
+        port = server.getsockname()[1]
+    url = f'http://127.0.0.1:{port}'
+    env = dict(os.environ, SHORTSMITH_PORT=str(port), CLIPPS_PROJECTS=str(projects),
+               CLIPPS_SMOKE_UPLOADS=str(root / 'uploads'), HF_HUB_OFFLINE='1',
+               TRANSFORMERS_OFFLINE='1', CLIPPS_DIRECTOR_OLLAMA_MODEL='')
+    init = ('import os, webapp; webapp.UPLOAD_DIR = os.environ["CLIPPS_SMOKE_UPLOADS"]; '
+            'webapp.ThreadingHTTPServer((webapp.HOST, webapp.PORT), webapp.Handler).serve_forever()')
+    with (out / 'server.log').open('wb') as log:
+        process = subprocess.Popen([sys.executable, '-c', init], env=env,
+                                   stdout=log, stderr=subprocess.STDOUT)
+        try:
+            for _ in range(100):
+                try:
+                    with urlopen(url, timeout=.5):
+                        break
+                except OSError:
+                    if process.poll() is not None:
+                        raise RuntimeError('Server exited')
+                    time.sleep(.1)
+            else:
+                raise RuntimeError('Server did not start')
+            with sync_playwright() as playwright:
+                browser = playwright.chromium.launch()
+                context = browser.new_context(viewport={'width':1280,'height':980})
+                context.route('**/*', lambda route: route.continue_()
+                              if route.request.url.startswith(url + '/') else route.abort())
+                page = context.new_page()
+                page.goto(url)
+                project, original = render(page, first_source, projects)
+                original_file = Path(original['files'][0])
+                preserved = copy_video(original_file, out, '01-original')
+                baseline = json.loads((project / original['id'] / 'plan.json').read_text(encoding='utf-8'))
+                page.get_by_role('button', name='Give feedback', exact=True).first.click()
+                page.get_by_label('What would you change?').fill(NOTE)
+                page.get_by_label('Rating').select_option('2')
+                page.get_by_label('Apply approved preference').select_option('global')
+                page.get_by_role('button', name='Revise video').click()
+                expect(page.get_by_label('Revised', exact=True)).to_be_visible(timeout=240_000)
+                expect(page.locator('#feedbackLimitations')).to_contain_text('graphics redesign')
+                page.screenshot(path=str(out / '02-exact-feedback-result.png'))
+                assert not registry.exists(), 'Unapproved feedback was persisted'
+                changed = json.loads((project / 'project.json').read_text(encoding='utf-8'))['jobs'][-1]
+                revised = Path(changed['files'][0])
+                copy_video(revised, out, '02-revised')
+                metadata = json.loads(revised.with_suffix('.json').read_text(encoding='utf-8'))
+                assert metadata['caption_qc']['progressive_events'] > 0, metadata
+                plan = json.loads((project / changed['id'] / 'plan.json').read_text(encoding='utf-8'))
+                assert baseline['transcript'] == plan['transcript']
+                assert [baseline['clips'][0][k] for k in ('start','end')] == [
+                    plan['clips'][0][k] for k in ('start','end')]
+                assert original_file.read_bytes() == preserved.read_bytes()
+                page.get_by_role('button', name='Approve revision').click()
+                expect(page.get_by_text('Revision approved.')).to_be_visible()
+                preferences = json.loads(registry.read_text(encoding='utf-8'))
+                assert preferences['profiles']['interview']['changes']['captions'] == 'progressive'
+                page.get_by_role('button', name='Close', exact=True).click()
+                page.get_by_role('button', name='Create another project').click()
+                second, subsequent = render(page, second_source, projects)
+                assert project != second
+                later = Path(subsequent['files'][0])
+                copy_video(later, out, '03-later-interview')
+                later_qc = json.loads(later.with_suffix('.json').read_text(encoding='utf-8'))['caption_qc']
+                assert later_qc['progressive_events'] > 0, later_qc
+                (out / 'summary.json').write_text(json.dumps({
+                    'exact_feedback': NOTE, 'before_after_same_source_interval': True,
+                    'original_preserved': True, 'revision_qc': metadata['caption_qc'],
+                    'later_qc': later_qc, 'approved_preferences': preferences,
+                }, indent=2), encoding='utf-8')
+                shutil.copyfile(revised.with_suffix('.srt'), out / '02-revised.srt')
+                browser.close()
+        finally:
+            process.terminate()
+            process.wait(timeout=10)
+
+
+if __name__ == '__main__':
+    first, second, out = (Path(arg).resolve() for arg in sys.argv[1:])
+    out.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory() as directory:
+        exercise(first, second, out, Path(directory))

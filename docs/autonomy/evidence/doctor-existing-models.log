@@ -1,0 +1,42 @@
+======================================================================
+  Shortsmith health check
+======================================================================
+
+python
+  version: 3.12.10
+  exe    : E:\Clippers\Python312\python.exe
+  [ok]   Python 3.12 is new enough
+
+libraries
+  [ok]   numpy  (numbers)
+  [ok]   cv2  (face detection / video frames)
+  [ok]   mediapipe  (the BlazeFace face detector)
+  [ok]   PIL  (measuring caption text width)
+  [ok]   faster_whisper  (transcription for captions)
+  [ok]   sherpa_onnx  (speaker diarization)
+
+ffmpeg
+  [ok]   ffmpeg found (all rendering)
+  [ok]   ffprobe found (reading durations)
+  [ok]   ffmpeg filters present: scale, crop, vstack, subtitles, sendcmd, loudnorm, unsharp, fade
+
+models
+  [ok]   blaze_face_full_range.tflite  (1.0 MB, face detection)
+  [ok]   yunet.onnx  (0.2 MB, face detection fallback)
+  [ok]   diarization/seg_pyannote3.onnx  (5.7 MB, speaker diarization)
+  [ok]   diarization/embed_en_campplus.onnx  (27.9 MB, speaker diarization)
+
+paths
+  [ok]   pipeline folder is writable: C:\Users\ronvg\Documents\Codex\2026-12-07\new-chat\work\clipps-audit
+
+hardware (all optional ΓÇö everything runs on the CPU without any of it)
+  [note] GPU: NVIDIA GeForce GTX 1660 SUPER, 6144 MiB
+  [ok]   transcription will use CUDA (float16) ΓÇö several times faster than the CPU
+  [note] ffmpeg hardware encoders present: h264_nvenc, h264_qsv, h264_amf
+  [note]   not used by default ΓÇö libx264 gives better quality per bit for
+  [note]   this kind of upscale. Set SHORTSMITH_ENCODER=nvenc for speed.
+
+======================================================================
+  READY. Render something with:
+    python make_shorts.py "C:/path/to/video.mp4" --open
+======================================================================

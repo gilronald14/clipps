@@ -1,0 +1,21 @@
+{
+  "date": "2026-12-08",
+  "timezone": "Asia/Manila",
+  "phase": "Phase 7 preview",
+  "deadline": "2026-12-13",
+  "branch": "dev/autonomous-studio",
+  "implementation": "4b664ab31535a684a2adb8204010034bca1aa7ba",
+  "hosted_regression": 48029210757,
+  "hosted_model": 48029211069,
+  "physical_replay": {
+    "exact": 2,
+    "new_window_same_source": 3
+  },
+  "ready_for_release": false,
+  "pending": [
+    "E: clean installation and offline verification",
+    "Distinct authorized human recording",
+    "Full independent audiovisual review",
+    "Target CPU model test and broader optional director"
+  ]
+}

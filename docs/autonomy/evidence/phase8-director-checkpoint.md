@@ -1,0 +1,15 @@
+# Phase 8 director checkpoint
+
+The default pipeline remains heuristic and offline. The optional version 1 director sees a bounded shortlist of existing clip candidates, timecoded transcript cues, a shot-layout summary, available enhancements and applicable preferences. It may choose or abstain on candidates, cite their opening, context and payoff, and request a neutral background, plain captions or removal of an already planned enhancement. It operates on existing EditorialPlans. Source timing, media paths, new claims and executable actions are outside the contract.
+
+The loopback Ollama adapter activates only when CLIPPS_DIRECTOR_OLLAMA_MODEL contains a locally staged model name. Start Ollama locally with its models on the preview drive if authorized, set that variable in the CLIPPS server environment and launch normally. Clear it to return to the default path. A provider or validation error uses the heuristic shortlist. An explicit empty selection abstains. The adapter asks Ollama to unload the model after responding. Its timing fields cover reported load, generation and total duration. Target-PC model RAM, VRAM and editorial decision quality still need measurement. No instruction model was added to the Windows preview manifest.
+
+## Evidence
+
+- Windows local regression suite passed all 56 tests with temporary files scoped to the workspace. The managed shell default temp directory failed atomic renames with WinError 650.
+- A deterministic test provider used the second-podcast excerpt and retained one of three requested clips in 36.59 seconds. The Phase 7 heuristic replay delivered two clips in 60.84 seconds. The first clip uses the same 69.14–100.78 second source interval in both runs. This demonstrates the renderer contract, with different output counts and treatments, and supplies no evidence about model quality or speedup.
+- The test-provider preview is 31.70 seconds, 1080 × 1920, H.264/AAC, and passed full FFmpeg decoding. [Watch the render](https://chatgpt.com/library?file_id=libfile_26f23374df7c81919f38e5d000813ae3&account_id=personal).
+- The [15-case hosted NLI run](https://github.com/gilronald14/clipps/actions/runs/48032219963) reproduced 13/15 three-way labels and 443.49 MiB peak process RSS. At a 0.50 minimum entailment score, it approved five positives and two false positives. At 0.85 it approved four positives and abstained on eleven cases, including both false positives. These thresholds are exploratory and leave runtime behavior unchanged.
+- The [licensed interview run](https://github.com/gilronald14/clipps/actions/runs/48032219936) uses a distinct human recording and retains heuristic production artifacts, with [source attribution](phase8-interview-license.md). Compare this independently before using it to judge generalization.
+
+Open gates include a measured quantized instruction-model run on the target PC, paired heuristic/model/revision renders on held-out human recordings, independent complete audiovisual review, and evidence-backed name correction. Clean isolated Windows installation and disconnected browser acceptance are still pending. No user preferences were approved.
