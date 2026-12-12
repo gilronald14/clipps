@@ -1,0 +1,42 @@
+{
+  "version": 1,
+  "method": "Phase 19 passage review using complete caption tracks, matching source cues where available, and sampled frames. The owner's independent findings are distinguished from the implementation assistant's desk review. The latter was completed before computing the challenger scores.",
+  "rubric": {
+    "dimensions_in_order": ["standalone context", "hook", "attribution", "progression", "meaning and qualifiers", "payoff", "transcription", "composition", "creative treatment"],
+    "allowed_ratings": ["pass", "mixed", "fail", "unverified"],
+    "reference_decision": "Keep when the available context supports a coherent passage and no material meaning or attribution problem is visible. Hold when a fault remains unresolved or a safer context edit needs review. Keep is tentative and is never publication approval."
+  },
+  "sources": {
+    "game": {
+      "recording": "Previously authorized private gaming podcast window",
+      "rights": "Private project review only",
+      "evidence": "Phase 18 private archive, Phase18-final group"
+    },
+    "boyle": {
+      "recording": "Mark Boyle, The Green Interview",
+      "rights": "CC BY 3.0, credited in phase8-interview-license.md",
+      "evidence": "https://github.com/gilronald14/clipps/actions/runs/48552391668/artifacts/16408487565"
+    },
+    "vigfusson": {
+      "recording": "Orri Vigfusson, The Green Interview",
+      "rights": "CC BY 3.0, credited in phase10-held-out-license.md",
+      "evidence": "https://github.com/gilronald14/clipps/actions/runs/48552391624/artifacts/16407694166"
+    }
+  },
+  "baseline": [
+    {"id":"game-01","track":"game/01_highlight.srt","interval":[133.66,188.64],"review":"keep","ratings":["pass","mixed","pass","mixed","pass","pass","mixed","mixed","pass"],"evidence":"Company and time period arrive early. The incident eventually explains the work policy. A probable homophone in the causal explanation still needs source verification.","independent":"Owner calls this the strongest retained podcast selection and confirms it remains byte-identical."},
+    {"id":"game-02","track":"game/02_highlight.srt","interval":[70.28,104.30],"review":"hold","ratings":["fail","fail","mixed","mixed","mixed","mixed","fail","mixed","pass"],"evidence":"Opens on an unexplained list item, carries a garbled title or reference, and only later reaches the paid-time-off explanation.","independent":"Owner identifies missing opening context."},
+    {"id":"game-03","track":"game/03_highlight.srt","interval":[16.78,44.26],"review":"hold","ratings":["fail","mixed","fail","pass","fail","pass","mixed","mixed","pass"],"evidence":"The cut starts inside an example of what managers might say. It removes the source lead-in and can turn an illustrative command into the speaker's own apparent instruction.","independent":"Owner identifies the attribution risk and gesture margin."},
+    {"id":"boyle-01","track":"boyle/01_highlight.srt","interval":[144.72,186.60],"review":"hold","ratings":["fail","mixed","pass","mixed","mixed","mixed","mixed","fail","pass"],"evidence":"Opens on one side of an omitted contrast. The later choice to act is promising, but the closing caption's wording is uncertain. Blur dominates the sampled frame."},
+    {"id":"boyle-02","track":"boyle/02_highlight.srt","interval":[186.94,227.74],"review":"hold","ratings":["mixed","mixed","pass","pass","pass","pass","mixed","fail","pass"],"evidence":"Starts midway through an apparent list of motives. The commitment, difficulty, and decision to continue form a complete arc after the omitted premise."},
+    {"id":"boyle-03","track":"boyle/03_highlight.srt","interval":[105.95,139.94],"review":"hold","ratings":["fail","fail","pass","mixed","mixed","mixed","fail","fail","pass"],"evidence":"Unspecified symptoms and doubtful ASR wording carry the premise. The interpretation of money emerges late. The end states a shared desire more clearly than it resolves the opening claim."},
+    {"id":"vigfusson-01","track":"vigfusson/01_highlight.srt","interval":[170.54,207.80],"review":"hold","ratings":["fail","fail","mixed","fail","mixed","fail","mixed","mixed","pass"],"evidence":"The moratorium begins without its referent, and the clip ends with the interviewer opening a new question about green capitalism."},
+    {"id":"vigfusson-02","track":"vigfusson/02_highlight.srt","interval":[227.96,264.96],"review":"hold","ratings":["fail","fail","mixed","mixed","mixed","mixed","fail","mixed","pass"],"evidence":"Opens halfway through a stakeholder example, and switches to a presenter sign-off. The name caption also differs from the source attribution."},
+    {"id":"vigfusson-03","track":"vigfusson/03_highlight.srt","interval":[19.90,44.20],"review":"keep","ratings":["pass","pass","pass","pass","pass","pass","mixed","mixed","pass"],"evidence":"The narrated opening names the subject and links a childhood fisheries collapse to the later license-retirement strategy. The proper name is clear from the source attribution but misspelled in ASR."}
+  ],
+  "context_trials": [
+    {"from":"game-03","edit":"Restore the contiguous lead-in naming Rockstar and characterizing the directive as an example.","interval":[3.62,44.26],"decision":"hold","reason":"Improves attribution but starts with an unresolved reference, takes longer to reach the topic, and keeps uncertain words. Preserve as a trial."},
+    {"from":"boyle-02","edit":"Trim the first 6.24 seconds of the existing licensed render to start just before Boyle states his personal commitment.","interval":[193.18,227.74],"decision":"keep","reason":"Names the concrete experiment at the start and keeps the struggle and decision to continue. Keep for editorial review. The trim is a secondary encode of the existing render, and the original media-to-render timing is approximate."},
+    {"from":"game-02","edit":"Abstain rather than cut around the garbled material or supply context by invention.","decision":"hold","reason":"The adjacent program description still depends on a preceding list or unnamed they. No verified self-contained opening was demonstrated."}
+  ]
+}

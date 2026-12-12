@@ -1,0 +1,124 @@
+name: Phase 10 focused instruction-model production
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  held-out-interview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    env:
+      HF_HUB_DISABLE_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Stage one Ollama instruction model
+        run: |
+          mkdir -p "$RUNNER_TEMP/clipps-ollama"
+          curl -fsSL --retry 2 https://ollama.com/download/ollama-linux-amd64.tar.zst | tar --zstd -xf - -C "$RUNNER_TEMP/clipps-ollama"
+          echo "$RUNNER_TEMP/clipps-ollama/bin" >> "$GITHUB_PATH"
+          echo "OLLAMA_MODELS=$RUNNER_TEMP/clipps-models" >> "$GITHUB_ENV"
+      - name: Prepare licensed interview and speech model
+        run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          python -m pip install -r requirements.txt faster-whisper==1.2.1
+          mkdir -p interview-evidence
+          curl -fL --retry 2 -A 'CLIPPS editorial acceptance (github.com/gilronald14/clipps)' -o green-interview.webm 'https://upload.wikimedia.org/wikipedia/commons/8/87/Mark_Boyle%2C_The_Green_Interview.webm'
+          echo 'be29858b4a07a04ea7afad8f771e492f43565292  green-interview.webm' | sha1sum -c -
+          python download_models.py --whisper base > interview-evidence/model-setup.txt
+          python -m pip check
+          python -c "import cv2, mediapipe, shortsmith; shortsmith._load_detector(); print(cv2.__version__, mediapipe.__version__, shortsmith._DETECTOR_KIND)" | tee interview-evidence/camera-preflight.txt
+          cp docs/autonomy/evidence/phase8-interview-license.md interview-evidence/ATTRIBUTION.md
+      - name: Transcribe locally and preserve every heuristic render
+        env:
+          HF_HUB_OFFLINE: '1'
+          TRANSFORMERS_OFFLINE: '1'
+          CLIPPS_DIRECTOR_OLLAMA_MODEL: ''
+        run: |
+          python Replay-Clipps.py green-interview.webm --project-root interview-evidence/production --profile interview --min-sec 18 --max-sec 45 --count 3
+          python -c "import json; from pathlib import Path; r=json.loads(Path('interview-evidence/production/replay-result.json').read_text())['result']; assert r['files'] and not r.get('camera_warning'), r"
+      - name: Run local CPU model and compare identical source
+        env:
+          HF_HUB_OFFLINE: '1'
+          TRANSFORMERS_OFFLINE: '1'
+          CLIPPS_DIRECTOR_OLLAMA_MODEL: 'qwen2.5:1.5b'
+          CLIPPS_DIRECTOR_TIMEOUT_SECONDS: '100'
+          OLLAMA_HOST: '127.0.0.1:11434'
+          OLLAMA_NUM_PARALLEL: '1'
+        run: |
+          ollama serve > interview-evidence/ollama.log 2>&1 &
+          for i in {1..30}; do
+            if curl -fsS http://127.0.0.1:11434/api/version > interview-evidence/ollama-version.json; then break; fi
+            sleep 1
+          done
+          ollama pull "$CLIPPS_DIRECTOR_OLLAMA_MODEL"
+          ollama show "$CLIPPS_DIRECTOR_OLLAMA_MODEL" > interview-evidence/model.txt
+          ollama list >> interview-evidence/model.txt
+          cat interview-evidence/model.txt
+          transcript=$(find interview-evidence/production -name transcript.json -print -quit)
+          test -s "$transcript"
+          (
+            while true; do
+              printf '%s ' "$(date +%s)"
+              ps -C ollama -o rss= | awk '{sum+=$1} END {print sum}'
+              sleep 1
+            done
+          ) > interview-evidence/ollama-rss-kib.txt &
+          monitor=$!
+          trap 'kill "$monitor" 2>/dev/null || true' EXIT
+          python Replay-Clipps.py green-interview.webm --transcript "$transcript" --project-root interview-evidence/director --profile interview --min-sec 18 --max-sec 45 --count 3
+          awk '$2 > peak {peak=$2} END {printf "Peak sampled Ollama process RSS: %.1f MiB\n", peak/1024}' interview-evidence/ollama-rss-kib.txt
+          python - <<'PY'
+          import json
+          import os
+          import time
+          from pathlib import Path
+          root = Path('interview-evidence/director').resolve()
+          result = json.loads((root / 'replay-result.json').read_text())['result']
+          report = result.get('director', {})
+          print('Director outcome:', report)
+          assert not result.get('camera_warning'), result['camera_warning']
+          import hashlib
+          baseline = json.loads(Path('interview-evidence/production/replay-result.json').read_text())['result']
+          for label, job in [('baseline', baseline), ('director', result)]:
+              for name in job['files']:
+                  path = Path(name)
+                  sidecar = json.loads(path.with_suffix('.json').read_text())
+                  print(label, path.name, hashlib.file_digest(path.open('rb'), 'sha256').hexdigest(),
+                        sidecar.get('segments'))
+          assert report.get('status') in {'advisory', 'abstained'}, report
+          if not result['files']:
+              raise SystemExit(0)
+          work = Path(result['files'][0]).parent
+          os.environ['CLIPPS_PROJECTS'] = str(root)
+          import editorial
+          import workspace
+          settings = editorial.load_checkpoint(work / 'plan.json', result)['clips'][0]['render']
+          note = 'plain captions' if settings.get('caption_emphasis') else 'use word emphasis'
+          feedback = editorial.feedback(work / 'feedback.json', dict(
+              verdict='revise', clip=0, scope='clip', note=note,
+              captions='plain' if settings.get('caption_emphasis') else 'word'))
+          workspace.atomic(work / 'feedback.json', feedback)
+          pid = work.parent.name
+          revision = workspace.start(pid, 'auto', revision_of=result['id'], feedback_id=feedback[-1]['id'])
+          while revision['id'] in workspace.ACTIVE:
+              time.sleep(.25)
+          result = next(job for job in workspace.load(pid)['jobs'] if job['id'] == revision['id'])
+          workspace.atomic(root / 'revision-result.json', result)
+          assert result['state'] == 'completed' and result['files'], result
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phase10-real-director-evidence
+          path: interview-evidence/
+          if-no-files-found: warn
+
+

@@ -1,0 +1,146 @@
+[
+  {
+    "path": "composition.py",
+    "sha256": "ea68de4103e2afc74a7eb424c4b52a15fa0b3e38ee963ac0c3d8d93f46eaa510"
+  },
+  {
+    "path": "CONTENT_TYPES.md",
+    "sha256": "5d086232c345fc536010c4d905ee9a7d7de751e89b4b0de915455442e364fa26"
+  },
+  {
+    "path": "CREDITS.md",
+    "sha256": "db1ee74fe509dc2ae2d90c365420929466eeed15618ea47a11b33747ec243ab9"
+  },
+  {
+    "path": "diarize.py",
+    "sha256": "9f49b0ecb8b9d2e9afa3d3afcbe3d136e86795f6ee55ffd7a54df0d12dce5516"
+  },
+  {
+    "path": "doctor.py",
+    "sha256": "ec9e0459db8cb24f84d652aed90f35a46441fd1d9985fa62f887a9a7b1f4a793"
+  },
+  {
+    "path": "download_models.py",
+    "sha256": "a3322a8ba2442f6d3b47cddf9662b0867cc890f544c7bc66e48da45bdaad8350"
+  },
+  {
+    "path": "easing.py",
+    "sha256": "39d47c059b7a601dee6e896e875847db4df347719333892f934903f27d53e18b"
+  },
+  {
+    "path": "editor.html",
+    "sha256": "94470ca3f4d8aeb73b1c95788f27d7e5058bbfaeee77e1dfdabc1aa52346025a"
+  },
+  {
+    "path": "editor_original_backup.html",
+    "sha256": "ee62904070d0225793644156b434e25d7d83bc56e743ec6cace5d49582af830d"
+  },
+  {
+    "path": "highlights_heuristic.py",
+    "sha256": "487faed6dd6f47f5806849498a0ebeec96443e0dff33938087e8baec8bc91024"
+  },
+  {
+    "path": "highlights_llm.py",
+    "sha256": "3ee745430ba0c59b8a79820b577177b680b233573e85cbd3c51caa817082a26f"
+  },
+  {
+    "path": "IMPLEMENTATION_REPORT.md",
+    "sha256": "9b0a49c6a6b04e510e1d141e144dfff34b6045432c0cfed050c3a431f818ada1"
+  },
+  {
+    "path": "make_shorts.py",
+    "sha256": "b7c79651463e0c6ce853c98370c0dc3810ea6557d2d5222400023d36a5329a4a"
+  },
+  {
+    "path": "offline_scan.py",
+    "sha256": "4bb60206b40ff68a0ee1266cffbf180e3fd8b490344afb4b8aed6cea826f6c13"
+  },
+  {
+    "path": "OFFLINE_STUDIO.md",
+    "sha256": "1d7c09af635023586d7c0905927c8d2d0f11ebcf474bb2dfe7edc62d6d01383c"
+  },
+  {
+    "path": "overlay_assets.py",
+    "sha256": "c5432285732d69499d1ba4e1d0e6cf940e09580ac4ebdefd269b76c85e134f7f"
+  },
+  {
+    "path": "overlays.py",
+    "sha256": "fea9017970519c365632e512b83cf61311ab2bc9e18372e74102e6ac04a6975e"
+  },
+  {
+    "path": "README.md",
+    "sha256": "29a06efe8b1e65e8f1bee4517668a0ebeee5065bec912cb249bac86571de0d3e"
+  },
+  {
+    "path": "setup.bat",
+    "sha256": "a83a454afe4419341ed353d5b520d8b5718429481d40f0442a39ec0fb9301e48"
+  },
+  {
+    "path": "setup_env.py",
+    "sha256": "21ebd4f8a8663dcfa62c87deeb110c6bf0bd8e001ec1fecb51d4c8b12af567f4"
+  },
+  {
+    "path": "sfx.py",
+    "sha256": "7efa2e8cdd046a1d01685e11bcab9c37a2066e27af584605d4e2305a02d0be3f"
+  },
+  {
+    "path": "shortsmith.py",
+    "sha256": "0b1545c289e64f7e76cd82e78560fb9eb15986585a1c8dbefe384a9ed13747af"
+  },
+  {
+    "path": "speech_chunks.py",
+    "sha256": "0ef79bb4cb644f87770bcc8cd1fabb780442366ce47f6e8c6635f5426717893e"
+  },
+  {
+    "path": "Start_Shortsmith.bat",
+    "sha256": "ec66b19fa75de20abbd04def6fe6fe98af2377f0649c88ed291cacfabdc881e1"
+  },
+  {
+    "path": "svg_raster.py",
+    "sha256": "d31cf5266b74779520b6c4ff963b85eca20e603d44497e011514c969f641cd1f"
+  },
+  {
+    "path": "test_workspace.py",
+    "sha256": "244a4deb1b95c891ae23210571f5929fab9f19d2b33b811406aea048875492ab"
+  },
+  {
+    "path": "tests/test_composition.py",
+    "sha256": "998869825415997d2af83f414f44bfceb47b87adf041d35a2ca2c4f5189177a1"
+  },
+  {
+    "path": "tests/test_offline_scan.py",
+    "sha256": "594a1260f885e55e475ae0fc29e68d272a8f05090e1a7a180dab6e4cbd2f94d4"
+  },
+  {
+    "path": "tests/test_workspace.py",
+    "sha256": "244a4deb1b95c891ae23210571f5929fab9f19d2b33b811406aea048875492ab"
+  },
+  {
+    "path": "tools/measure_diarize_impact.py",
+    "sha256": "be4403890b7891235ea9798359371b6ae8a0f01e4e532c54bb513b1d35753534"
+  },
+  {
+    "path": "tools/verify_cap_diff.py",
+    "sha256": "c7e38fe78b81e7d6747203bc6c6c806ddbf7325055f55de6288ddf4e9ac7cbb4"
+  },
+  {
+    "path": "transcribe_source.py",
+    "sha256": "5e6bb42408ddbe4530d1411b3def55201132ef8e3585b4ad3ccf17059590f787"
+  },
+  {
+    "path": "webapp.py",
+    "sha256": "00b5b91401241b989dfe575a8a1101a121cd82a4d573797cc2cab33603bdd528"
+  },
+  {
+    "path": "webui.html",
+    "sha256": "cb23d029c9488cec7fd5cc4c368f91cb195daaa17fd03d088f394d9167d0484b"
+  },
+  {
+    "path": "WORKSPACE.md",
+    "sha256": "3c1d5ce0a5ebc16cd5884ddc9f9f3c101744ddc9cc8ca9aa612c009da944bd78"
+  },
+  {
+    "path": "workspace.py",
+    "sha256": "83ed38160c24c735aaa7a4668aaed3740eba11bd39c4c0bcf8a8fc38441a4db2"
+  }
+]

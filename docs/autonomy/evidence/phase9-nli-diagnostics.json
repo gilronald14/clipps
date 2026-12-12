@@ -1,0 +1,10 @@
+[
+  {"id":"quoted-denial","premise":"Ana read out the rumor that the venue was sold. She then said the council still owns the venue.","hypothesis":"Ana confirmed that the venue was sold.","label":"contradiction"},
+  {"id":"provisional-budget","premise":"The bid was capped at 25,000 pesos, but the invoice was not yet available.","hypothesis":"The final invoice was 25,000 pesos.","label":"neutral"},
+  {"id":"relative-year","premise":"During the 2021 interview, Maria said the rehearsal moved online the previous year.","hypothesis":"The rehearsal moved online in 2020.","label":"entailment"},
+  {"id":"conditional-promise","premise":"The engineer said the battery could last two days if the display remained off.","hypothesis":"The engineer promised two days of battery life with normal display use.","label":"neutral"},
+  {"id":"distractor-number","premise":"The host asked about an 8 percent price increase. The analyst answered that 8 percent was the growth rate in unit sales.","hypothesis":"The analyst answered that prices rose 8 percent.","label":"neutral"},
+  {"id":"missing-why","premise":"Luis said the store moved to a new building in June. He did not give a reason for the move.","hypothesis":"The store moved in June because the lease expired.","label":"neutral"},
+  {"id":"negated-preference","premise":"Most listeners preferred talk without music; only three asked for a soundtrack.","hypothesis":"Most listeners asked for a soundtrack.","label":"contradiction"},
+  {"id":"preserved-scope","premise":"The medic said the trial involved adults only and that half of those participants reported less pain.","hypothesis":"Half of the adult trial participants reported less pain.","label":"entailment"}
+]

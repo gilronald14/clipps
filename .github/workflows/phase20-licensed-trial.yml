@@ -1,0 +1,43 @@
+name: Phase 20 unfamiliar licensed interview
+
+on:
+  pull_request:
+    branches: [main]
+    paths: ['.github/workflows/phase20-licensed-trial.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  editorial-trial:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Prepare the pinned source and speech model
+        run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          python -m pip install -r requirements.txt faster-whisper==1.2.1
+          mkdir -p phase20-evidence
+          curl -fL --retry 2 -A 'CLIPPS editorial benchmark (github.com/gilronald14/clipps)' -o phase20-evidence/suzuki.webm 'https://upload.wikimedia.org/wikipedia/commons/b/bb/David_Suzuki%2C_The_Green_Interview.webm'
+          echo '4e00e0eb32acf719997129084911d62f2e1b51d0  phase20-evidence/suzuki.webm' | sha1sum --check
+          cp docs/autonomy/evidence/phase20-suzuki-license.md phase20-evidence/ATTRIBUTION.md
+          python download_models.py --whisper base
+      - name: Run the offline baseline and save the timed source evidence
+        env:
+          HF_HUB_OFFLINE: '1'
+          TRANSFORMERS_OFFLINE: '1'
+          CLIPPS_DIRECTOR_OLLAMA_MODEL: ''
+        run: python Replay-Clipps.py phase20-evidence/suzuki.webm --project-root phase20-evidence/production --profile interview --min-sec 18 --max-sec 45 --count 3
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phase20-licensed-editorial-baseline
+          path: phase20-evidence/
+          if-no-files-found: warn

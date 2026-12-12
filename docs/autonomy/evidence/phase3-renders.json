@@ -1,0 +1,406 @@
+{
+  "quest": {
+    "job": "0764a98894e24eabaed032f520b3ef2b",
+    "source_range": [
+      {
+        "start": 619.04,
+        "end": 649.24
+      }
+    ],
+    "duration": 30.266666,
+    "dimensions": [
+      1080,
+      1920
+    ],
+    "audio": {
+      "input_i": "-15.92",
+      "input_tp": "-1.45",
+      "input_lra": "3.30"
+    },
+    "captions": {
+      "phrases": 16,
+      "word_timed": 16,
+      "estimated_timing": 0,
+      "max_lines": 2,
+      "max_unscaled_width_px": 798.9,
+      "max_target_width_px": 799.2,
+      "horizontally_fitted_phrases": 0,
+      "measured_by": "font-metrics",
+      "font_px": 62,
+      "font_phone_px": 20.7,
+      "position_y_px": 1498,
+      "keyword_emphases": 8,
+      "fast_phrases": 5,
+      "subject_overlap_estimate": 0
+    },
+    "camera": [
+      {
+        "start": 619.04,
+        "end": 620.62,
+        "fit": "follow",
+        "camera": [
+          [
+            619.04,
+            0.4785,
+            0.5
+          ]
+        ],
+        "focus_fraction": 0.667,
+        "camera_evidence": {
+          "sample_count": 8,
+          "face_samples": 8,
+          "crop_fit_samples": 8,
+          "face_area_ratio": 0.0525
+        },
+        "camera_reason": "Stable single-subject crop within the original camera shot"
+      },
+      {
+        "start": 620.62,
+        "end": 625.2496249999999,
+        "fit": "follow",
+        "camera": [
+          [
+            620.8399999999999,
+            0.4711,
+            0.5
+          ]
+        ],
+        "focus_fraction": 0.667,
+        "camera_evidence": {
+          "sample_count": 22,
+          "face_samples": 22,
+          "crop_fit_samples": 22,
+          "face_area_ratio": 0.0695
+        },
+        "camera_reason": "Stable single-subject crop within the original camera shot"
+      },
+      {
+        "start": 625.2496249999999,
+        "end": 629.629,
+        "fit": "follow",
+        "camera": [
+          [
+            625.4399999999999,
+            0.7289,
+            0.5
+          ]
+        ],
+        "focus_fraction": 0.667,
+        "camera_evidence": {
+          "sample_count": 21,
+          "face_samples": 21,
+          "crop_fit_samples": 21,
+          "face_area_ratio": 0.0109
+        },
+        "camera_reason": "Stable single-subject crop within the original camera shot"
+      },
+      {
+        "start": 629.629,
+        "end": 633.090792,
+        "fit": "follow",
+        "camera": [
+          [
+            629.8399999999999,
+            0.509,
+            0.5
+          ]
+        ],
+        "focus_fraction": 0.667,
+        "camera_evidence": {
+          "sample_count": 16,
+          "face_samples": 16,
+          "crop_fit_samples": 16,
+          "face_area_ratio": 0.0443
+        },
+        "camera_reason": "Stable single-subject crop within the original camera shot"
+      },
+      {
+        "start": 633.090792,
+        "end": 649.24,
+        "fit": "follow",
+        "camera": [
+          [
+            633.24,
+            0.4641,
+            0.5
+          ]
+        ],
+        "focus_fraction": 0.667,
+        "camera_evidence": {
+          "sample_count": 80,
+          "face_samples": 80,
+          "crop_fit_samples": 80,
+          "face_area_ratio": 0.0678
+        },
+        "camera_reason": "Stable single-subject crop within the original camera shot"
+      }
+    ],
+    "events": [
+      {
+        "kind": "context",
+        "start": 0.35,
+        "end": 3.8,
+        "title": "Quest 3 vs Quest 3S",
+        "detail": "Mixed reality headsets",
+        "cues": [
+          221,
+          222,
+          219,
+          220
+        ],
+        "reason": "Name the products before the spoken comparison"
+      },
+      {
+        "kind": "price",
+        "start": 25.380000000000063,
+        "end": 29.380000000000063,
+        "title": "Quest 3  $500   |   Quest 3S  $299",
+        "detail": "$201 difference • Prices cited in interview",
+        "cues": [
+          221,
+          222,
+          219,
+          220
+        ],
+        "reason": "Compare the two spoken historical prices"
+      }
+    ],
+    "semantic": {
+      "provider": "heuristic",
+      "status": "disabled"
+    },
+    "sha256": "51ca4e029a0865564af87f3001dfe77bfe7dace57a4bb5d8900f18b474e9755f"
+  },
+  "story": {
+    "job": "831d1dfb152e4de28a7eaffa4a7bc89d",
+    "source_range": [
+      {
+        "start": 1044.18,
+        "end": 1081.1
+      }
+    ],
+    "duration": 37,
+    "dimensions": [
+      1080,
+      1920
+    ],
+    "audio": {
+      "input_i": "-16.01",
+      "input_tp": "-2.69",
+      "input_lra": "4.10"
+    },
+    "captions": {
+      "phrases": 21,
+      "word_timed": 21,
+      "estimated_timing": 0,
+      "max_lines": 2,
+      "max_unscaled_width_px": 765.6,
+      "max_target_width_px": 799.2,
+      "horizontally_fitted_phrases": 0,
+      "measured_by": "font-metrics",
+      "font_px": 62,
+      "font_phone_px": 20.7,
+      "position_y_px": 1498,
+      "keyword_emphases": 7,
+      "fast_phrases": 3,
+      "subject_overlap_estimate": 0
+    },
+    "camera": [
+      {
+        "start": 1044.18,
+        "end": 1057.765042,
+        "fit": "follow",
+        "camera": [
+          [
+            1044.18,
+            0.5008,
+            0.5
+          ]
+        ],
+        "focus_fraction": 0.667,
+        "camera_evidence": {
+          "sample_count": 68,
+          "face_samples": 68,
+          "crop_fit_samples": 68,
+          "face_area_ratio": 0.0625
+        },
+        "camera_reason": "Stable single-subject crop within the original camera shot"
+      },
+      {
+        "start": 1057.765042,
+        "end": 1067.5665000000001,
+        "fit": "blur",
+        "camera_reason": "Full image retained when no portrait crop is reliable",
+        "camera_evidence": {
+          "sample_count": 48,
+          "face_samples": 44
+        }
+      },
+      {
+        "start": 1067.5665000000001,
+        "end": 1069.193125,
+        "fit": "blur",
+        "camera_reason": "Full image retained when no portrait crop is reliable",
+        "camera_evidence": {
+          "sample_count": 7,
+          "face_samples": 7
+        }
+      },
+      {
+        "start": 1069.193125,
+        "end": 1081.1,
+        "fit": "follow",
+        "camera": [
+          [
+            1069.38,
+            0.5031,
+            0.5
+          ]
+        ],
+        "focus_fraction": 0.667,
+        "camera_evidence": {
+          "sample_count": 59,
+          "face_samples": 59,
+          "crop_fit_samples": 59,
+          "face_area_ratio": 0.0646
+        },
+        "camera_reason": "Stable single-subject crop within the original camera shot"
+      }
+    ],
+    "events": [],
+    "semantic": {
+      "provider": "offline_distributional_experimental",
+      "status": "experimental",
+      "scored": 44,
+      "limitation": "Topical relevance only; standalone context, payoff and qualifiers require editorial review."
+    },
+    "sha256": "797394853c5ca177e6e15ef95ddb3d01d9bbde42b88d3abdd5d0a9a0b421e65c"
+  },
+  "second": {
+    "job": "41ba92a2d6e14349a6c1f5e06ca5fa3c",
+    "source_range": [
+      {
+        "start": 53.7,
+        "end": 100.78
+      }
+    ],
+    "duration": 47.166666,
+    "dimensions": [
+      1080,
+      1920
+    ],
+    "audio": {
+      "input_i": "-16.03",
+      "input_tp": "-1.55",
+      "input_lra": "2.80"
+    },
+    "captions": {
+      "phrases": 29,
+      "word_timed": 29,
+      "estimated_timing": 0,
+      "max_lines": 2,
+      "max_unscaled_width_px": 778.8,
+      "max_target_width_px": 799.2,
+      "horizontally_fitted_phrases": 0,
+      "measured_by": "font-metrics",
+      "font_px": 62,
+      "font_phone_px": 20.7,
+      "position_y_px": 1498,
+      "keyword_emphases": 11,
+      "fast_phrases": 13,
+      "subject_overlap_estimate": 0
+    },
+    "camera": [
+      {
+        "start": 53.7,
+        "end": 66.542,
+        "fit": "follow",
+        "camera": [
+          [
+            53.7,
+            0.4875,
+            0.5
+          ]
+        ],
+        "focus_fraction": 0.58,
+        "camera_evidence": {
+          "sample_count": 64,
+          "face_samples": 64,
+          "crop_fit_samples": 64,
+          "face_area_ratio": 0.0244
+        },
+        "camera_reason": "Stable single-subject crop within the original camera shot"
+      },
+      {
+        "start": 66.542,
+        "end": 98.792,
+        "fit": "follow",
+        "camera": [
+          [
+            66.7,
+            0.4469,
+            0.5
+          ]
+        ],
+        "focus_fraction": 0.58,
+        "camera_evidence": {
+          "sample_count": 160,
+          "face_samples": 160,
+          "crop_fit_samples": 160,
+          "face_area_ratio": 0.0225
+        },
+        "camera_reason": "Stable single-subject crop within the original camera shot"
+      },
+      {
+        "start": 98.792,
+        "end": 100.78,
+        "fit": "follow",
+        "camera": [
+          [
+            98.9,
+            0.4906,
+            0.5
+          ]
+        ],
+        "focus_fraction": 0.58,
+        "camera_evidence": {
+          "sample_count": 9,
+          "face_samples": 9,
+          "crop_fit_samples": 9,
+          "face_area_ratio": 0.0219
+        },
+        "camera_reason": "Stable single-subject crop within the original camera shot"
+      }
+    ],
+    "events": [],
+    "semantic": {
+      "provider": "heuristic",
+      "status": "disabled"
+    },
+    "sha256": "aac258f0e01a6c264d27b355e28126c801298a276f839ef4e5eda363832efaff"
+  },
+  "music_ab": {
+    "sha256": "63592e3b98d57aa3966df08fc25e57f3d1904abcce35aca283346d793e80d1a0",
+    "asset_sha256": "9091281bba5fa2a1f477174906d1509b19faeb9648da602f2aee52b1c25cf756",
+    "asset_id": "clp-original-comparison-v1",
+    "reason": "A low instrumental bed connects the two spoken price points without competing with dialogue.",
+    "cues": [
+      {
+        "source_start": 624,
+        "source_end": 628.86
+      },
+      {
+        "source_start": 637.18,
+        "source_end": 645.22
+      }
+    ],
+    "dialogue_only": {
+      "input_i": "-15.92",
+      "input_tp": "-1.45"
+    },
+    "mixed": {
+      "input_i": "-15.95",
+      "input_tp": "-1.83"
+    }
+  }
+}
