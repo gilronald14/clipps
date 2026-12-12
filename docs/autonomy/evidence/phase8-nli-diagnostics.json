@@ -1,0 +1,50 @@
+[
+  {
+    "id": "implicit-deadline",
+    "premise": "Applications closed at noon. The courier delivered ours at three that afternoon.",
+    "hypothesis": "The courier delivered their application after the deadline.",
+    "label": "entailment"
+  },
+  {
+    "id": "explicit-negation",
+    "premise": "Nobody was required to work Saturday. Two engineers volunteered.",
+    "hypothesis": "The two engineers were required to work Saturday.",
+    "label": "contradiction"
+  },
+  {
+    "id": "conditional-scope",
+    "premise": "The bike shop might open Sundays if the owner can hire another mechanic.",
+    "hypothesis": "The bike shop will open Sundays.",
+    "label": "neutral"
+  },
+  {
+    "id": "missing-second-answer",
+    "premise": "The city started replacing the pipes in March. A cost estimate is still pending.",
+    "hypothesis": "The city started replacing the pipes in March and budgeted two million dollars for it.",
+    "label": "neutral"
+  },
+  {
+    "id": "same-topic-distractor",
+    "premise": "The museum digitized thousands of photographs using a borrowed scanner.",
+    "hypothesis": "The museum removed photographs after a copyright complaint.",
+    "label": "neutral"
+  },
+  {
+    "id": "attributed-disagreement",
+    "premise": "A caller blamed the delay on rain. The foreman said it did not rain that day and blamed a failed pump.",
+    "hypothesis": "The foreman attributed the delay to rain.",
+    "label": "contradiction"
+  },
+  {
+    "id": "both-answer-parts",
+    "premise": "The room is free for local clubs on weekdays. Each club can reserve it for up to three hours.",
+    "hypothesis": "Local clubs can reserve the room free on weekdays for up to three hours.",
+    "label": "entailment"
+  },
+  {
+    "id": "unsupported-name",
+    "premise": "One of the programmers demonstrated a prototype companion character at the meeting.",
+    "hypothesis": "Rina demonstrated a prototype companion character at the meeting.",
+    "label": "neutral"
+  }
+]

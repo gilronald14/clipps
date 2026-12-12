@@ -1,0 +1,48 @@
+name: Licensed held-out human interview
+
+on:
+  pull_request:
+    branches: [main]
+    paths: ['.github/workflows/phase10-held-out.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  held-out-interview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    env:
+      HF_HUB_DISABLE_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Prepare licensed interview and speech model
+        run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          python -m pip install -r requirements.txt faster-whisper==1.2.1
+          mkdir -p interview-evidence
+          curl -fL --retry 2 -A 'CLIPPS editorial acceptance (github.com/gilronald14/clipps)' -o green-interview.webm 'https://upload.wikimedia.org/wikipedia/commons/3/35/Orri_Vigfusson%2C_The_Green_Interview.webm'
+          sha256sum green-interview.webm > interview-evidence/source.sha256
+          python download_models.py --whisper base > interview-evidence/model-setup.txt
+          python -c "import cv2, mediapipe, shortsmith; shortsmith._load_detector(); print(cv2.__version__, mediapipe.__version__, shortsmith._DETECTOR_KIND)" > interview-evidence/camera-preflight.txt
+          cp docs/autonomy/evidence/phase10-held-out-license.md interview-evidence/ATTRIBUTION.md
+      - name: Transcribe locally and preserve every heuristic render
+        env:
+          HF_HUB_OFFLINE: '1'
+          TRANSFORMERS_OFFLINE: '1'
+          CLIPPS_DIRECTOR_OLLAMA_MODEL: ''
+        run: |
+          python Replay-Clipps.py green-interview.webm --project-root interview-evidence/production --profile interview --min-sec 18 --max-sec 45 --count 3
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: licensed-held-out-renders
+          path: interview-evidence/
+          if-no-files-found: warn
+

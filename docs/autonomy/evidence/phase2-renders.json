@@ -1,0 +1,566 @@
+[
+  {
+    "source": "full-interview",
+    "job": "797ff733efc24283aaaacfe75fd67a63",
+    "index": 1,
+    "sha256": "8c77ed6b06b6358f0d6e87ac188c07207f5d5eb403195b4f07f3e246ad4f1dfc",
+    "source_sha256": "545ccb6a87d68228d65de877ad159e8fc25a23cab604fdc9e16127b52de46c92",
+    "dimensions": [
+      1080,
+      1920
+    ],
+    "timeline": [
+      {
+        "start": 1127.98,
+        "end": 1176.58
+      }
+    ],
+    "duration": 48.666666,
+    "audio": {
+      "input_i": "-16.03",
+      "input_tp": "-2.07",
+      "input_lra": "3.50"
+    },
+    "caption_qc": {
+      "phrases": 25,
+      "word_timed": 25,
+      "estimated_timing": 0,
+      "max_lines": 2,
+      "max_unscaled_width_px": 764.8,
+      "max_target_width_px": 799.2,
+      "horizontally_fitted_phrases": 0,
+      "measured_by": "font-metrics",
+      "font_px": 62,
+      "font_phone_px": 20.7,
+      "position_y_px": 1498,
+      "keyword_emphases": 12,
+      "fast_phrases": 7,
+      "subject_overlap_estimate": 0
+    },
+    "editorial_qc": {
+      "story_verified": false,
+      "black_intervals": [],
+      "repair_attempts": [],
+      "composition": [
+        {
+          "start": 1127.98,
+          "end": 1146.019875,
+          "fit": "follow",
+          "camera": [
+            [
+              1127.98,
+              0.4656,
+              0.5
+            ]
+          ],
+          "focus_fraction": 0.667,
+          "camera_reason": "Stable single-subject crop within the original camera shot"
+        },
+        {
+          "start": 1146.019875,
+          "end": 1158.532375,
+          "fit": "blur",
+          "camera_reason": "Full image retained when no portrait crop is reliable"
+        },
+        {
+          "start": 1158.532375,
+          "end": 1176.58,
+          "fit": "follow",
+          "camera": [
+            [
+              1158.5575,
+              0.4695,
+              0.5
+            ]
+          ],
+          "focus_fraction": 0.667,
+          "camera_reason": "Stable single-subject crop within the original camera shot"
+        }
+      ],
+      "independent_review": "pending"
+    },
+    "story": {
+      "method": "offline_lexical_heuristic",
+      "verified": false,
+      "opening_cues": [
+        362,
+        363
+      ],
+      "closing_cues": [
+        372,
+        373,
+        374
+      ],
+      "question_parts": [],
+      "answer_topic_matches": [],
+      "topic_continuity": 0.554,
+      "explanation_signal": true,
+      "emotional_signal": false,
+      "source_order_preserved": true
+    },
+    "revision": null
+  },
+  {
+    "source": "full-interview",
+    "job": "797ff733efc24283aaaacfe75fd67a63",
+    "index": 2,
+    "sha256": "39822b58a02fdab0ca46f4189e75c7054427bdc97ba2243697351dadcededfbf",
+    "source_sha256": "545ccb6a87d68228d65de877ad159e8fc25a23cab604fdc9e16127b52de46c92",
+    "dimensions": [
+      1080,
+      1920
+    ],
+    "timeline": [
+      {
+        "start": 619.04,
+        "end": 649.24
+      }
+    ],
+    "duration": 30.266666,
+    "audio": {
+      "input_i": "-15.92",
+      "input_tp": "-1.45",
+      "input_lra": "3.30"
+    },
+    "caption_qc": {
+      "phrases": 16,
+      "word_timed": 16,
+      "estimated_timing": 0,
+      "max_lines": 2,
+      "max_unscaled_width_px": 798.9,
+      "max_target_width_px": 799.2,
+      "horizontally_fitted_phrases": 0,
+      "measured_by": "font-metrics",
+      "font_px": 62,
+      "font_phone_px": 20.7,
+      "position_y_px": 1498,
+      "keyword_emphases": 8,
+      "fast_phrases": 5,
+      "subject_overlap_estimate": 0
+    },
+    "editorial_qc": {
+      "story_verified": false,
+      "black_intervals": [],
+      "repair_attempts": [],
+      "composition": [
+        {
+          "start": 619.04,
+          "end": 620.62,
+          "fit": "follow",
+          "camera": [
+            [
+              619.04,
+              0.4785,
+              0.5
+            ]
+          ],
+          "focus_fraction": 0.667,
+          "camera_reason": "Stable single-subject crop within the original camera shot"
+        },
+        {
+          "start": 620.62,
+          "end": 625.2496249999999,
+          "fit": "blur",
+          "camera_reason": "Full image retained when no portrait crop is reliable"
+        },
+        {
+          "start": 625.2496249999999,
+          "end": 629.629,
+          "fit": "follow",
+          "camera": [
+            [
+              625.4399999999999,
+              0.7289,
+              0.5
+            ]
+          ],
+          "focus_fraction": 0.667,
+          "camera_reason": "Stable single-subject crop within the original camera shot"
+        },
+        {
+          "start": 629.629,
+          "end": 633.090792,
+          "fit": "follow",
+          "camera": [
+            [
+              629.64,
+              0.5086,
+              0.5
+            ]
+          ],
+          "focus_fraction": 0.667,
+          "camera_reason": "Stable single-subject crop within the original camera shot"
+        },
+        {
+          "start": 633.090792,
+          "end": 649.24,
+          "fit": "follow",
+          "camera": [
+            [
+              633.24,
+              0.4641,
+              0.5
+            ]
+          ],
+          "focus_fraction": 0.667,
+          "camera_reason": "Stable single-subject crop within the original camera shot"
+        }
+      ],
+      "independent_review": "pending"
+    },
+    "story": {
+      "method": "offline_lexical_heuristic",
+      "verified": false,
+      "opening_cues": [
+        219,
+        220
+      ],
+      "closing_cues": [
+        223
+      ],
+      "question_parts": [],
+      "answer_topic_matches": [],
+      "topic_continuity": 0.5,
+      "explanation_signal": false,
+      "emotional_signal": false,
+      "source_order_preserved": true
+    },
+    "revision": null
+  },
+  {
+    "source": "full-interview",
+    "job": "797ff733efc24283aaaacfe75fd67a63",
+    "index": 3,
+    "sha256": "ec7dd29aca450ec1264a616f4102211886b5d8d9a45952da82449f4a2f29c801",
+    "source_sha256": "545ccb6a87d68228d65de877ad159e8fc25a23cab604fdc9e16127b52de46c92",
+    "dimensions": [
+      1080,
+      1920
+    ],
+    "timeline": [
+      {
+        "start": 2293.8,
+        "end": 2326.6
+      }
+    ],
+    "duration": 32.866666,
+    "audio": {
+      "input_i": "-16.14",
+      "input_tp": "-1.45",
+      "input_lra": "3.70"
+    },
+    "caption_qc": {
+      "phrases": 16,
+      "word_timed": 16,
+      "estimated_timing": 0,
+      "max_lines": 2,
+      "max_unscaled_width_px": 792.4,
+      "max_target_width_px": 799.2,
+      "horizontally_fitted_phrases": 0,
+      "measured_by": "font-metrics",
+      "font_px": 62,
+      "font_phone_px": 20.7,
+      "position_y_px": 1498,
+      "keyword_emphases": 8,
+      "fast_phrases": 4,
+      "subject_overlap_estimate": 0
+    },
+    "editorial_qc": {
+      "story_verified": false,
+      "black_intervals": [],
+      "repair_attempts": [],
+      "composition": [
+        {
+          "start": 2293.8,
+          "end": 2303.217583,
+          "fit": "blur",
+          "camera_reason": "Full image retained when no portrait crop is reliable"
+        },
+        {
+          "start": 2303.217583,
+          "end": 2312.56025,
+          "fit": "follow",
+          "camera": [
+            [
+              2303.4,
+              0.7316,
+              0.5
+            ]
+          ],
+          "focus_fraction": 0.667,
+          "camera_reason": "Stable single-subject crop within the original camera shot"
+        },
+        {
+          "start": 2312.56025,
+          "end": 2326.6,
+          "fit": "follow",
+          "camera": [
+            [
+              2312.6000000000004,
+              0.4789,
+              0.5
+            ]
+          ],
+          "focus_fraction": 0.667,
+          "camera_reason": "Stable single-subject crop within the original camera shot"
+        }
+      ],
+      "independent_review": "pending"
+    },
+    "story": {
+      "method": "offline_lexical_heuristic",
+      "verified": false,
+      "opening_cues": [
+        676,
+        677,
+        678
+      ],
+      "closing_cues": [
+        688
+      ],
+      "question_parts": [],
+      "answer_topic_matches": [],
+      "topic_continuity": 0.513,
+      "explanation_signal": false,
+      "emotional_signal": false,
+      "source_order_preserved": true
+    },
+    "revision": null
+  },
+  {
+    "source": "second-podcast-window-at-720s",
+    "job": "a4a855afe6ad4e9fadae973b648d3125",
+    "index": 1,
+    "sha256": "aac258f0e01a6c264d27b355e28126c801298a276f839ef4e5eda363832efaff",
+    "source_sha256": "ee17365bed6ef88d6916cb90dc20e0e2ac8f532b3bbd488c9b8c8133ea731200",
+    "dimensions": [
+      1080,
+      1920
+    ],
+    "timeline": [
+      {
+        "start": 53.7,
+        "end": 100.78
+      }
+    ],
+    "duration": 47.166666,
+    "audio": {
+      "input_i": "-16.03",
+      "input_tp": "-1.55",
+      "input_lra": "2.80"
+    },
+    "caption_qc": {
+      "phrases": 29,
+      "word_timed": 29,
+      "estimated_timing": 0,
+      "max_lines": 2,
+      "max_unscaled_width_px": 778.8,
+      "max_target_width_px": 799.2,
+      "horizontally_fitted_phrases": 0,
+      "measured_by": "font-metrics",
+      "font_px": 62,
+      "font_phone_px": 20.7,
+      "position_y_px": 1498,
+      "keyword_emphases": 11,
+      "fast_phrases": 13,
+      "subject_overlap_estimate": 0
+    },
+    "editorial_qc": {
+      "story_verified": false,
+      "black_intervals": [],
+      "repair_attempts": [],
+      "composition": [
+        {
+          "start": 53.7,
+          "end": 66.542,
+          "fit": "follow",
+          "camera": [
+            [
+              53.7,
+              0.4875,
+              0.5
+            ]
+          ],
+          "focus_fraction": 0.58,
+          "camera_evidence": {
+            "sample_count": 65,
+            "face_samples": 65,
+            "crop_fit_samples": 65,
+            "face_area_ratio": 0.0244
+          },
+          "camera_reason": "Stable single-subject crop within the original camera shot"
+        },
+        {
+          "start": 66.542,
+          "end": 98.792,
+          "fit": "follow",
+          "camera": [
+            [
+              66.7,
+              0.4469,
+              0.5
+            ]
+          ],
+          "focus_fraction": 0.58,
+          "camera_evidence": {
+            "sample_count": 161,
+            "face_samples": 161,
+            "crop_fit_samples": 161,
+            "face_area_ratio": 0.0225
+          },
+          "camera_reason": "Stable single-subject crop within the original camera shot"
+        },
+        {
+          "start": 98.792,
+          "end": 100.78,
+          "fit": "follow",
+          "camera": [
+            [
+              98.9,
+              0.4906,
+              0.5
+            ]
+          ],
+          "focus_fraction": 0.58,
+          "camera_evidence": {
+            "sample_count": 9,
+            "face_samples": 9,
+            "crop_fit_samples": 9,
+            "face_area_ratio": 0.0219
+          },
+          "camera_reason": "Stable single-subject crop within the original camera shot"
+        }
+      ],
+      "independent_review": "pending"
+    },
+    "story": {
+      "method": "offline_lexical_heuristic",
+      "verified": false,
+      "opening_cues": [
+        25,
+        26,
+        27,
+        28
+      ],
+      "closing_cues": [
+        46
+      ],
+      "question_parts": [],
+      "answer_topic_matches": [],
+      "answer_cue_matches": [],
+      "topic_continuity": 0.504,
+      "explanation_signal": true,
+      "emotional_signal": false,
+      "source_order_preserved": true
+    },
+    "revision": null
+  },
+  {
+    "source": "avatar-caption-revision",
+    "job": "e72bd8702d1449c093b6deeae0c69854",
+    "index": 1,
+    "sha256": "552b08ff2f3171f3e49cd51797287b8da1167c177ab090c2acc5ad8f1d4eaf1b",
+    "source_sha256": "545ccb6a87d68228d65de877ad159e8fc25a23cab604fdc9e16127b52de46c92",
+    "dimensions": [
+      1080,
+      1920
+    ],
+    "timeline": [
+      {
+        "start": 1127.98,
+        "end": 1176.58
+      }
+    ],
+    "duration": 48.666666,
+    "audio": {
+      "input_i": "-16.03",
+      "input_tp": "-2.07",
+      "input_lra": "3.50"
+    },
+    "caption_qc": {
+      "phrases": 25,
+      "word_timed": 25,
+      "estimated_timing": 0,
+      "max_lines": 2,
+      "max_unscaled_width_px": 764.8,
+      "max_target_width_px": 799.2,
+      "horizontally_fitted_phrases": 0,
+      "measured_by": "font-metrics",
+      "font_px": 62,
+      "font_phone_px": 20.7,
+      "position_y_px": 1498,
+      "keyword_emphases": 0,
+      "fast_phrases": 7,
+      "subject_overlap_estimate": 0
+    },
+    "editorial_qc": {
+      "story_verified": false,
+      "black_intervals": [],
+      "repair_attempts": [],
+      "composition": [
+        {
+          "start": 1127.98,
+          "end": 1146.019875,
+          "fit": "follow",
+          "camera": [
+            [
+              1127.98,
+              0.4656,
+              0.5
+            ]
+          ],
+          "focus_fraction": 0.667,
+          "camera_reason": "Stable single-subject crop within the original camera shot"
+        },
+        {
+          "start": 1146.019875,
+          "end": 1158.532375,
+          "fit": "blur",
+          "camera_reason": "Full image retained when no portrait crop is reliable"
+        },
+        {
+          "start": 1158.532375,
+          "end": 1176.58,
+          "fit": "follow",
+          "camera": [
+            [
+              1158.5575,
+              0.4695,
+              0.5
+            ]
+          ],
+          "focus_fraction": 0.667,
+          "camera_reason": "Stable single-subject crop within the original camera shot"
+        }
+      ],
+      "independent_review": "pending"
+    },
+    "story": {
+      "method": "offline_lexical_heuristic",
+      "verified": false,
+      "opening_cues": [
+        362,
+        363
+      ],
+      "closing_cues": [
+        372,
+        373,
+        374
+      ],
+      "question_parts": [],
+      "answer_topic_matches": [],
+      "topic_continuity": 0.554,
+      "explanation_signal": true,
+      "emotional_signal": false,
+      "source_order_preserved": true
+    },
+    "revision": {
+      "job": "797ff733efc24283aaaacfe75fd67a63",
+      "clip": 0,
+      "feedback_id": "ef4fb9b68a8446949155d3bcfeb0f77d",
+      "changes": {
+        "captions": "plain"
+      }
+    }
+  }
+]

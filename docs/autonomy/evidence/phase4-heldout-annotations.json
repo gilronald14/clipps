@@ -1,0 +1,62 @@
+{
+  "annotation_method": "Independent reading of the cached ASR excerpts before seeing any semantic reranker scores. Candidate windows from the current story.select heuristic, using podcast profile, minimum 20 s, maximum 58 s. Relevance, standalone clarity, and payoff use 1–5 ordinal scores. Answer completeness is separately rated when a spoken question seeking an answer occurs (0 missing, 1 partial, 2 complete, null not applicable).",
+  "limitations": "Two short, non-overlapping excerpts from one distinct recording. No audiovisual playback, speaker identity verification, external claim verification, or multi-rater agreement measurement. Only one candidate contains an applicable question. Training on either of these transcripts would invalidate held-out status.",
+  "windows": [
+    {
+      "source": "3482d45fd1574d339f5a826bf2eeb65a",
+      "start": 56.24,
+      "end": 79.82,
+      "category": "personal reminiscence with topic transition",
+      "relevance": 2,
+      "standalone": 3,
+      "payoff": 2,
+      "answer_completeness": null,
+      "reason": "The Bushwick time-travel metaphor is understandable, but the final video-game segue dissipates the payoff."
+    },
+    {
+      "source": "3482d45fd1574d339f5a826bf2eeb65a",
+      "start": 80.3,
+      "end": 127.08,
+      "category": "industry claim with challenge and partial response",
+      "relevance": 4,
+      "standalone": 2,
+      "payoff": 1,
+      "answer_completeness": 1,
+      "answer_note": "The speaker asks whether their claim about GTA VI is wrong and how this situation arose. The reply pushes back and says the industry is struggling, but gives neither a corrected market share nor a causal account.",
+      "reason": "Opens on 'this' without naming the game. Its approximate market-share claim is disputed, so extraction or graphics must preserve uncertainty."
+    },
+    {
+      "source": "96ae1319f9a743a9b347355f1f2caa6b",
+      "start": 53.7,
+      "end": 100.78,
+      "category": "technology explanation and comparison",
+      "relevance": 5,
+      "standalone": 3,
+      "payoff": 4,
+      "answer_completeness": null,
+      "reason": "Names familiar game examples and explains linear scripting versus many possible world interactions. The first clause refers to prior examples and the new game remains unnamed."
+    },
+    {
+      "source": "96ae1319f9a743a9b347355f1f2caa6b",
+      "start": 17.3,
+      "end": 51.14,
+      "category": "creative analysis of product features",
+      "relevance": 4,
+      "standalone": 2,
+      "payoff": 3,
+      "answer_completeness": null,
+      "reason": "Explains why a bespoke relationship system is unusual. The opening pronoun and unnamed developer rely on earlier context."
+    },
+    {
+      "source": "96ae1319f9a743a9b347355f1f2caa6b",
+      "start": 100.8,
+      "end": 129.08,
+      "category": "technology commentary with topic drift",
+      "relevance": 3,
+      "standalone": 2,
+      "payoff": 2,
+      "answer_completeness": null,
+      "reason": "Some discussion of believable companions, but an ungrounded opening and the Mario detour undercut the original point."
+    }
+  ]
+}

@@ -1,0 +1,192 @@
+{
+  "pairs": 15,
+  "nli_accuracy": 0.8666666666666667,
+  "lexical_accuracy": 0.3333333333333333,
+  "results": [
+    {
+      "id": "e-cause",
+      "expected": "entailment",
+      "predicted": "entailment",
+      "scores": {
+        "contradiction": 0.00038206901271489827,
+        "entailment": 0.9915470179403703,
+        "neutral": 0.008070913046914735
+      },
+      "lexical_baseline": "neutral",
+      "latency_ms": 13.63
+    },
+    {
+      "id": "e-both-parts",
+      "expected": "entailment",
+      "predicted": "entailment",
+      "scores": {
+        "contradiction": 0.003002687406620356,
+        "entailment": 0.9823475338105319,
+        "neutral": 0.014649778782847745
+      },
+      "lexical_baseline": "neutral",
+      "latency_ms": 12.758
+    },
+    {
+      "id": "e-qualified",
+      "expected": "entailment",
+      "predicted": "entailment",
+      "scores": {
+        "contradiction": 0.00026933550277137775,
+        "entailment": 0.8974591693457621,
+        "neutral": 0.10227149515146647
+      },
+      "lexical_baseline": "neutral",
+      "latency_ms": 13.322
+    },
+    {
+      "id": "e-scope",
+      "expected": "entailment",
+      "predicted": "entailment",
+      "scores": {
+        "contradiction": 0.1706003816826142,
+        "entailment": 0.6599923944035312,
+        "neutral": 0.16940722391385443
+      },
+      "lexical_baseline": "entailment",
+      "latency_ms": 12.034
+    },
+    {
+      "id": "e-chronology",
+      "expected": "entailment",
+      "predicted": "entailment",
+      "scores": {
+        "contradiction": 0.07585119387127534,
+        "entailment": 0.9102252528947644,
+        "neutral": 0.013923553233960296
+      },
+      "lexical_baseline": "entailment",
+      "latency_ms": 11.576
+    },
+    {
+      "id": "n-missing-cost",
+      "expected": "neutral",
+      "predicted": "neutral",
+      "scores": {
+        "contradiction": 0.00038554170128642036,
+        "entailment": 0.001118119582807751,
+        "neutral": 0.9984963387159058
+      },
+      "lexical_baseline": "neutral",
+      "latency_ms": 10.802
+    },
+    {
+      "id": "n-missing-cause",
+      "expected": "neutral",
+      "predicted": "neutral",
+      "scores": {
+        "contradiction": 0.0022059402064758694,
+        "entailment": 0.004304959996044835,
+        "neutral": 0.9934890997974792
+      },
+      "lexical_baseline": "neutral",
+      "latency_ms": 10.685
+    },
+    {
+      "id": "n-hedge",
+      "expected": "neutral",
+      "predicted": "neutral",
+      "scores": {
+        "contradiction": 0.00282454582745324,
+        "entailment": 0.09310781699569334,
+        "neutral": 0.9040676371768535
+      },
+      "lexical_baseline": "entailment",
+      "latency_ms": 10.724
+    },
+    {
+      "id": "n-scope",
+      "expected": "neutral",
+      "predicted": "neutral",
+      "scores": {
+        "contradiction": 0.4398685058974157,
+        "entailment": 0.08383095194816918,
+        "neutral": 0.47630054215441525
+      },
+      "lexical_baseline": "neutral",
+      "latency_ms": 10.213
+    },
+    {
+      "id": "n-topical-distractor",
+      "expected": "neutral",
+      "predicted": "entailment",
+      "scores": {
+        "contradiction": 0.09492562172098003,
+        "entailment": 0.7987130465871705,
+        "neutral": 0.10636133169184958
+      },
+      "lexical_baseline": "entailment",
+      "latency_ms": 11.46
+    },
+    {
+      "id": "c-denied",
+      "expected": "contradiction",
+      "predicted": "contradiction",
+      "scores": {
+        "contradiction": 0.99418302999822,
+        "entailment": 0.0013895997889223285,
+        "neutral": 0.004427370212857672
+      },
+      "lexical_baseline": "entailment",
+      "latency_ms": 10.452
+    },
+    {
+      "id": "c-number",
+      "expected": "contradiction",
+      "predicted": "contradiction",
+      "scores": {
+        "contradiction": 0.9885569671584051,
+        "entailment": 0.0021579653935001925,
+        "neutral": 0.00928506744809458
+      },
+      "lexical_baseline": "entailment",
+      "latency_ms": 9.753
+    },
+    {
+      "id": "c-qualifier",
+      "expected": "contradiction",
+      "predicted": "contradiction",
+      "scores": {
+        "contradiction": 0.9941834745204056,
+        "entailment": 0.0013129564557469292,
+        "neutral": 0.004503569023847495
+      },
+      "lexical_baseline": "entailment",
+      "latency_ms": 9.915
+    },
+    {
+      "id": "c-reversal",
+      "expected": "contradiction",
+      "predicted": "entailment",
+      "scores": {
+        "contradiction": 0.1808425849073054,
+        "entailment": 0.8008330859490129,
+        "neutral": 0.018324329143681563
+      },
+      "lexical_baseline": "entailment",
+      "latency_ms": 10.608
+    },
+    {
+      "id": "c-duration",
+      "expected": "contradiction",
+      "predicted": "contradiction",
+      "scores": {
+        "contradiction": 0.9824869708743412,
+        "entailment": 0.0036719541427203844,
+        "neutral": 0.013841074982938368
+      },
+      "lexical_baseline": "entailment",
+      "latency_ms": 10.971
+    }
+  ],
+  "load_seconds": 0.813,
+  "peak_process_rss_mib": 447.01,
+  "provider": "CPUExecutionProvider",
+  "dedicated_gpu_used": false,
+  "limitation": "Annotated claims only; no hook ranking or editorial quality claim."
+}

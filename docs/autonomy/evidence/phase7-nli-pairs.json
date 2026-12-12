@@ -1,0 +1,107 @@
+[
+  {
+    "id": "e-cause",
+    "premise": "The cooling fan stopped because its connector came loose. The technicians reattached it and the fan restarted.",
+    "hypothesis": "A loose connector caused the fan to stop.",
+    "label": "entailment",
+    "rationale": "The speaker explicitly identifies the cause."
+  },
+  {
+    "id": "e-both-parts",
+    "premise": "The upgrade cost $240. The crew finished fitting it in two hours.",
+    "hypothesis": "The upgrade cost $240 and took two hours to install.",
+    "label": "entailment",
+    "rationale": "The premise answers both the cost and installation-time parts."
+  },
+  {
+    "id": "e-qualified",
+    "premise": "The host said the patch might reduce stuttering on older laptops but had no evidence from newer laptops.",
+    "hypothesis": "The host cautiously suggested a possible reduction in stuttering on older laptops.",
+    "label": "entailment",
+    "rationale": "The claim retains the possibility and the device scope."
+  },
+  {
+    "id": "e-scope",
+    "premise": "The study enrolled adults aged 18 to 25. Of those adults, 60 percent preferred the quieter setting.",
+    "hypothesis": "The reported 60 percent applied to study participants aged 18 to 25.",
+    "label": "entailment",
+    "rationale": "The denominator is the study group, not the general population."
+  },
+  {
+    "id": "e-chronology",
+    "premise": "The team chose the fabric after reviewing the test results, then ordered the first production batch.",
+    "hypothesis": "The fabric was chosen before the first production batch was ordered.",
+    "label": "entailment",
+    "rationale": "Source explicitly orders the two events."
+  },
+  {
+    "id": "n-missing-cost",
+    "premise": "The crew installed the upgrade in two hours and tested it that afternoon.",
+    "hypothesis": "The upgrade cost $240 and took two hours to install.",
+    "label": "neutral",
+    "rationale": "Only the time component is supported."
+  },
+  {
+    "id": "n-missing-cause",
+    "premise": "The garden stayed flooded overnight. The gardener checked the drain in the morning.",
+    "hypothesis": "A blocked drain caused the garden to flood.",
+    "label": "neutral",
+    "rationale": "The drain check is reported, but its result and causal link are absent."
+  },
+  {
+    "id": "n-hedge",
+    "premise": "The producer said the app might ship in March if the reliability tests pass.",
+    "hypothesis": "The app will ship in March.",
+    "label": "neutral",
+    "rationale": "The possible shipment is conditional and its outcome is unconfirmed."
+  },
+  {
+    "id": "n-scope",
+    "premise": "Of 25 adult volunteers in the pilot, 15 preferred the quiet setting.",
+    "hypothesis": "Most people prefer the quiet setting.",
+    "label": "neutral",
+    "rationale": "The premise establishes a pilot result only."
+  },
+  {
+    "id": "n-topical-distractor",
+    "premise": "The guest says the batteries were replaced on Friday because they were old. The camera stopped working on Monday.",
+    "hypothesis": "The camera stopped working because the batteries were old.",
+    "label": "neutral",
+    "rationale": "A causal reason is given for replacement, not for camera failure."
+  },
+  {
+    "id": "c-denied",
+    "premise": "The organizer says the event was postponed only because the venue lost power. The rain was not a factor.",
+    "hypothesis": "Rain caused the event to be postponed.",
+    "label": "contradiction",
+    "rationale": "The source directly denies the proposed cause."
+  },
+  {
+    "id": "c-number",
+    "premise": "The speaker says the replacement cost $240, not $420.",
+    "hypothesis": "The replacement cost $420.",
+    "label": "contradiction",
+    "rationale": "The stated cost directly excludes the submitted value."
+  },
+  {
+    "id": "c-qualifier",
+    "premise": "Only the prototype was waterproof. The production unit was explicitly not waterproof.",
+    "hypothesis": "The production unit was waterproof.",
+    "label": "contradiction",
+    "rationale": "The source attributes the feature to the prototype and explicitly denies it for production."
+  },
+  {
+    "id": "c-reversal",
+    "premise": "The shipment left before the approval was received.",
+    "hypothesis": "Approval was received before the shipment left.",
+    "label": "contradiction",
+    "rationale": "The claim reverses the stated event order."
+  },
+  {
+    "id": "c-duration",
+    "premise": "The host reports that installation took exactly two hours and that it did not require any additional work afterward.",
+    "hypothesis": "Installation took four hours.",
+    "label": "contradiction",
+    "rationale": "The explicit duration is incompatible with the claim."
+  }
+]

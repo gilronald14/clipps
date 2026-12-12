@@ -1,0 +1,16 @@
+# Phase 12 checkpoint
+
+The approved studio HTML remains unchanged. Setup and the in-place update create a Desktop shortcut named CLIPPS. It uses the preview's existing Python environment, applies the offline settings, and opens the root studio. The server takes its loopback bind before recovering jobs. A second launch opens the root only after identifying the running CLIPPS instance for that project directory.
+
+The editorial increment compares two already authorized human recordings. For reliable single-subject shots, the crop can use a taller, sharp portion of the portrait frame while respecting the existing face-fit check and a 3.2× vertical enlargement limit at 1080p for accepted source heights. Missing or ambiguous subjects retain the conservative fallback. Dialogue stays in source order. The story screen disregards conversational lead-ins for scoring only and rejects clear dependency or incomplete opening signals.
+
+Existing caption timing, motion graphics, licensed asset eligibility, music and dialogue normalization remain applicable under the editorial plan. No training or hosted model dependency was added. The [Hermes handover](../HERMES_HANDOVER.md) covers replay and evidence practices.
+
+## Verified render review
+
+- The [review archive](https://chatgpt.com/library?file_id=libfile_a0e4b6d0d80881918be849df15f9258e&account_id=personal) retains prior, framing-only and candidate results, with source intervals, hashes and audio metadata. Four final candidate MP4s passed complete FFmpeg decoding. The podcast delivered two of three requested clips and the interview delivered two of two. Candidate integrated loudness was −16.01 to −16.04 LUFS.
+- The controlled podcast comparison used identical source intervals and framing evidence. The sharp frame grew from 58% to 60% of portrait height while keeping the face margins. A matched five-second frame showed a modest change. The interview used an 80% sharp area on confident 480p shots, with wider and full-image fallback on ambiguous shots. Its prior and current runs also chose different intervals, so they are general editorial comparisons.
+- Review rejected two prior podcast openings for relying on earlier dialogue. The new selections moved to different source intervals, but the newer podcast outputs still have contextual or garbled openings. Interview clips still need a full sound-on editorial review. These results do not establish professional quality or an improvement in audience retention. No new B-roll, music, graphics, sound effects or color treatments were accepted in this increment.
+- The installed E: preview passed an updater dry run. The local duplicate-launch test confirmed the root URL and verified that the second process did not recover jobs. A real Desktop click after applying the update and the disconnected browser check remain physical acceptance steps.
+
+Windows and Linux [CI](https://github.com/gilronald14/clipps/actions/runs/48200310227) passed for implementation commit `8e2d7f8`. Windows ran 62 regression tests and verified the Desktop link, in-place update preservation, and post-update browser workflow. Use the [Windows preview update ZIP and checksum](https://github.com/gilronald14/clipps/actions/runs/48200310227/artifacts/16235274182) with the existing preview updater.
