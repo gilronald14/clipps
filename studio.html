@@ -67,6 +67,16 @@ dialog{width:min(540px,calc(100vw - 30px));max-height:90vh;background:var(--pane
 <dialog id="settings" aria-labelledby="settings-title"><div class="dialog-head"><h2 id="settings-title">Settings</h2><button data-close="settings">Close</button></div>
   <div class="form-grid"><label>Editing mode<select id="mode"><option value="analyze">Smart editing</option><option value="scan">Signal-only editing</option></select></label>
     <label>Content type<select id="profile"><option value="auto">Automatically detect</option><option value="interview">Interview</option><option value="podcast">Podcast</option></select></label>
+    <details id="memory"><summary>Editorial memory</summary>
+      <div id="memoryList" class="form-grid"></div>
+      <div class="actions">
+        <button id="memoryToggle">Pause personalization</button>
+        <button id="memoryExport">Export memory</button>
+        <button id="memoryRestore">Restore memory</button>
+      </div>
+      <input id="memoryFile" type="file" accept=".json,application/json" hidden>
+      <p id="memoryStatus" role="status"></p>
+    </details>
     <a class="button settings-link" href="/editor">Advanced editor</a>
   </div>
 </dialog>
@@ -353,6 +363,83 @@ $('resume').onclick = handle(async () => {
 });
 $('backHome').onclick = () => { jobId = undefined; home(); };
 $('another').onclick = reset;
+let memory;
+const preferenceNames = {captions:'Caption style', caption_scale:'Caption size', graphics:'Graphics',
+  graphics_style:'Graphic treatment', background:'Background', framing:'Framing', music:'Music', b_roll:'Cutaways'};
+const describe = (key, value) => (preferenceNames[key] || key) + ': ' + String(value).replaceAll('_', ' ');
+async function memoryChange(body) {
+  await api('editorial-memory', body, '');
+  await showMemory();
+}
+function memoryButton(label, click) {
+  const button = node('button', label);
+  button.onclick = handle(click, 'memoryStatus');
+  return button;
+}
+async function showMemory() {
+  memory = await api('editorial-memory', undefined, '');
+  const list = $('memoryList');
+  list.replaceChildren();
+  for (const [profile, entry] of Object.entries(memory.registry.profiles)) {
+    for (const [key, value] of Object.entries(entry.changes)) {
+      const item = node('div');
+      const details = node('details');
+      const evidence = (entry.evidence || []).filter(row => row.changes?.[key] === value ||
+        (row.approved_proposal?.key === key && row.approved_proposal.value === value));
+      details.append(node('summary', 'Approved · ' + profile + ' · ' + describe(key, value)));
+      for (const row of evidence) {
+        const refs = row.approved_proposal?.evidence || [row];
+        for (const ref of refs) {
+          const matches = memory.history.filter(h => h.job === ref.job && h.project === ref.project);
+          const review = matches.find(h => h.id === (ref.feedback || ref.id));
+          details.append(node('p', (review?.rating ? review.rating + '/5 · ' : '') +
+            (review?.note || ref.note || 'Approved on delivery ' + ref.job)));
+        }
+      }
+      item.append(details, memoryButton('Reset preference', () => memoryChange({action:'remove', profile, key})));
+      list.append(item);
+    }
+  }
+  for (const p of memory.proposals) {
+    const details = node('details');
+    details.append(node('summary', 'Proposed · ' + p.profile + ' · ' + describe(p.key, p.value)),
+      node('p', p.confidence + ' across ' + p.recordings + ' recordings.'));
+    for (const e of p.evidence) details.append(node('p',
+      'Delivery ' + e.job + (e.rating_before && e.rating ? ' · ' + e.rating_before + ' → ' + e.rating + '/5' : '')));
+    details.append(memoryButton('Approve preference', () => memoryChange({action:'approve', id:p.id})),
+      memoryButton('Dismiss suggestion', () => memoryChange({action:'dismiss', id:p.id})));
+    list.append(details);
+  }
+  if (!list.childNodes.length) list.append(node('p', 'No approved preferences or suggestions yet.'));
+  const recent = node('details');
+  recent.append(node('summary', 'Feedback history · ' + memory.history.length));
+  for (const row of memory.history.slice(-12).reverse()) {
+    recent.append(node('p', [row.profile, row.status, row.rating_meaning, row.note, ...(row.unhandled || [])]
+      .filter(Boolean).join(' · ')));
+  }
+  list.append(recent);
+  $('memoryToggle').textContent = memory.registry.paused ? 'Resume personalization' : 'Pause personalization';
+}
+$('memory').ontoggle = handle(async () => { if ($('memory').open) await showMemory(); }, 'memoryStatus');
+$('memoryToggle').onclick = handle(async () => {
+  await memoryChange({action:memory?.registry.paused ? 'resume' : 'pause'});
+}, 'memoryStatus');
+$('memoryExport').onclick = handle(async () => {
+  await showMemory();
+  const href = URL.createObjectURL(new Blob([JSON.stringify(memory, null, 2)], {type:'application/json'}));
+  const link = node('a');
+  link.href = href;
+  link.download = 'CLIPPS-editorial-memory.json';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(href), 1000);
+}, 'memoryStatus');
+$('memoryRestore').onclick = () => $('memoryFile').click();
+$('memoryFile').onchange = handle(async () => {
+  const file = $('memoryFile').files[0];
+  $('memoryFile').value = '';
+  if (file && confirm('Replace approved content-type settings with this backup? Existing feedback will be retained.'))
+    await memoryChange({action:'restore', document:JSON.parse(await file.text())});
+}, 'memoryStatus');
 $('settingsButton').onclick = () => $('settings').showModal();
 $('historyButton').onclick = handle(async () => {
   const list = await api('list', undefined, '');

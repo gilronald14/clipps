@@ -95,11 +95,11 @@ jobs:
           path: preview-package/
           if-no-files-found: error
 
-      - name: Check out the approved Phase 19 updater baseline
+      - name: Check out the approved Phase 21 updater baseline
         if: runner.os == 'Windows'
         uses: actions/checkout@v4
         with:
-          ref: f81169d458fc14bc6fe94797ba56af55001728b7
+          ref: 483cf84b6b0e95f015e9ffa0915e7f88a0fce7c4
           path: approved-baseline
 
       - name: Upgrade the approved preview baseline and replay its browser workflow
@@ -201,6 +201,9 @@ jobs:
             Pop-Location
           }
           Get-ChildItem -LiteralPath $backup.FullName -File | Copy-Item -Destination $preview -Force
+          if (!(Test-Path (Join-Path $backup.FullName 'editorial_memory.py'))) {
+            Remove-Item -LiteralPath (Join-Path $preview 'editorial_memory.py') -ErrorAction SilentlyContinue
+          }
           if ((Get-FileHash -LiteralPath $launcher).Hash -ne $oldLauncher) {
             throw 'Rollback did not restore the original launcher.'
           }
@@ -208,7 +211,7 @@ jobs:
             throw 'Rollback changed protected preview files.'
           }
           & powershell.exe -NoProfile -File $launcher -VerifyOnly
-          if ($LASTEXITCODE) { throw 'The rolled-back Phase 19 installation failed verification.' }
+          if ($LASTEXITCODE) { throw 'The rolled-back Phase 21 installation failed verification.' }
 
       - uses: actions/upload-artifact@v4
         if: always() && runner.os == 'Windows'

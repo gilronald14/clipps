@@ -19,6 +19,7 @@ import offline_scan
 import composition
 import editorial
 import editorial_director
+import editorial_memory
 import story
 import story_hooks
 import editorial_assets
@@ -363,10 +364,10 @@ def start(pid, action, clip_ids=None, language='auto', model='base', count=7, mi
         if action == 'auto':
             opts.update(mode=mode, language=language, model=model)
             registry = global_preferences()
-            if registry['enabled']:
+            if registry['enabled'] and not registry.get('paused'):
                 opts.update(registry['profiles'].get(profile, {}).get('changes', {}))
             preferences = folder(pid) / 'editorial-preferences.json'
-            if preferences.exists():
+            if preferences.exists() and not registry.get('paused'):
                 saved = json.loads(preferences.read_text(encoding='utf-8'))
                 opts.update(saved.get(profile, {}))
             if revision_of:
@@ -952,6 +953,13 @@ def api(handler, method, route, query):
                 handler._send(200, sorted(result, key=lambda p: p['updated'], reverse=True))
             elif op == 'preferences':
                 handler._send(200, global_preferences())
+            elif op == 'editorial-memory':
+                with LOCK:
+                    registry = global_preferences()
+                    rows = editorial_memory.history(DATA)
+                    archive = editorial_memory.read(DATA / 'editorial-memory-imports.json', [])
+                    handler._send(200, dict(schema=1, registry=registry, history=rows + archive,
+                                            proposals=editorial_memory.proposals(rows, registry)))
             elif op == 'project':
                 handler._send(200, load(pid))
             elif op == 'download':
@@ -1006,6 +1014,52 @@ def api(handler, method, route, query):
                         result['enabled'] = action == 'enable'
                     else:
                         raise ValueError('Choose enable, disable or reset')
+                    atomic(DATA / 'global-editorial-preferences.json', result)
+            elif op == 'editorial-memory':
+                with LOCK:
+                    result = global_preferences()
+                    action = body.get('action')
+                    if action == 'pause':
+                        result['paused'] = True
+                    elif action == 'resume':
+                        result['paused'] = False
+                    elif action == 'remove':
+                        entry = result['profiles'].get(body.get('profile'), {})
+                        entry.get('changes', {}).pop(body.get('key'), None)
+                    elif action in ('approve', 'dismiss'):
+                        proposals = editorial_memory.proposals(editorial_memory.history(DATA), result)
+                        proposal = next((p for p in proposals if p['id'] == body.get('id')), None)
+                        if proposal is None:
+                            raise ValueError('This suggestion is no longer available')
+                        if action == 'dismiss':
+                            result.setdefault('dismissed', []).append(proposal['id'])
+                        else:
+                            entry = result['profiles'].setdefault(proposal['profile'],
+                                                                 {'changes': {}, 'evidence': []})
+                            entry['changes'][proposal['key']] = proposal['value']
+                            entry['evidence'].append({'approved_proposal': proposal})
+                            result['enabled'] = True
+                    elif action == 'restore':
+                        document = body.get('document')
+                        result = editorial_memory.restore_registry(document)
+                        incoming = document.get('history', [])
+                        if not isinstance(incoming, list) or not all(isinstance(row, dict) for row in incoming):
+                            raise ValueError('Invalid feedback history')
+                        # Imported audit rows are viewable and exportable, but cannot vote.
+                        path = DATA / 'editorial-memory-imports.json'
+                        old_rows = editorial_memory.read(path, [])
+                        keys = {(row.get('project'), row.get('job'), row.get('id'))
+                                for row in old_rows + editorial_memory.history(DATA)}
+                        for row in incoming:
+                            key = tuple(row.get(k) for k in ('project', 'job', 'id'))
+                            if not all(isinstance(item, str) and len(item) <= 64 for item in key):
+                                raise ValueError('Invalid feedback identifier')
+                            if key not in keys:
+                                old_rows.append(row)
+                                keys.add(key)
+                        atomic(path, old_rows)
+                    else:
+                        raise ValueError('Unknown editorial memory operation')
                     atomic(DATA / 'global-editorial-preferences.json', result)
             elif op == 'feedback':
                 with LOCK:
