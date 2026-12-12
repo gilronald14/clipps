@@ -1,5 +1,7 @@
 # CLIPPS continuation for Hermes
 
+For local personalization, start at the [Phase 22 checkpoint](evidence/phase22-checkpoint.md). It covers the evidence gates, ratings, explicit approval, supported scopes, restore, the Windows update and rollback, and the complete render experiment. Preserve the [owner-accepted Phase 21 fallback](https://github.com/gilronald14/clipps/tree/release/phase21-recovery). Keep preference inference advisory and the renderer constrained by source evidence. The next release gate is physical Phase 22 acceptance and independent sound-on review.
+
 Work on draft PR [#3](https://github.com/gilronald14/clipps/pull/3), branch `dev/autonomous-studio`. Read the [operating playbook](OPERATING_PLAYBOOK.md) and [Phase 20 checkpoint](evidence/phase20-checkpoint.md) before changing code. The stable [Phase 19 recovery branch](https://github.com/gilronald14/clipps/tree/release/phase19-recovery) points to the [verified consolidated candidate](evidence/phase19-checkpoint.md). The [Phase 18](https://github.com/gilronald14/clipps/tree/release/phase18-recovery), [Phase 17](https://github.com/gilronald14/clipps/tree/release/phase17-recovery) and [Phase 16](https://github.com/gilronald14/clipps/tree/release/phase16-recovery) branches preserve prior candidates. Ronald approved the Phase 11 automatic studio. Preserve that interface, the existing E: installation, model caches, project history and preferences. Use the existing Python, FFmpeg and local models. CLIPPS must function without a paid service or a Hermes connection.
 
 ## Running and updating
