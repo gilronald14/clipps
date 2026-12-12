@@ -400,6 +400,16 @@ async function showMemory() {
       list.append(item);
     }
   }
+  for (const [project, scopes] of Object.entries(memory.project_preferences)) {
+    for (const [profile, changes] of Object.entries(scopes)) {
+      for (const [key, value] of Object.entries(changes)) {
+        const item = node('div');
+        item.append(node('p', 'Project ' + project.slice(0, 8) + ' · ' + profile + ' · ' + describe(key, value)),
+          memoryButton('Reset project preference', () => memoryChange({action:'remove', project, profile, key})));
+        list.append(item);
+      }
+    }
+  }
   for (const p of memory.proposals) {
     const details = node('details');
     details.append(node('summary', 'Proposed · ' + p.profile + ' · ' + describe(p.key, p.value)),

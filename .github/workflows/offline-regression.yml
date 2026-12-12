@@ -142,6 +142,10 @@ jobs:
             Pop-Location
           }
           $project = Join-Path $preview "data/$projectId/project.json"
+          $legacyFeedbackDir = Join-Path $preview "data/$projectId/legacy-delivery"
+          New-Item -ItemType Directory -Path $legacyFeedbackDir | Out-Null
+          $legacyFeedback = Join-Path $legacyFeedbackDir 'feedback.json'
+          Set-Content -LiteralPath $legacyFeedback -Value '[{"id":"legacy","rating":2,"note":"Use less blur"}]'
           $preferences = Join-Path $preview 'data/global-editorial-preferences.json'
           Set-Content -LiteralPath $preferences -Value '{"enabled":true,"profiles":{"podcast":{"changes":{"graphics":"off"},"evidence":[]}}}'
           $speechModel = Get-ChildItem -LiteralPath (Join-Path $preview 'hf-home') -Recurse -Filter 'model.bin' -File |
@@ -154,6 +158,7 @@ jobs:
             $project
             $env:CLIPPS_UPGRADE_FIXTURE
             $preferences
+            $legacyFeedback
             $desktopLink
             (Join-Path $preview 'preview-settings.json')
             (Join-Path $preview '.venv/Scripts/python.exe')

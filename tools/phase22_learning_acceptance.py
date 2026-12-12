@@ -133,12 +133,21 @@ def exercise(first_source, second_source, out, root):
                 page.get_by_text('Editorial memory', exact=True).click()
                 expect(page.get_by_text('Approved · interview · Caption style: progressive')).to_be_visible()
                 page.screenshot(path=str(out / '04-memory-after-restart.png'))
+                export_state = json.loads(urlopen(url + '/api/workspace/editorial-memory').read())
+                assert any(row.get('rating') == 5 and row.get('rating_before') == 2
+                           for row in export_state['history'])
+                backup = out / 'editorial-memory.json'
+                backup.write_text(json.dumps(export_state), encoding='utf-8')
                 page.get_by_role('button', name='Pause personalization').click()
                 expect(page.get_by_role('button', name='Resume personalization')).to_be_visible()
                 page.get_by_role('button', name='Reset preference').click()
                 expect(page.get_by_text('No approved preferences or suggestions yet.')).to_be_visible()
                 persisted = json.loads(registry.read_text(encoding='utf-8'))
                 assert persisted['paused'] and not persisted['profiles']['interview']['changes']
+                page.once('dialog', lambda prompt: prompt.accept())
+                page.locator('#memoryFile').set_input_files(str(backup))
+                expect(page.get_by_text('Approved · interview · Caption style: progressive')).to_be_visible()
+                assert json.loads(registry.read_text(encoding='utf-8'))['profiles']['interview']['changes']['captions'] == 'progressive'
                 browser.close()
         finally:
             process.terminate()

@@ -959,7 +959,8 @@ def api(handler, method, route, query):
                     rows = editorial_memory.history(DATA)
                     archive = editorial_memory.read(DATA / 'editorial-memory-imports.json', [])
                     handler._send(200, dict(schema=1, registry=registry, history=rows + archive,
-                                            proposals=editorial_memory.proposals(rows, registry)))
+                                            proposals=editorial_memory.proposals(rows, registry),
+                                            project_preferences=editorial_memory.project_preferences(DATA)))
             elif op == 'project':
                 handler._send(200, load(pid))
             elif op == 'download':
@@ -1024,8 +1025,15 @@ def api(handler, method, route, query):
                     elif action == 'resume':
                         result['paused'] = False
                     elif action == 'remove':
-                        entry = result['profiles'].get(body.get('profile'), {})
-                        entry.get('changes', {}).pop(body.get('key'), None)
+                        if body.get('project'):
+                            load(body['project'])
+                            path = folder(body['project']) / 'editorial-preferences.json'
+                            choices = editorial_memory.read(path, {})
+                            choices.get(body.get('profile'), {}).pop(body.get('key'), None)
+                            atomic(path, choices)
+                        else:
+                            entry = result['profiles'].get(body.get('profile'), {})
+                            entry.get('changes', {}).pop(body.get('key'), None)
                     elif action in ('approve', 'dismiss'):
                         proposals = editorial_memory.proposals(editorial_memory.history(DATA), result)
                         proposal = next((p for p in proposals if p['id'] == body.get('id')), None)
@@ -1042,6 +1050,7 @@ def api(handler, method, route, query):
                     elif action == 'restore':
                         document = body.get('document')
                         result = editorial_memory.restore_registry(document)
+                        restored_projects = editorial_memory.restore_projects(DATA, document)
                         incoming = document.get('history', [])
                         if not isinstance(incoming, list) or not all(isinstance(row, dict) for row in incoming):
                             raise ValueError('Invalid feedback history')
@@ -1058,6 +1067,8 @@ def api(handler, method, route, query):
                                 old_rows.append(row)
                                 keys.add(key)
                         atomic(path, old_rows)
+                        for preference_path, scopes in restored_projects.items():
+                            atomic(preference_path, scopes)
                     else:
                         raise ValueError('Unknown editorial memory operation')
                     atomic(DATA / 'global-editorial-preferences.json', result)

@@ -28,6 +28,7 @@ class EditorialMemoryTests(unittest.TestCase):
         self.assertEqual(self.proposals(review(), review(11, revision_changes={})), [])
         self.assertEqual(self.proposals(review(), review(11, scope='clip')), [])
         self.assertEqual(self.proposals(review(), review(11, status='rejected')), [])
+        self.assertEqual(self.proposals(review(), review(11, rating=1)), [])
         self.assertEqual(self.proposals(review(), review(11, profile='podcast')), [])
         self.assertEqual(self.proposals(review(), review(11, revision_changes={'captions': 'plain'})), [])
         self.assertEqual(self.proposals(review(), review(11, revision_changes={

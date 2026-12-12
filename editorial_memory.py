@@ -2,7 +2,7 @@
 import json
 from pathlib import Path
 
-PROFILES = ('interview', 'podcast', 'auto', 'gameplay', 'tutorial', 'vlog')
+PROFILES = ('interview', 'podcast', 'auto', 'gameplay', 'tutorial', 'livestream', 'vlog')
 VALUES = {
     'captions': ('plain', 'word', 'progressive'), 'caption_scale': (.8, 1.2),
     'graphics': ('off',), 'graphics_style': ('detailed_translation',),
@@ -34,7 +34,7 @@ def clip_details(job, index):
         'interval': [e.get('start'), e.get('end')], 'reason': e.get('reason'),
         'render': e.get('render', {}), 'enhancements': e.get('enhancements', {}),
         'caption_qc': m.get('caption_qc'), 'audio_qc': m.get('final_audio'),
-        'duration': m.get('duration'), 'qc_repairs': m.get('repairs', []),
+        'duration': m.get('duration'), 'editorial_qc': m.get('editorial_qc', {}),
     }
 
 
@@ -87,7 +87,11 @@ def proposals(rows, registry):
         source = (size, round(duration, 1))
         settings = votes.setdefault((profile, key), {})
         group = settings.setdefault(source, [])
-        group.append((value, row['status'], row))
+        before, after = row.get('rating_before'), row.get('rating')
+        status = row['status']
+        if status == 'approved' and type(before) is int and type(after) is int and after < before:
+            status = 'rating_declined'
+        group.append((value, status, row))
     result = []
     for (profile, key), sources in votes.items():
         if key in registry['profiles'].get(profile, {}).get('changes', {}):
@@ -134,3 +138,26 @@ def restore_registry(document):
         raise ValueError('Invalid dismissed suggestions')
     return dict(enabled=incoming['enabled'], paused=incoming.get('paused', False),
                 profiles=profiles, dismissed=dismissed)
+
+def project_preferences(root):
+    return {path.parent.name: read(path, {})
+            for path in sorted(root.glob('*/editorial-preferences.json'))}
+
+
+def restore_projects(root, document):
+    settings = document.get('project_preferences', {})
+    if not isinstance(settings, dict):
+        raise ValueError('Invalid project preferences')
+    allowed = {p.parent.name: p.parent / 'editorial-preferences.json'
+               for p in root.glob('*/project.json')}
+    restored = {}
+    for project, scopes in settings.items():
+        if not isinstance(scopes, dict):
+            raise ValueError('Invalid project preference profile')
+        for profile, changes in scopes.items():
+            if profile not in PROFILES or not isinstance(changes, dict) or not all(
+                    valid(key, value) for key, value in changes.items()):
+                raise ValueError('Unknown project preference')
+        if project in allowed:
+            restored[allowed[project]] = scopes
+    return restored
