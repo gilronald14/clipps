@@ -299,6 +299,10 @@ async function feedback(verdict) {
       const limitations = history.at(-1).unhandled || [];
       $('feedbackLimitations').textContent = limitations.join(' ');
       $('feedbackLimitations').hidden = !limitations.length;
+      if (history.at(-1).status === 'unresolved') {
+        say('Feedback saved. No revision was generated.', 'feedbackStatus');
+        return;
+      }
       const change = await api('auto', {...job.options, revision_of:job.id, feedback_id:history.at(-1).id});
       project.jobs.push(change);
       updateFeedback();

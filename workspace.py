@@ -1098,7 +1098,7 @@ def api(handler, method, route, query):
                                 if card.get('layout') == 'panel')
                         except (OSError, ValueError, KeyError, IndexError, TypeError):
                             pass
-                    result = editorial.feedback(path, body, graphics_kinds=graphics_kinds)
+                    result = editorial.feedback(path, body, graphics_kinds=graphics_kinds, retain_unresolved=True)
                     result[-1].update(project=pid, version=job['id'], recorded_at=time.time(),
                                       technical_verification='completed' if job['state'] == 'completed' else job['state'])
                     atomic(path, result)

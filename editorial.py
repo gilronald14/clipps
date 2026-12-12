@@ -275,7 +275,7 @@ def artifact_valid(dest, event):
         return False
 
 
-def feedback(path, body, *, graphics_kinds=()):
+def feedback(path, body, *, graphics_kinds=(), retain_unresolved=False):
     verdict = body.get('verdict')
     if verdict not in ('keep', 'revise', 'reject'):
         raise ValueError('Choose approve, revise or reject')
@@ -329,7 +329,11 @@ def feedback(path, body, *, graphics_kinds=()):
             changes['graphics_style'] = 'detailed_translation'
         else:
             unhandled.append('Creative graphics redesign is not yet supported for this clip; the original comment is retained.')
-    if verdict == 'revise' and not changes:
+    unresolved = verdict == 'revise' and not changes
+    if unresolved and retain_unresolved:
+        if not unhandled:
+            unhandled.append('No supported editing change was identified. The feedback is retained for review.')
+    elif unresolved:
         if unhandled:
             raise ValueError(unhandled[0].replace('; the original comment is retained', ''))
         raise ValueError('Try a supported correction such as “word by word captions”, “captions are too large”, or “use the full frame.”')
@@ -343,7 +347,7 @@ def feedback(path, body, *, graphics_kinds=()):
     history.append(dict(id=uuid.uuid4().hex, verdict=verdict, note=note, rating=rating,
                         clip=body['clip'], timestamp=body.get('timestamp'),
                         scope=scope,
-                        changes=changes, unhandled=unhandled, status={'keep': 'approved', 'reject': 'rejected',
-                                                 'revise': 'proposed'}[verdict]))
+                        changes=changes, unhandled=unhandled, status='unresolved' if unresolved else {
+                            'keep': 'approved', 'reject': 'rejected', 'revise': 'proposed'}[verdict]))
     return history
 

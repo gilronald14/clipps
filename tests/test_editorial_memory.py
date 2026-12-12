@@ -2,6 +2,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import editorial
 import editorial_memory as memory
 
 
@@ -49,6 +50,15 @@ class EditorialMemoryTests(unittest.TestCase):
         document['registry']['profiles']['interview']['changes']['out_dir'] = '/tmp'
         with self.assertRaises(ValueError):
             memory.restore_registry(document)
+
+    def test_unsupported_revision_is_retained_when_requested(self):
+        with tempfile.TemporaryDirectory() as folder:
+            note, = editorial.feedback(Path(folder) / 'feedback.json', {
+                'clip': 0, 'verdict': 'revise', 'note': 'Rebuild the visual effects staging',
+            }, retain_unresolved=True)
+            self.assertEqual(note['status'], 'unresolved')
+            self.assertEqual(note['changes'], {})
+            self.assertTrue(note['unhandled'])
 
     def test_history_reads_legacy_feedback_without_rewrite(self):
         with tempfile.TemporaryDirectory() as folder:
