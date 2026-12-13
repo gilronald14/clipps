@@ -83,15 +83,33 @@ def decode(raw, available):
 
 
 def infer(prompt, evidence, max_tokens=96, response_format='json'):
-    request = Request('http://127.0.0.1:11434/api/chat', json.dumps({
-        'model': 'phi4-mini:3.8b-q4_K_M', 'stream': False, 'format': response_format,
-        'messages': [{'role': 'system', 'content': prompt},
-                     {'role': 'user', 'content': json.dumps(evidence)}],
-        'options': {'temperature': 0, 'seed': 23, 'num_ctx': 1024, 'num_predict': max_tokens},
-    }).encode(), {'Content-Type': 'application/json'})
+    messages = [{'role': 'system', 'content': prompt},
+                {'role': 'user', 'content': json.dumps(evidence)}]
+    settings = {'temperature': 0, 'seed': 23}
+    provider = os.environ.get('CLIPPS_FEEDBACK_BACKEND', 'ollama')
+    if provider == 'llama.cpp':
+        url = 'http://127.0.0.1:8080/v1/chat/completions'
+        format_option = {'type': 'json_object'}
+        if isinstance(response_format, dict):
+            format_option['schema'] = response_format
+        body = dict(settings, model='clipps-feedback', stream=False, messages=messages,
+                    response_format=format_option, max_tokens=max_tokens)
+    elif provider == 'ollama':
+        url = 'http://127.0.0.1:11434/api/chat'
+        body = dict(model='phi4-mini:3.8b-q4_K_M', stream=False, format=response_format,
+                    messages=messages, options=dict(settings, num_ctx=1024, num_predict=max_tokens))
+    else:
+        raise ValueError('unknown local feedback backend')
+    request = Request(url, json.dumps(body).encode(), {'Content-Type': 'application/json'})
     with urlopen(request, timeout=30) as response:
         payload = json.loads(response.read(65536))
-    return json.loads(payload['message']['content'])
+    message = payload['choices'][0]['message'] if provider == 'llama.cpp' else payload['message']
+    content = message['content']
+    try:
+        return json.loads(content)
+    except (ValueError, TypeError):
+        trace('unparseable-response', content=content)
+        raise
 
 
 def resolve_caption_conflict(note, result, available):
