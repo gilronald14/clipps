@@ -5,6 +5,15 @@ on:
     branches: [main]
   push:
     branches: [research/phase23-semantic-feedback]
+    paths:
+      - captions_professional.py
+      - editorial.py
+      - editorial_memory.py
+      - workspace.py
+      - studio.html
+      - tests/**
+      - tools/phase23_active_word_acceptance.py
+      - .github/workflows/offline-regression.yml
   workflow_dispatch:
 
 permissions:

@@ -1,0 +1,74 @@
+name: Phase 23B rendered caption inspection
+on:
+  push:
+    branches: [research/phase23-semantic-feedback]
+    paths: ['.github/workflows/phase23-rendered-inspection.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: phase23-active-word-before-after
+          run-id: 49075891828
+          github-token: ${{ github.token }}
+          path: evidence
+      - name: Compare actual caption colors at phone preview scale
+        run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg python3-pil
+          mkdir -p comparison
+          /usr/bin/python3 - <<'PY'
+          import json, subprocess
+          from pathlib import Path
+          from PIL import Image, ImageDraw
+
+          out = Path('comparison')
+          summary_path = next(Path('evidence').rglob('summary.json'))
+          root = summary_path.parent
+          summary = json.loads(summary_path.read_text())
+          width, height = 360, 640
+          strip = width * height * 3
+
+          def frames(name):
+              data = subprocess.check_output([
+                  'ffmpeg', '-v', 'error', '-i', str(root / name),
+                  '-vf', 'fps=4,scale=360:640', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-',
+              ])
+              return [Image.frombytes('RGB', (width, height), data[i:i+strip])
+                      for i in range(0, len(data), strip)]
+
+          def yellow(image):
+              y = round(summary['revision_qc']['position_y_px'] / 3)
+              region = image.crop((0, max(0, y-70), width, y+5))
+              return sum(r > 175 and g > 140 and b < 105 and r > b+90
+                         for r,g,b in region.getdata())
+
+          before = frames('01-original.mp4')
+          after = frames('02-revised.mp4')
+          assert len(before) == len(after)
+          counts = [(yellow(b), yellow(a), i) for i, (b,a) in enumerate(zip(before, after))]
+          selected = sorted(sorted(counts, key=lambda v: v[1]-v[0], reverse=True)[:3],
+                            key=lambda v: v[2])
+          assert all(a > b+20 for b,a,_ in selected), selected
+          sheet = Image.new('RGB', (720, 3*(height+24)), '#202129')
+          draw = ImageDraw.Draw(sheet)
+          for row,(b,a,i) in enumerate(selected):
+              top = row*(height+24)
+              draw.text((8,top+5), f'Original / sample {i}', fill='white')
+              draw.text((368,top+5), f'Active word / sample {i}', fill='white')
+              sheet.paste(before[i], (0,top+24))
+              sheet.paste(after[i], (360,top+24))
+          sheet.save(out / 'phone-caption-comparison.png')
+          result = {'sampled_pairs': len(counts), 'selected_yellow_pixel_counts': selected}
+          (out / 'color-check.json').write_text(json.dumps(result, indent=2))
+          print(json.dumps(result))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phase23-phone-frames
+          path: comparison/
