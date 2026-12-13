@@ -1,0 +1,34 @@
+name: Phase 28 verify deployment inputs
+on:
+  push:
+    branches: [research/phase23-semantic-feedback]
+    paths: ['.github/workflows/phase28-preflight.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  pin:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: phase26-managed-evidence
+          run-id: 49104979226
+          github-token: ${{ github.token }}
+          path: evidence
+      - shell: pwsh
+        run: |
+          $layer = (Get-Content evidence/weights.sha256 -Raw).Split(' ')[0]
+          $manifest = Invoke-RestMethod 'https://registry.ollama.ai/v2/library/phi4-mini/manifests/3.8b-q4_K_M'
+          $model = @($manifest.layers | Where-Object mediaType -eq 'application/vnd.ollama.image.model')
+          if ($model.Count -ne 1 -or $model[0].digest -ne "sha256:$layer") { throw 'Registry weights differ from the verified Phase 26 model.' }
+          Write-Host "Phi layer $layer, bytes $($model[0].size)"
+          $archive = 'llama-b13093-bin-win-cpu-x64.zip'
+          Invoke-WebRequest "https://github.com/ggml-org/llama.cpp/releases/download/b13093/$archive" -OutFile $archive
+          if ((Get-FileHash $archive).Hash -ne '2f51ef763a926fff4c5b1ab71437e48ca57e3b806724b1a8896c6dcde918171c') { throw 'Runtime checksum mismatch' }
+          Expand-Archive $archive native
+          $server = Get-ChildItem native -Filter llama-server.exe -Recurse | Select-Object -First 1
+          if (!$server) { throw 'Runtime executable missing' }
+          & $server.FullName --version
+          if ($LASTEXITCODE) { throw 'Runtime loader failed' }
