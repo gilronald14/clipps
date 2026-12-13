@@ -66,6 +66,7 @@ jobs:
           }
           if (Compare-Object $before @($protected | Get-FileHash | ForEach-Object Hash)) { throw 'Protected dependency hash changed' }
           'Complete repeat refused; partial failure retained; partial repeat refused; stable hashes preserved.' | Set-Content evidence/safeguards.txt
+          exit 0
       - name: Run generated development launcher and real Studio revision
         shell: pwsh
         run: |
