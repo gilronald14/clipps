@@ -87,8 +87,12 @@ def infer(prompt, evidence, max_tokens=96, response_format='json'):
                 {'role': 'user', 'content': json.dumps(evidence)}]
     settings = {'temperature': 0, 'seed': 23}
     provider = os.environ.get('CLIPPS_FEEDBACK_BACKEND', 'ollama')
-    if provider == 'llama.cpp':
-        url = 'http://127.0.0.1:8080/v1/chat/completions'
+    if provider in ('llama.cpp', 'managed'):
+        port = 8080
+        if provider == 'managed':
+            import feedback_runtime
+            port = feedback_runtime.ensure()
+        url = f'http://127.0.0.1:{port}/v1/chat/completions'
         format_option = {'type': 'json_object'}
         if isinstance(response_format, dict):
             format_option['schema'] = response_format
@@ -103,7 +107,7 @@ def infer(prompt, evidence, max_tokens=96, response_format='json'):
     request = Request(url, json.dumps(body).encode(), {'Content-Type': 'application/json'})
     with urlopen(request, timeout=30) as response:
         payload = json.loads(response.read(65536))
-    message = payload['choices'][0]['message'] if provider == 'llama.cpp' else payload['message']
+    message = payload['choices'][0]['message'] if provider in ('llama.cpp', 'managed') else payload['message']
     content = message['content']
     try:
         return json.loads(content)
