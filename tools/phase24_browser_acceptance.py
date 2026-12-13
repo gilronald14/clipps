@@ -161,6 +161,33 @@ def exercise(first_source, second_source, out, root):
                 page.locator('#memoryFile').set_input_files(str(backup))
                 expect(page.get_by_text('Approved · interview · Caption style: active word')).to_be_visible()
                 assert json.loads(registry.read_text(encoding='utf-8'))['profiles']['interview']['changes']['captions'] == 'active_word'
+                page.get_by_role('button', name='Close', exact=True).click()
+                page.get_by_role('button', name='Give feedback', exact=True).first.click()
+                page.get_by_label('What would you change?').fill(
+                    'The print is hard to make out on my phone. Could you blow up the letters a little?'
+                )
+                page.get_by_label('Apply approved preference').select_option('clip')
+                decisions = []
+                def confirm_unseen(dialog):
+                    decisions.append(dialog.message)
+                    if dialog.message == 'Apply these changes?\n\nMake captions larger':
+                        dialog.accept()
+                    else:
+                        dialog.dismiss()
+                page.once('dialog', confirm_unseen)
+                page.get_by_role('button', name='Revise video').click()
+                expect(page.get_by_label('Revised', exact=True)).to_be_visible(timeout=180_000)
+                unseen_job = json.loads((second / 'project.json').read_text(encoding='utf-8'))['jobs'][-1]
+                unseen_file = Path(unseen_job['files'][0])
+                unseen_qc = json.loads(unseen_file.with_suffix('.json').read_text(encoding='utf-8'))['caption_qc']
+                assert unseen_job['options']['changes'] == {'caption_scale': 1.2}, unseen_job
+                assert unseen_qc['font_px'] > later_qc['font_px'], unseen_qc
+                assert audio_hash(later) == audio_hash(unseen_file)
+                copy_video(unseen_file, out, '04-unseen-feedback-revision')
+                (out / 'unseen-feedback.json').write_text(json.dumps({
+                    'confirmation': decisions, 'previous_font': later_qc['font_px'],
+                    'revised_font': unseen_qc['font_px'],
+                }, indent=2), encoding='utf-8')
                 browser.close()
         finally:
             process.terminate()
