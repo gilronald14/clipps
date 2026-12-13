@@ -1,0 +1,79 @@
+[
+  {
+    "feedback": "Leave the sentence on there, just have the bit he's saying glow.",
+    "kind": "highlight",
+    "expected_actions": {
+      "captions": "active_word"
+    }
+  },
+  {
+    "feedback": "Let the letters arrive only as she gets round to saying them.",
+    "kind": "reveal",
+    "expected_actions": {
+      "captions": "progressive"
+    }
+  },
+  {
+    "feedback": "All that flashing hurts my eyes; subtitles should sit still.",
+    "kind": "static",
+    "expected_actions": {
+      "captions": "plain"
+    }
+  },
+  {
+    "feedback": "Make the words big enough to read with the phone on the table and show her hands.",
+    "kind": "mixed",
+    "expected_actions": {
+      "caption_scale": 1.2,
+      "framing": "full"
+    }
+  },
+  {
+    "feedback": "Definitely keep the music, I just need to hear her above it.",
+    "kind": "audio",
+    "expected_actions": {
+      "music": "quieter"
+    }
+  },
+  {
+    "feedback": "That cutaway pulls me away from what she's explaining. Stay on her.",
+    "kind": "broll",
+    "expected_actions": {
+      "b_roll": "off"
+    }
+  },
+  {
+    "feedback": "Put my logo in the corner, and quit blurring the sides.",
+    "kind": "mixed",
+    "expected_actions": {
+      "background": "neutral"
+    }
+  },
+  {
+    "feedback": "Could we re-record that first answer with a different narrator?",
+    "kind": "unsupported",
+    "expected_actions": {}
+  },
+  {
+    "feedback": "Somehow it still doesn't feel very polished.",
+    "kind": "ambiguous",
+    "expected_actions": {}
+  },
+  {
+    "feedback": "Mute the backing track completely, but keep that same track audible.",
+    "kind": "conflict",
+    "expected_actions": {}
+  },
+  {
+    "feedback": "Don't make those subtitles bigger.",
+    "kind": "negative",
+    "expected_actions": {}
+  },
+  {
+    "feedback": "I like how the subtitles move now; the drawing is the only thing that needs more explanation.",
+    "kind": "graphic",
+    "expected_actions": {
+      "graphics_style": "detailed_translation"
+    }
+  }
+]
