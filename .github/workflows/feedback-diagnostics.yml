@@ -1,0 +1,40 @@
+name: Feedback checkpoint diagnostics
+on:
+  push:
+    branches: [research/phase23-semantic-feedback]
+    paths: ['.github/workflows/feedback-diagnostics.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  summarize:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: feedback-phi-evidence
+          run-id: 49081650572
+          github-token: ${{ github.token }}
+          path: phi
+      - uses: actions/download-artifact@v4
+        with:
+          name: feedback-entailment-evidence
+          run-id: 49081430515
+          github-token: ${{ github.token }}
+          path: nli
+      - run: |
+          python - <<'PY'
+          import collections, json, pathlib, re
+          phi = json.loads(pathlib.Path("phi/results.json").read_text())
+          for split, group in phi.items():
+              print(split, dict(collections.Counter(row["error"].split(":")[0] for row in group["rows"] if "error" in row)))
+          owner = phi["development"]["rows"][0]
+          print("owner", {key:owner.get(key) for key in ("response","error","ns")})
+          print("resident", pathlib.Path("phi/resident.json").read_text())
+          samples = pathlib.Path("phi/memory.txt").read_text()
+          scale = {"MiB":1, "GiB":1024, "KiB":1/1024}
+          print("peak container MiB", max((float(n)*scale[u] for n,u in re.findall(r"^([\d.]+)([KMG]iB)\s*/", samples, re.M)), default=None))
+          nli = json.loads(pathlib.Path("nli/results.json").read_text())
+          print("nli model load ms", nli["load_ms"])
+          print("nli owner top scores", sorted(nli["splits"]["development"]["rows"][0]["scores"].items(), key=lambda x:-x[1])[:5])
+          PY
