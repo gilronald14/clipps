@@ -88,8 +88,15 @@ def exercise(first_source, second_source, out, root):
                     dialog.accept()
                 page.once('dialog', confirm)
                 requested_at = time.perf_counter()
-                page.get_by_role('button', name='Revise video').click()
-                expect(page.get_by_label('Revised', exact=True)).to_be_visible(timeout=240_000)
+                with page.expect_response(lambda response: '/api/workspace/feedback?' in response.url,
+                                          timeout=85_000) as answer:
+                    page.get_by_role('button', name='Revise video').click()
+                response = answer.value
+                payload = response.json()
+                print('Historical feedback response', json.dumps(payload[-1] if isinstance(payload, list) else payload),
+                      flush=True)
+                assert response.ok and payload[-1]['status'] != 'unresolved', payload
+                expect(page.get_by_label('Revised', exact=True)).to_be_visible(timeout=150_000)
                 revision_wall_seconds = time.perf_counter() - requested_at
                 page.remove_listener('dialog', confirm)
                 page.screenshot(path=str(out / '02-exact-feedback-result.png'))
