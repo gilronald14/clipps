@@ -94,6 +94,30 @@ def infer(prompt, evidence, max_tokens=96, response_format='json'):
     return json.loads(payload['message']['content'])
 
 
+def resolve_caption_conflict(note, result, available):
+    ids = result.get('edits', []) if type(result) is dict else []
+    alternatives = list(dict.fromkeys(ids))
+    if result.get('status') not in ('action', 'actionable') or len(alternatives) < 2 or any(
+        key not in 'ABC' for key in alternatives
+    ):
+        raise ValueError('conflicting edits')
+    vote = infer(
+        'The proposal contains mutually exclusive caption choices. Decide which ONE is '
+        'explicitly requested. Highlighting the spoken word while the phrase remains '
+        'visible is different from revealing words as they arrive. Choose none when '
+        'the feedback asks for multiple modes, negates the choice or is unclear.',
+        {'feedback': note, 'options': {key: available[key][2] for key in alternatives}},
+        max_tokens=25, response_format={
+            'type': 'object', 'properties': {'choice': {'type': 'string',
+                                                        'enum': ['none', *alternatives]}},
+            'required': ['choice'], 'additionalProperties': False,
+        },
+    )
+    if type(vote) is not dict or set(vote) != {'choice'} or vote['choice'] not in alternatives:
+        raise ValueError('caption conflict unresolved')
+    return decode({'edits': [vote['choice']], 'status': 'action'}, available)
+
+
 def interpret(note, event, transcript, preferences):
     available = offers(event, transcript)
     if not available:
@@ -113,6 +137,7 @@ def interpret(note, event, transcript, preferences):
         'approved_preferences': {key: value for key, value in preferences.items() if key in
                                  {action[0] for action in available.values()}},
     }
+    reconciled = False
     try:
         result = infer(prompt, evidence, response_format={
             'type': 'object',
@@ -124,7 +149,13 @@ def interpret(note, event, transcript, preferences):
             'required': ['edits', 'status'],
             'additionalProperties': False,
         })
-        changes, labels, status = decode(result, available)
+        try:
+            changes, labels, status = decode(result, available)
+        except ValueError as error:
+            if str(error) != 'conflicting edits':
+                raise
+            changes, labels, status = resolve_caption_conflict(note, result, available)
+            reconciled = True
     except (OSError, ValueError, TypeError, KeyError) as error:
         if os.environ.get('CLIPPS_FEEDBACK_DIAGNOSTICS') == '1':
             reason = str(error) if type(error) is ValueError else type(error).__name__
@@ -134,7 +165,7 @@ def interpret(note, event, transcript, preferences):
     # A separate verifier request can veto it. It shares the model weights and is
     # not evidence of an independently calibrated semantic error rate.
     automatic = False
-    if (os.environ.get('CLIPPS_EXPERIMENTAL_FEEDBACK_AUTO') == '1' and status == 'action'
+    if (not reconciled and os.environ.get('CLIPPS_EXPERIMENTAL_FEEDBACK_AUTO') == '1' and status == 'action'
             and changes == {'captions': 'active_word'}):
         try:
             vote = infer(
