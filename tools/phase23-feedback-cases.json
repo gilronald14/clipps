@@ -1,0 +1,217 @@
+[
+  {
+    "feedback": "fix the caption make it like every word that is talk about is being highlighted",
+    "kind": "highlight",
+    "expected_actions": {
+      "captions": "active_word"
+    }
+  },
+  {
+    "feedback": "keep the entire subtitle visible but colour the syllable he's saying",
+    "kind": "highlight",
+    "expected_actions": {
+      "captions": "active_word"
+    }
+  },
+  {
+    "feedback": "The caption is stationary what I mean is it put all the captions instead follow what it says also the graphical output its so simple",
+    "kind": "progressive",
+    "expected_actions": {
+      "captions": "progressive",
+      "graphics_style": "detailed_translation"
+    }
+  },
+  {
+    "feedback": "let bits of the sentence pop up when she says them",
+    "kind": "progressive",
+    "expected_actions": {
+      "captions": "progressive"
+    }
+  },
+  {
+    "feedback": "I don't want the letters dancing around any more",
+    "kind": "plain",
+    "expected_actions": {
+      "captions": "plain"
+    }
+  },
+  {
+    "feedback": "leave the whole line up without effects",
+    "kind": "plain",
+    "expected_actions": {
+      "captions": "plain"
+    }
+  },
+  {
+    "feedback": "the text is massive can we tone that down",
+    "kind": "small",
+    "expected_actions": {
+      "caption_scale": 0.8
+    }
+  },
+  {
+    "feedback": "make the writing less huge",
+    "kind": "small",
+    "expected_actions": {
+      "caption_scale": 0.8
+    }
+  },
+  {
+    "feedback": "cant read the tiny writing on my phone",
+    "kind": "large",
+    "expected_actions": {
+      "caption_scale": 1.2
+    }
+  },
+  {
+    "feedback": "could the words be bigger",
+    "kind": "large",
+    "expected_actions": {
+      "caption_scale": 1.2
+    }
+  },
+  {
+    "feedback": "stop chopping his hands out of the shot",
+    "kind": "full",
+    "expected_actions": {
+      "framing": "full"
+    }
+  },
+  {
+    "feedback": "pull the camera back",
+    "kind": "full",
+    "expected_actions": {
+      "framing": "full"
+    }
+  },
+  {
+    "feedback": "that smeared stuff behind him is distracting",
+    "kind": "neutral",
+    "expected_actions": {
+      "background": "neutral"
+    }
+  },
+  {
+    "feedback": "solid bars instead of that fuzz",
+    "kind": "neutral",
+    "expected_actions": {
+      "background": "neutral"
+    }
+  },
+  {
+    "feedback": "ditch the diagram",
+    "kind": "no_graphics",
+    "expected_actions": {
+      "graphics": "off"
+    }
+  },
+  {
+    "feedback": "can we lose those floating charts",
+    "kind": "no_graphics",
+    "expected_actions": {
+      "graphics": "off"
+    }
+  },
+  {
+    "feedback": "stay on the person talking dont cut to other footage",
+    "kind": "no_broll",
+    "expected_actions": {
+      "b_roll": "off"
+    }
+  },
+  {
+    "feedback": "lose the stock inserts",
+    "kind": "no_broll",
+    "expected_actions": {
+      "b_roll": "off"
+    }
+  },
+  {
+    "feedback": "kill the soundtrack just keep the talking",
+    "kind": "no_music",
+    "expected_actions": {
+      "music": "off"
+    }
+  },
+  {
+    "feedback": "no tune underneath please",
+    "kind": "no_music",
+    "expected_actions": {
+      "music": "off"
+    }
+  },
+  {
+    "feedback": "the track drowns him out",
+    "kind": "quiet_music",
+    "expected_actions": {
+      "music": "quieter"
+    }
+  },
+  {
+    "feedback": "keep the tune but turn it down",
+    "kind": "quiet_music",
+    "expected_actions": {
+      "music": "quieter"
+    }
+  },
+  {
+    "feedback": "give that chart a clearer visual explanation",
+    "kind": "graphics",
+    "expected_actions": {
+      "graphics_style": "detailed_translation"
+    }
+  },
+  {
+    "feedback": "the graphic looks too basic",
+    "kind": "graphics",
+    "expected_actions": {
+      "graphics_style": "detailed_translation"
+    }
+  },
+  {
+    "feedback": "make the colors warmer",
+    "kind": "unsupported",
+    "expected_actions": {}
+  },
+  {
+    "feedback": "replace the background with a beach",
+    "kind": "unsupported",
+    "expected_actions": {}
+  },
+  {
+    "feedback": "this feels off",
+    "kind": "ambiguous",
+    "expected_actions": {}
+  },
+  {
+    "feedback": "make it more professional",
+    "kind": "ambiguous",
+    "expected_actions": {}
+  },
+  {
+    "feedback": "lose the subtitles actually keep them",
+    "kind": "conflict",
+    "expected_actions": {}
+  },
+  {
+    "feedback": "make the words bigger and smaller",
+    "kind": "conflict",
+    "expected_actions": {}
+  },
+  {
+    "feedback": "turn the tune down and leave the camera wide",
+    "kind": "mixed",
+    "expected_actions": {
+      "music": "quieter",
+      "framing": "full"
+    }
+  },
+  {
+    "feedback": "grow the lettering and colour each word in time",
+    "kind": "mixed",
+    "expected_actions": {
+      "caption_scale": 1.2,
+      "captions": "active_word"
+    }
+  }
+]
