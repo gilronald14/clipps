@@ -203,7 +203,8 @@ def exercise(first_source, second_source, out, root):
                 (out / 'unseen-diagnostics.json').write_text(json.dumps(snapshot, indent=2), encoding='utf-8')
                 page.screenshot(path=str(out / '05-unseen-state.png'))
                 print('Unseen feedback diagnostics', json.dumps(snapshot), flush=True)
-                assert response.ok and payload[-1]['status'] != 'unresolved', snapshot
+                assert response.ok and payload[-1]['status'] == 'confirmation', snapshot
+                assert payload[-1]['semantic_proposal']['changes'] == {'caption_scale': 1.2}, snapshot
                 expect(page.get_by_label('Revised', exact=True)).to_be_visible(timeout=120_000)
                 assert decisions == ['Apply these changes?\n\nMake captions larger'], decisions
                 unseen_job = json.loads((second / 'project.json').read_text(encoding='utf-8'))['jobs'][-1]

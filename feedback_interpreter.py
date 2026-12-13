@@ -119,28 +119,33 @@ def resolve_caption_conflict(note, result, available):
         key not in 'ABC' for key in alternatives
     ):
         raise ValueError('conflicting edits')
+    # The shortlist is a failed proposal. Reassess the requested outcome
+    # without exposing those choices or treating approved styles as requests.
+    families = {
+        'active_word': 'A', 'progressive': 'B', 'static': 'C',
+        'smaller': 'D', 'larger': 'E',
+    }
     vote = infer(
-        'The proposal contains mutually exclusive caption choices. Decide which ONE is '
-        'explicitly requested. Highlighting the spoken word while the phrase remains '
-        'visible is different from revealing words as they arrive. Choose none when '
-        'the feedback asks for multiple modes, negates the choice or is unclear.',
-        {'feedback': note, 'options': {key: available[key][2] for key in alternatives}},
-        max_tokens=25, response_format={
-            'type': 'object', 'properties': {'choice': {'type': 'string',
-                                                        'enum': ['none', *alternatives]}},
-            'required': ['choice'], 'additionalProperties': False,
-        },
+        "Read this viewer feedback. Identify the explicit change requested for subtitles, "
+        "ignoring existing styling. Return JSON with key outcome and one value: "
+        "larger (increase text size), smaller (decrease text size), static (stop moving), "
+        "active_word (highlight spoken words while the phrase stays visible), progressive "
+        "(hide future words until spoken), or none (unclear, conflicting, or other changes). "
+        "Readability alone is insufficient to infer motion or size. Do not let a complaint "
+        "about appearance change speech timing unless the user explicitly asks to change it.",
+        {'feedback': note},
+        max_tokens=32, response_format={'type': 'object', 'properties': {
+            'outcome': {'type': 'string', 'enum': ['none', *families]},
+        }, 'required': ['outcome'], 'additionalProperties': False},
     )
-    trace('conflict-review', response=vote)
-    if type(vote) is not dict or set(vote) != {'choice'} or vote['choice'] not in alternatives:
+    trace('caption-outcome-review', response=vote)
+    if type(vote) is not dict or set(vote) != {'outcome'}:
         raise ValueError('caption conflict unresolved')
-    return decode({'edits': [vote['choice']], 'status': 'action'}, available)
+    choice = families.get(vote['outcome'])
+    if choice not in available:
+        raise ValueError('caption conflict unresolved')
+    return decode({'edits': [choice], 'status': 'action'}, available)
 
-
-def trace(stage, **details):
-    # Only enable for authorized test recordings. Never print diagnostics by default.
-    if os.environ.get('CLIPPS_FEEDBACK_TRACE') == '1':
-        print('Feedback trace:', json.dumps({'stage': stage, **details}, ensure_ascii=True), flush=True)
 
 
 def interpret(note, event, transcript, preferences):
