@@ -10,6 +10,7 @@ jobs:
   summarize:
     runs-on: ubuntu-24.04
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           name: feedback-phi-evidence
@@ -28,6 +29,33 @@ jobs:
           phi = json.loads(pathlib.Path("phi/results.json").read_text())
           for split, group in phi.items():
               print(split, dict(collections.Counter(row["error"].split(":")[0] for row in group["rows"] if "error" in row)))
+          import sys
+          sys.path.insert(0, "tools")
+          from importlib import import_module
+          script = import_module("feedback-phi-screen")
+          for split, group in phi.items():
+              retained = []
+              for row in group["rows"]:
+                  try:
+                      parsed = json.loads(row["response"])
+                      if set(parsed) != {"edits", "status"}:
+                          continue
+                      status = {"actionable":"action"}.get(parsed["status"], parsed["status"])
+                      ids = parsed["edits"]
+                      if type(ids) is not list or len(ids) > 4:
+                          continue
+                      if status not in ("action","unsupported","ambiguous","conflict"):
+                          continue
+                      if (status in ("ambiguous","conflict") and ids) or (status == "action" and not ids):
+                          continue
+                      changes = script.harness.validate({"actions":[script.ACTIONS[i] for i in dict.fromkeys(ids)],"limitations":[]}, script.harness.ACTIONS)
+                      retained.append((row, changes))
+                  except (TypeError, ValueError, KeyError):
+                      continue
+              print("alias replay", split, dict(valid=len(retained), exact=sum(a==r["expected_actions"] for r,a in retained),
+                  wrong=sum(any(r["expected_actions"].get(k)!=v for k,v in a.items()) for r,a in retained),
+                  actionable_exact=sum(bool(a) and a==r["expected_actions"] for r,a in retained),
+                  exact_owner=next((a for r,a in retained if r is group["rows"][0]),None)))
           owner = phi["development"]["rows"][0]
           print("owner", {key:owner.get(key) for key in ("response","error","ns")})
           print("resident", pathlib.Path("phi/resident.json").read_text())
