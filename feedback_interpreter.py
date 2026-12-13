@@ -82,9 +82,9 @@ def decode(raw, available):
     return changes, labels, status
 
 
-def infer(prompt, evidence, max_tokens=80):
+def infer(prompt, evidence, max_tokens=96, response_format='json'):
     request = Request('http://127.0.0.1:11434/api/chat', json.dumps({
-        'model': 'phi4-mini:3.8b-q4_K_M', 'stream': False, 'format': 'json',
+        'model': 'phi4-mini:3.8b-q4_K_M', 'stream': False, 'format': response_format,
         'messages': [{'role': 'system', 'content': prompt},
                      {'role': 'user', 'content': json.dumps(evidence)}],
         'options': {'temperature': 0, 'seed': 23, 'num_ctx': 1024, 'num_predict': max_tokens},
@@ -114,9 +114,21 @@ def interpret(note, event, transcript, preferences):
                                  {action[0] for action in available.values()}},
     }
     try:
-        result = infer(prompt, evidence)
+        result = infer(prompt, evidence, response_format={
+            'type': 'object',
+            'properties': {
+                'edits': {'type': 'array', 'minItems': 0, 'maxItems': 4,
+                          'items': {'type': 'string', 'enum': list(available)}},
+                'status': {'type': 'string', 'enum': ['action', 'actionable', *LIMITS]},
+            },
+            'required': ['edits', 'status'],
+            'additionalProperties': False,
+        })
         changes, labels, status = decode(result, available)
-    except (OSError, ValueError, TypeError, KeyError):
+    except (OSError, ValueError, TypeError, KeyError) as error:
+        if os.environ.get('CLIPPS_FEEDBACK_DIAGNOSTICS') == '1':
+            reason = str(error) if type(error) is ValueError else type(error).__name__
+            print('Local feedback protocol:', reason, flush=True)
         return {}, [], ['The local interpreter could not verify a supported edit.'], False
     # Automated execution is opt-in and limited to one reversible caption change.
     # A separate verifier request can veto it. It shares the model weights and is
