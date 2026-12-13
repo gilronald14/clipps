@@ -213,5 +213,82 @@
       "caption_scale": 1.2,
       "captions": "active_word"
     }
+  },
+  {
+    "feedback": "subtitle whole thing stays put, the one soundin now gotta light up",
+    "kind": "highlight",
+    "expected_actions": {
+      "captions": "active_word"
+    }
+  },
+  {
+    "feedback": "can we not see the words he hasn't gotten to yet",
+    "kind": "progressive",
+    "expected_actions": {
+      "captions": "progressive"
+    }
+  },
+  {
+    "feedback": "its zoomed till i cant see her hands, keep the words the same",
+    "kind": "full",
+    "expected_actions": {
+      "framing": "full"
+    }
+  },
+  {
+    "feedback": "let the voice win over the beat but keep the beat there",
+    "kind": "quiet_music",
+    "expected_actions": {
+      "music": "quieter"
+    }
+  },
+  {
+    "feedback": "why is all that footage covering her when shes talking, can we stay on her instead",
+    "kind": "no_broll",
+    "expected_actions": {
+      "b_roll": "off"
+    }
+  },
+  {
+    "feedback": "give it a warmer look and let me read the text bigger on a phone",
+    "kind": "mixed",
+    "expected_actions": {
+      "caption_scale": 1.2
+    }
+  },
+  {
+    "feedback": "way too slow can we cut the dead air out before he answers",
+    "kind": "unsupported",
+    "expected_actions": {}
+  },
+  {
+    "feedback": "got kinda boring halfway thru",
+    "kind": "ambiguous",
+    "expected_actions": {}
+  },
+  {
+    "feedback": "lose the picture chart and replace those fuzzy sides with plain black",
+    "kind": "mixed",
+    "expected_actions": {
+      "graphics": "off",
+      "background": "neutral"
+    }
+  },
+  {
+    "feedback": "same level of music please just get rid of it",
+    "kind": "conflict",
+    "expected_actions": {}
+  },
+  {
+    "feedback": "make the explanation in the diagram easier to follow, not louder music",
+    "kind": "graphics",
+    "expected_actions": {
+      "graphics_style": "detailed_translation"
+    }
+  },
+  {
+    "feedback": "bring in a quick clip of the actual product being demonstrated",
+    "kind": "unsupported",
+    "expected_actions": {}
   }
 ]

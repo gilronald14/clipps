@@ -1,0 +1,47 @@
+name: Phase 23B semantic feedback research
+
+on:
+  push:
+    branches: [research/phase23-semantic-feedback]
+    paths: ['tools/phase23-feedback-*', '.github/workflows/phase23-model-trial.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  feedback-model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        size: ['0.5b', '1.5b']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Start the bounded CPU-only model trial
+        env:
+          MODEL: qwen2.5:${{ matrix.size }}
+        run: |
+          mkdir -p phase23-model-evidence
+          docker run -d --name clipps-ollama -e OLLAMA_NUM_PARALLEL=1 -e OLLAMA_MAX_LOADED_MODELS=1 -p 127.0.0.1:11434:11434 ollama/ollama:0.6.8
+          for i in {1..30}; do curl -fsS http://127.0.0.1:11434/api/version && break; sleep 1; done
+          docker exec clipps-ollama ollama pull "$MODEL"
+          docker exec clipps-ollama ollama list > phase23-model-evidence/models.txt
+          python tools/phase23-feedback-baseline.py > phase23-model-evidence/phase22-parser.json
+          python tools/phase23-feedback-model.py "$MODEL" phase23-model-evidence/trial.json &
+          trial=$!
+          while kill -0 "$trial" 2>/dev/null; do
+            docker stats --no-stream --format '{{.MemUsage}}' clipps-ollama >> phase23-model-evidence/container-memory.txt
+            sleep 1
+          done
+          wait "$trial"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phase23-qwen-${{ matrix.size }}
+          path: phase23-model-evidence/
+          if-no-files-found: warn
