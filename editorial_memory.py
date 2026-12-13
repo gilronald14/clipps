@@ -4,7 +4,7 @@ from pathlib import Path
 
 PROFILES = ('interview', 'podcast', 'auto', 'gameplay', 'tutorial', 'livestream', 'vlog')
 VALUES = {
-    'captions': ('plain', 'word', 'progressive'), 'caption_scale': (.8, 1.2),
+    'captions': ('plain', 'word', 'progressive', 'active_word'), 'caption_scale': (.8, 1.2),
     'graphics': ('off',), 'graphics_style': ('detailed_translation',),
     'background': ('neutral',), 'framing': ('full',),
     'music': ('off', 'quieter'), 'b_roll': ('off',),

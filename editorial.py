@@ -145,8 +145,8 @@ def plan(job, source, hits, layouts, transcript, *, candidate_limit=None):
             settings['caption_emphasis'] = options.get('captions') != 'plain'
         if options.get('captions') == 'word' and any(cue.get('words') for cue in transcript):
             settings['caption_style'] = 'word'
-        if spoken and options.get('captions') == 'progressive':
-            settings['caption_style'] = 'progressive'
+        if spoken and options.get('captions') in ('progressive', 'active_word'):
+            settings['caption_style'] = options['captions']
         clips.append(dict(
             start=start, end=end, title=f"Highlight at {start:.1f}s",
             evidence={'opening': spoken[:1], 'context': spoken[1:-1], 'closing': spoken[-1:]},
@@ -215,8 +215,10 @@ def revise(original, job):
         for key in ('anchors', 'camera', 'shots'):
             settings.pop(key, None)
     if 'captions' in changes:
-        if changes['captions'] in ('word', 'progressive') and not any(cue.get('words') for cue in result['transcript']):
+        if changes['captions'] in ('word', 'progressive', 'active_word') and not any(cue.get('words') for cue in result['transcript']):
             raise ValueError('Word-level captions require a transcript with word timing; reanalyze the source first')
+        if changes['captions'] == 'active_word':
+            settings['caption_engine'] = 'professional'
         settings['caption_style'] = changes['captions']
         if settings.get('caption_engine') == 'professional':
             settings['caption_emphasis'] = changes['captions'] != 'plain'
@@ -281,7 +283,7 @@ def feedback(path, body, *, graphics_kinds=(), retain_unresolved=False):
         raise ValueError('Choose approve, revise or reject')
     framing = body.get('framing', 'auto')
     captions = body.get('captions', 'plain')
-    if framing not in ('auto', 'full') or captions not in ('plain', 'word', 'progressive'):
+    if framing not in ('auto', 'full') or captions not in ('plain', 'word', 'progressive', 'active_word'):
         raise ValueError('Unknown revision preference')
     note = body.get('note', '')
     if not isinstance(note, str) or len(note) > 1000:
@@ -289,7 +291,7 @@ def feedback(path, body, *, graphics_kinds=(), retain_unresolved=False):
     changes = {}
     if framing == 'full':
         changes['framing'] = framing
-    if captions in ('word', 'progressive'):
+    if captions in ('word', 'progressive', 'active_word'):
         changes['captions'] = captions
     normalized = note.casefold()
     if re.search(r'(caption|subtitle).*(too (large|big)|smaller)|smaller.*(caption|subtitle)', normalized):

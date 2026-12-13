@@ -122,6 +122,43 @@ def _position(clip, height, size):
     return round(height * y), round(overlap(y), 4)
 
 
+def _active_word_events(phrase, lines, start, end, tags):
+    """Keep line geometry fixed and color only measured word intervals."""
+    start, end = round(start * 100), round(end * 100)
+    intervals = {}
+    cuts = {start, end}
+    for index, (_, begin, finish, _) in enumerate(phrase):
+        begin = max(start, round(begin * 100))
+        finish = min(end, round(finish * 100))
+        if index + 1 < len(phrase):
+            finish = min(finish, round(phrase[index + 1][1] * 100))
+        if begin < finish:
+            intervals[begin] = (index, finish)
+            cuts.update((begin, finish))
+    ordered = sorted(cuts)
+    active = None
+    for begin, finish in zip(ordered, ordered[1:]):
+        if begin in intervals:
+            active, active_end = intervals[begin]
+        if active is not None and begin >= active_end:
+            active = None
+        rendered = []
+        word_index = 0
+        for line in lines:
+            styled = []
+            for word in line.split(' '):
+                text = _safe(word)
+                if word_index == active:
+                    text = r'{\1c&H00D7F8&}' + text + r'{\1c&HFFFFFF&}'
+                styled.append(text)
+                word_index += 1
+            rendered.append(' '.join(styled))
+        yield (
+            f'Dialogue: 0,{_timestamp(begin/100)},{_timestamp(finish/100)},Caption,,0,0,0,,'
+            + '{' + tags + '}' + r'\N'.join(rendered), active is not None,
+        )
+
+
 def build(clip, transcript, width, height):
     """Return ASS and measurable caption QC. Does not alter the transcript."""
     requested = clip.get('font_size', 62 * width / 1080)
@@ -159,6 +196,9 @@ def build(clip, transcript, width, height):
     fast_count = 0
     last_emphasis = -10.0
     progressive = clip.get('caption_style') == 'progressive'
+    active_word = clip.get('caption_style') == 'active_word'
+    active_events = 0
+    active_fallbacks = 0
     reveal_phrases = 0
     reveal_fallbacks = 0
     reveal_events = 0
@@ -181,6 +221,13 @@ def build(clip, transcript, width, height):
         if widest > limit:
             overflow += 1
             tags += rf'\fscx{int(100 * limit / widest)}'
+        if active_word:
+            if all(token[3] for token in phrase):
+                for event, highlighted in _active_word_events(phrase, lines, start, end, tags):
+                    body.append(event)
+                    active_events += highlighted
+                continue
+            active_fallbacks += 1
         # Reserve the final line geometry with invisible future words.
         if progressive:
             if all(token[3] for token in phrase):
@@ -239,7 +286,8 @@ def build(clip, transcript, width, height):
         horizontally_fitted_phrases=overflow, measured_by=measure_source, font_px=size,
         font_phone_px=round(size * 360 / width, 1), position_y_px=y, keyword_emphases=emphasis_count,
         fast_phrases=fast_count, subject_overlap_estimate=face_overlap,
-        caption_mode='progressive' if progressive else 'phrase',
+        caption_mode='active_word' if active_word else 'progressive' if progressive else 'phrase',
+        active_word_events=active_events, active_word_fallback_phrases=active_fallbacks,
         progressive_phrases=reveal_phrases, progressive_events=reveal_events,
         progressive_fallback_phrases=reveal_fallbacks,
         **quality,

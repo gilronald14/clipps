@@ -670,6 +670,7 @@ def finish_auto(project, job, plan, work, run, control):
         if not editorial.artifact_valid(dest, event):
             clip = new_clip(event['start'], event['end'], event['title'])
             clip.update(event['render'])
+            clip['require_active_word'] = job['options'].get('changes', {}).get('captions') == 'active_word'
             clip['suggestion'] = event
             repairs = []
             try:
@@ -807,6 +808,10 @@ def render(p, c, dest, run):
         import captions_professional
         focus = [card['caption_focus'] for card in effects.get('graphics') or [] if card.get('caption_focus')]
         ass, caption_qc = captions_professional.build(dict(c, caption_focus=focus), p['transcript'], w, h)
+        if c.get('require_active_word') and (
+                not caption_qc['active_word_events'] or caption_qc['active_word_fallback_phrases']
+                or caption_qc['untimed_clipped_cues']):
+            raise ValueError('This clip needs measured timing for every caption phrase before active-word highlighting can be applied.')
         (work / 'captions.ass').write_text(ass, encoding='utf-8')
         cmd += ['-vf', 'subtitles=captions.ass', '-c:v', 'libx264', '-preset', 'veryfast',
                 '-crf', str(c.get('crf', 20)), '-c:a', 'copy']
