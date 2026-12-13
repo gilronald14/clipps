@@ -7,7 +7,7 @@ const update = html.slice(html.indexOf('function updateFeedback()'), html.indexO
 const feedback = html.slice(html.indexOf('async function feedback('), html.indexOf('function refresh('));
 const nodes = new Map();
 const elements = id => {
-    if (!nodes.has(id)) nodes.set(id, {open:true, dataset:{}, value:'', replaceChildren() {}});
+    if (!nodes.has(id)) nodes.set(id, {open:true, dataset:{}, value:'', replaceChildren() {}, append() {}});
     return nodes.get(id);
 };
 let revision = null;
