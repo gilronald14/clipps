@@ -94,7 +94,8 @@ def exercise(first_source, second_source, out, root):
                     else:
                         route.continue_()
 
-                page.route('**/api/workspace/feedback', explicit_caption_action)
+                page.route(lambda target: target.startswith(url + '/api/workspace/feedback?'),
+                           explicit_caption_action)
                 page.get_by_role('button', name='Revise video').click()
                 expect(page.get_by_label('Revised', exact=True)).to_be_visible(timeout=240_000)
                 page.screenshot(path=str(out / '02-exact-feedback-result.png'))
@@ -104,6 +105,13 @@ def exercise(first_source, second_source, out, root):
                 copy_video(revised, out, '02-revised')
                 metadata = json.loads(revised.with_suffix('.json').read_text(encoding='utf-8'))
                 assert metadata['caption_qc']['active_word_events'] > 0, metadata
+                assert metadata['caption_qc']['active_word_fallback_phrases'] == 0, metadata
+                audio_hash = lambda video: subprocess.check_output([
+                    'ffmpeg', '-v', 'error', '-i', str(video), '-map', '0:a:0',
+                    '-c', 'copy', '-f', 'hash', '-hash', 'sha256', '-',
+                ]).decode().strip()
+                assert audio_hash(original_file) == audio_hash(revised)
+                shutil.copyfile(revised.parent / 'captions.ass', out / '02-active-word.ass')
                 plan = json.loads((project / changed['id'] / 'plan.json').read_text(encoding='utf-8'))
                 assert baseline['transcript'] == plan['transcript']
                 assert [baseline['clips'][0][k] for k in ('start','end')] == [
@@ -124,7 +132,7 @@ def exercise(first_source, second_source, out, root):
                 assert later_qc['active_word_events'] > 0, later_qc
                 (out / 'summary.json').write_text(json.dumps({
                     'feedback_text': NOTE, 'decision_origin': 'explicit fixture action', 'before_after_same_source_interval': True,
-                    'original_preserved': True, 'revision_qc': metadata['caption_qc'],
+                    'original_preserved': True, 'audio_stream_hash': audio_hash(revised), 'revision_qc': metadata['caption_qc'],
                     'later_qc': later_qc, 'approved_preferences': preferences,
                 }, indent=2), encoding='utf-8')
                 shutil.copyfile(revised.with_suffix('.srt'), out / '02-revised.srt')
