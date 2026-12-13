@@ -14,6 +14,14 @@ class FeedbackProtocolTest(unittest.TestCase):
             with self.subTest(ids=ids), self.assertRaises(ValueError):
                 adapter.decode({'edits': ids, 'status': 'action'}, available)
 
+    def test_offers_read_the_sealed_professional_caption_plan(self):
+        event = {'render': {'caption_engine': 'professional'}, 'enhancements': {},
+                 'start': 1, 'end': 2}
+        transcript = [{'start': 1, 'end': 2, 'text': 'Hello',
+                       'words': [{'start': 1, 'end': 2, 'text': 'Hello'}]}]
+        self.assertEqual(set(adapter.offers(event, transcript)), set('ABCDE'))
+        self.assertEqual(set(adapter.offers(event, [])), set('CDE'))
+
     def test_negative_verification_requires_confirmation(self):
         available = {'A': adapter.ACTIONS['A']}
         with patch.object(adapter, 'offers', return_value=available), patch.object(

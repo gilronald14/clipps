@@ -30,9 +30,10 @@ def enabled():
 
 def offers(event, transcript):
     settings, effects = event['render'], event['enhancements']
-    chosen = {key for key in 'CDE' if settings.get('captions')}
+    captioned = settings.get('caption_engine') == 'professional'
+    chosen = set('CDE') if captioned else set()
     cues = [cue for cue in transcript if cue['start'] < event['end'] and cue['end'] > event['start']]
-    if settings.get('captions') and cues and all(
+    if captioned and cues and all(
         cue.get('words') and ''.join(cue['text'].split()) ==
         ''.join(word['text'].strip() for word in cue['words']) for cue in cues
     ):
