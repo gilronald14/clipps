@@ -13,7 +13,7 @@ class DiagnosticBoundaryTest(unittest.TestCase):
 
     def test_multiple_and_unrelated_claim(self):
         result = resolve_outcomes({'outcomes':['solid_padding','larger_text'],
-            'unavailable':['narrative'], 'status':'action'}, ACTIONS, verified_domains=('color',))
+            'unavailable':['narrative'], 'status':'action'}, ACTIONS)
         self.assertEqual(result[0], {'background':'neutral','caption_scale':1.2})
         self.assertEqual(result[2], [])
 
@@ -32,6 +32,12 @@ class DiagnosticBoundaryTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             resolve_outcomes({'outcomes':['larger_text','smaller_text'], 'unavailable':[],
                               'status':'action'}, ACTIONS)
+
+    def test_supported_edit_with_independently_found_missing_domain(self):
+        result = resolve_outcomes({'outcomes':['solid_padding'], 'unavailable':['color'], 'status':'action'},
+                                  ACTIONS, verified_domains=('narrative',))
+        self.assertEqual(result[0], {'background':'neutral'})
+        self.assertEqual(result[2], ['Unavailable editing capability: narrative.'])
 
     def test_verifier_requires_verbatim_evidence(self):
         from unittest.mock import patch
