@@ -1,0 +1,46 @@
+name: Phase 26 frozen feedback benchmark
+on:
+  push:
+    branches: [research/phase23-semantic-feedback]
+    paths: ['.github/workflows/phase26-benchmark.yml', 'tools/phase26-heldout.json']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          mkdir -p standalone-evidence
+          docker volume create clipps-weights
+          docker run -d --name clipps-ollama -v clipps-weights:/root/.ollama -p 127.0.0.1:11434:11434 ollama/ollama:0.6.8
+          for i in {1..30}; do curl -fsS http://127.0.0.1:11434/api/version && break; sleep 1; done
+          docker exec clipps-ollama ollama pull phi4-mini:3.8b-q4_K_M
+          model=$(docker exec clipps-ollama ollama show phi4-mini:3.8b-q4_K_M --modelfile | awk '/^FROM / {print $2; exit}')
+          test -n "$model"
+          CLIPPS_FEEDBACK_TRACE=1 python tools/phase26-benchmark.py > standalone-evidence/ollama-prior.jsonl
+          CLIPPS_FEEDBACK_TRACE=1 python tools/phase26-benchmark.py heldout > standalone-evidence/ollama-heldout.jsonl
+          docker stop clipps-ollama
+          docker pull ghcr.io/ggml-org/llama.cpp:server
+          docker image inspect ghcr.io/ggml-org/llama.cpp:server --format '{{json .RepoDigests}}' > standalone-evidence/image.json
+          started=$SECONDS
+          docker run -d --name clipps-llama -v clipps-weights:/root/.ollama:ro -p 127.0.0.1:8080:8080 ghcr.io/ggml-org/llama.cpp:server -m "$model" --alias clipps-feedback --host 0.0.0.0 --port 8080 -c 1024 -t 4
+          until curl -fsS http://127.0.0.1:8080/health; do
+            if (( SECONDS - started > 90 )); then docker logs clipps-llama; exit 1; fi
+            sleep 1
+          done
+          echo "$((SECONDS-started))" > standalone-evidence/llama-startup-seconds.txt
+          CLIPPS_FEEDBACK_BACKEND=llama.cpp CLIPPS_FEEDBACK_TRACE=1 python tools/phase26-benchmark.py > standalone-evidence/llama-prior.jsonl
+          CLIPPS_FEEDBACK_BACKEND=llama.cpp CLIPPS_FEEDBACK_TRACE=1 python tools/phase26-benchmark.py heldout > standalone-evidence/llama-heldout.jsonl
+          docker stats --no-stream --format '{{.MemUsage}}' clipps-llama > standalone-evidence/llama-resident-memory.txt
+          grep -H '^{"summary"' standalone-evidence/*.jsonl
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phase26-benchmark-evidence
+          path: standalone-evidence/

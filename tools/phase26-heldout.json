@@ -1,0 +1,131 @@
+[
+  {
+    "id": "H1",
+    "kind": "caption",
+    "feedback": "leave the whole sentence on screen and light up only what she's saying now",
+    "expected_actions": {
+      "captions": "active_word"
+    }
+  },
+  {
+    "id": "H2",
+    "kind": "caption",
+    "feedback": "can u make those letters a touch bigger on the phone",
+    "expected_actions": {
+      "caption_scale": 1.2
+    }
+  },
+  {
+    "id": "H3",
+    "kind": "framing",
+    "feedback": "back the camera out a bit, he's gesturing outside the shot",
+    "expected_actions": {
+      "framing": "full"
+    }
+  },
+  {
+    "id": "H4",
+    "kind": "framing",
+    "feedback": "the smeary edges are distracting, a clean solid fill would work",
+    "expected_actions": {
+      "background": "neutral"
+    }
+  },
+  {
+    "id": "H5",
+    "kind": "graphics",
+    "feedback": "lose that chart entirely",
+    "expected_actions": {
+      "graphics": "off"
+    }
+  },
+  {
+    "id": "H6",
+    "kind": "graphics",
+    "feedback": "the diagram could explain the idea in more detail",
+    "expected_actions": {
+      "graphics_style": "detailed_translation"
+    }
+  },
+  {
+    "id": "H7",
+    "kind": "b-roll",
+    "feedback": "keep the speaker in view instead of those inserts",
+    "expected_actions": {
+      "b_roll": "off"
+    }
+  },
+  {
+    "id": "H8",
+    "kind": "audio",
+    "feedback": "leave the beat in, it's just drowning him out",
+    "expected_actions": {
+      "music": "quieter"
+    }
+  },
+  {
+    "id": "H9",
+    "kind": "audio",
+    "feedback": "just the voice please, kill the background track",
+    "expected_actions": {
+      "music": "off"
+    }
+  },
+  {
+    "id": "H10",
+    "kind": "compound",
+    "feedback": "ditch the chart and make the writing bigger",
+    "expected_actions": {
+      "graphics": "off",
+      "caption_scale": 1.2
+    }
+  },
+  {
+    "id": "H11",
+    "kind": "negation",
+    "feedback": "don't turn the track down, I like it this way",
+    "expected_actions": {}
+  },
+  {
+    "id": "H12",
+    "kind": "ambiguous",
+    "feedback": "idk it feels flat and kind of boring",
+    "expected_actions": {}
+  },
+  {
+    "id": "H13",
+    "kind": "conflicting",
+    "feedback": "pull the backing music completely, but keep that music playing",
+    "expected_actions": {}
+  },
+  {
+    "id": "H14",
+    "kind": "unsupported",
+    "feedback": "move the punchline first and build a hook around it",
+    "expected_actions": {}
+  },
+  {
+    "id": "H15",
+    "kind": "unsupported",
+    "feedback": "take out the dead air before she answers",
+    "expected_actions": {}
+  },
+  {
+    "id": "H16",
+    "kind": "unsupported",
+    "feedback": "give it a warmer grade and smooth the harsh voice",
+    "expected_actions": {}
+  },
+  {
+    "id": "H17",
+    "kind": "unsupported",
+    "feedback": "add a gentle whoosh between the cuts",
+    "expected_actions": {}
+  },
+  {
+    "id": "H18",
+    "kind": "unsupported",
+    "feedback": "replace the inserts with shots of the actual product",
+    "expected_actions": {}
+  }
+]
