@@ -188,7 +188,22 @@ def exercise(first_source, second_source, out, root):
                         dialog.dismiss()
                 page.once('dialog', confirm_unseen)
                 unseen_started = time.perf_counter()
-                page.get_by_role('button', name='Revise video').click()
+                with page.expect_response(lambda response: '/api/workspace/feedback?' in response.url,
+                                          timeout=85_000) as unseen_answer:
+                    page.get_by_role('button', name='Revise video').click()
+                response = unseen_answer.value
+                payload = response.json()
+                try:
+                  expect(page.locator('#feedbackStatus')).not_to_have_text('', timeout=5000)
+                except AssertionError:
+                  pass
+                snapshot = {'response': payload, 'dialogs': decisions,
+                            'status': page.locator('#feedbackStatus').inner_text(),
+                            'limitations': page.locator('#feedbackLimitations').text_content()}
+                (out / 'unseen-diagnostics.json').write_text(json.dumps(snapshot, indent=2), encoding='utf-8')
+                page.screenshot(path=str(out / '05-unseen-state.png'))
+                print('Unseen feedback diagnostics', json.dumps(snapshot), flush=True)
+                assert response.ok and payload[-1]['status'] != 'unresolved', snapshot
                 expect(page.get_by_label('Revised', exact=True)).to_be_visible(timeout=120_000)
                 assert decisions == ['Apply these changes?\n\nMake captions larger'], decisions
                 unseen_job = json.loads((second / 'project.json').read_text(encoding='utf-8'))['jobs'][-1]

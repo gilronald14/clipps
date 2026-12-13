@@ -113,9 +113,16 @@ def resolve_caption_conflict(note, result, available):
             'required': ['choice'], 'additionalProperties': False,
         },
     )
+    trace('conflict-review', response=vote)
     if type(vote) is not dict or set(vote) != {'choice'} or vote['choice'] not in alternatives:
         raise ValueError('caption conflict unresolved')
     return decode({'edits': [vote['choice']], 'status': 'action'}, available)
+
+
+def trace(stage, **details):
+    # Only enable for authorized test recordings. Never print diagnostics by default.
+    if os.environ.get('CLIPPS_FEEDBACK_TRACE') == '1':
+        print('Feedback trace:', json.dumps({'stage': stage, **details}, ensure_ascii=True), flush=True)
 
 
 def interpret(note, event, transcript, preferences):
@@ -137,6 +144,7 @@ def interpret(note, event, transcript, preferences):
         'approved_preferences': {key: value for key, value in preferences.items() if key in
                                  {action[0] for action in available.values()}},
     }
+    trace('offers', **evidence)
     reconciled = False
     try:
         result = infer(prompt, evidence, response_format={
@@ -149,6 +157,7 @@ def interpret(note, event, transcript, preferences):
             'required': ['edits', 'status'],
             'additionalProperties': False,
         })
+        trace('proposal', response=result)
         try:
             changes, labels, status = decode(result, available)
         except ValueError as error:
@@ -160,6 +169,7 @@ def interpret(note, event, transcript, preferences):
         if os.environ.get('CLIPPS_FEEDBACK_DIAGNOSTICS') == '1':
             reason = str(error) if type(error) is ValueError else type(error).__name__
             print('Local feedback protocol:', reason, flush=True)
+        trace('rejected', error=str(error))
         return {}, [], ['The local interpreter could not verify a supported edit.'], False
     # Automated execution is opt-in and limited to one reversible caption change.
     # A separate verifier request can veto it. It shares the model weights and is
@@ -177,4 +187,5 @@ def interpret(note, event, transcript, preferences):
             automatic = type(vote) is dict and set(vote) == {'supported'} and vote['supported'] is True
         except (OSError, ValueError, TypeError, KeyError):
             pass
+    trace('validated', changes=changes, status=status, automatic=automatic)
     return changes, labels, [LIMITS[status]] if status in LIMITS else [], automatic

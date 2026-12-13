@@ -42,13 +42,14 @@ jobs:
         env:
           CLIPPS_EXPERIMENTAL_FEEDBACK: '1'
           CLIPPS_FEEDBACK_DIAGNOSTICS: '1'
+          CLIPPS_FEEDBACK_TRACE: '1'
           CLIPPS_EXPERIMENTAL_FEEDBACK_AUTO: '1'
           HF_HUB_OFFLINE: '1'
           TRANSFORMERS_OFFLINE: '1'
           CLIPPS_DIRECTOR_OLLAMA_MODEL: ''
         run: |
           python tools/phase24_browser_acceptance.py phase21-evidence/suzuki.webm boyle.webm phase21-evidence || {
-            sed -n '/Local feedback protocol:/p' phase21-evidence/server.log
+            sed -n '/Local feedback protocol:/p; /Feedback trace:/p' phase21-evidence/server.log
             exit 1
           }
       - uses: actions/upload-artifact@v4
