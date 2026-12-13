@@ -216,7 +216,10 @@ def understand_outcomes(note, event, available, preferences, quality):
                    if key in {entry[0] for entry in available.values()}},
                'quality': quality}
     trace('outcome-context', **context)
-    raw = infer(prompt, context, max_tokens=105, timeout=60, response_format={
+    inference_context = ({'feedback': note} if
+                         os.environ.get('CLIPPS_FEEDBACK_INTENT_CONTEXT') == 'isolated'
+                         else context)
+    raw = infer(prompt, inference_context, max_tokens=105, timeout=60, response_format={
         'type': 'object',
         'properties': {
             'outcomes': {'type': 'array', 'maxItems': 3,

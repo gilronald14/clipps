@@ -1,0 +1,66 @@
+name: Phase 27 context and pacing verification
+on:
+  push:
+    branches: [research/phase23-semantic-feedback]
+    paths: ['.github/workflows/phase27.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  managed:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Stage the same Phi weights and native standalone server
+        run: |
+          mkdir -p managed-evidence native
+          docker run -d --name phase26-weights ollama/ollama:0.6.8
+          docker exec phase26-weights ollama pull phi4-mini:3.8b-q4_K_M
+          model=$(docker exec phase26-weights ollama show phi4-mini:3.8b-q4_K_M --modelfile | awk '/^FROM / { print $2; exit }')
+          docker cp "phase26-weights:$model" "$PWD/native/phi.gguf"
+          sha256sum native/phi.gguf > managed-evidence/weights.sha256
+          docker stop phase26-weights
+          curl -fsSLo native/runtime.tar.gz https://github.com/ggml-org/llama.cpp/releases/download/b13093/llama-b13093-bin-ubuntu-x64.tar.gz
+          echo '3fd8d1d38eb8e02025edbd4a9e4ce2f68ed35ea8436c1608e68212058abf53ff  native/runtime.tar.gz' | sha256sum -c
+          tar -xf native/runtime.tar.gz -C native
+          find "$PWD/native" -type f -name llama-server -print -quit > managed-evidence/executable.txt
+          test -s managed-evidence/executable.txt
+      - name: Run frozen cases through a CLIPPS-owned process
+        env:
+          CLIPPS_FEEDBACK_BACKEND: managed
+          CLIPPS_FEEDBACK_REASONING: outcome
+          CLIPPS_FEEDBACK_TRACE: '1'
+        run: |
+          export CLIPPS_LLAMA_SERVER=$(cat managed-evidence/executable.txt)
+          export CLIPPS_LLAMA_MODEL="$PWD/native/phi.gguf"
+          export LD_LIBRARY_PATH=$(dirname "$CLIPPS_LLAMA_SERVER")
+          /usr/bin/time -v -o managed-evidence/runner-resources.txt python - <<'PY' > managed-evidence/outcomes.jsonl
+          import runpy, sys, time
+          import feedback_runtime
+          start = time.perf_counter()
+          feedback_runtime.ensure()
+          print(f"Cold managed startup seconds: {time.perf_counter()-start:.3f}", flush=True)
+          sys.argv = ['tools/phase27_context_probe.py']
+          runpy.run_path(sys.argv[0], run_name='__main__')
+          PY
+          if curl -fsS --max-time 2 http://127.0.0.1:18080/health; then
+            echo 'Managed runtime leaked after exit'; exit 1
+          fi
+          cat managed-evidence/outcomes.jsonl
+      - name: Check pacing safety and render a controlled fixture
+        run: |
+          sudo apt-get update && sudo apt-get install -y ffmpeg
+          python -m unittest discover -s tests -p 'test_phase27_pacing.py' -v
+          ffmpeg -nostdin -v error -f lavfi -i 'testsrc2=s=360x640:r=30:d=7' -f lavfi -i 'sine=frequency=440:duration=7' -af "volume=enable='between(t,3,4)':volume=0" -c:v libx264 -c:a aac managed-evidence/pacing-fixture.mp4
+          printf '1\n00:00:00,500 --> 00:00:02,950\nFirst simulated cue.\n\n2\n00:00:04,050 --> 00:00:06,500\nSecond simulated cue.\n' > managed-evidence/cues.srt
+          python tools/phase27_pacing_review.py managed-evidence/pacing-fixture.mp4 managed-evidence/cues.srt managed-evidence --render
+          python -c "import json; d=json.load(open('managed-evidence/director-review.json')); assert d['candidate']['duration_delta_matches']"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phase27-evidence
+          path: managed-evidence/

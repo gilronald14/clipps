@@ -62,6 +62,30 @@
       "rule": "Select assets tied to source cues and duck music under dialogue.",
       "limit": "Requires approved provenance and does not establish a good subjective mix.",
       "status": "implemented"
+    },
+    "pacing_review": {
+      "rule": "Only shorten a confirmed quiet interval between consecutive caption cues, with pauses retained on each side.",
+      "purpose": "Reduce an unusually long pause without removing measured speech.",
+      "applies_to": [
+        "interview",
+        "podcast"
+      ],
+      "limit": "A silent pause may carry meaning or cover a deliberate visual beat. A candidate requires sound-on review. Captions and an audio threshold cannot prove intent.",
+      "counterexample": "A held reaction or contemplative pause can be story-critical.",
+      "evaluation": [
+        "Complete decode",
+        "Duration delta matches the planned interval",
+        "Check audio continuity and preserve the reaction or beat during independent review"
+      ],
+      "status": "experimental",
+      "thresholds": {
+        "noise_db": -35,
+        "minimum_gap": 0.65,
+        "hold_each_side": 0.2,
+        "protect_ends": 2,
+        "minimum_trim": 0.3,
+        "maximum_trim": 0.8
+      }
     }
   }
 }
