@@ -267,10 +267,12 @@ function updateFeedback() {
     if (done) $('versions').append(figure(change.files[0], 'Revised'));
   }
   if (change && active(change)) say(messages[change.stage] || change.stage, 'feedbackStatus');
-  if (change && !active(change) && !done && change.error) say(change.error, 'feedbackStatus');
+  if (change && !active(change) && !done && change.error) say('Revision failed. ' + change.error, 'feedbackStatus');
   if (done && $('feedbackStatus').dataset.job !== change.id) {
     $('feedbackStatus').dataset.job = change.id;
-    say('Revision ready to review.', 'feedbackStatus');
+    say(change.options?.feedback_unhandled?.length
+      ? 'Supported changes rendered. See the remaining limitations below.'
+      : 'Revision ready to review.', 'feedbackStatus');
   }
 }
 function openFeedback(job, index) {
@@ -306,6 +308,7 @@ async function feedback(verdict) {
       const latest = history.at(-1);
       let confirmed = false;
       if (latest.status === 'confirmation') {
+        say('Confirm the proposed changes to start the revision.', 'feedbackStatus');
         confirmed = window.confirm('Apply these changes?\n\n' + latest.semantic_proposal.labels.join('\n')
           + (limitations.length ? '\n\n' + limitations.join(' ') : ''));
         if (!confirmed) {

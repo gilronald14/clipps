@@ -7,7 +7,7 @@ class OutcomeVerificationTest(unittest.TestCase):
     def test_supported_change_remains_separate_from_unavailable_domain(self):
         changes, _, limitations, auto = resolve_outcomes({
             'outcomes': ['lower_music'], 'unavailable': ['pacing'], 'status': 'action',
-        }, {'L': ACTIONS['L']})
+        }, {'L': ACTIONS['L']}, verified_domains=('pacing',))
         self.assertEqual(changes, {'music': 'quieter'})
         self.assertTrue(limitations)
         self.assertFalse(auto)
