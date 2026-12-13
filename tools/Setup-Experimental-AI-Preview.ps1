@@ -116,6 +116,13 @@ $env:CLIPPS_EXPERIMENTAL_FEEDBACK_AUTO = '0'
 Set-Location -LiteralPath $root
 & (Join-Path $root 'tools\Start-Phase26-Dev.ps1') -Python $python -OutcomeReasoning -GpuLayers 0
 '@ | Set-Content -LiteralPath $launcher -Encoding UTF8
+$cmdLauncher = Join-Path $root 'Open-CLIPPS-AI-Development.cmd'
+@'
+@echo off
+"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -ExecutionPolicy RemoteSigned -File "%~dp0Launch-AI-Development.ps1"
+if errorlevel 1 pause
+'@ | Set-Content -LiteralPath $cmdLauncher -Encoding ASCII
+
 @{
     source_commit = $revision
     cpu_health_passed = $true
@@ -125,15 +132,15 @@ Set-Location -LiteralPath $root
     independent_semantic_and_audiovisual_acceptance = $false
     studio = 'http://127.0.0.1:8776/'
     stable_install = $stable
-    launcher = $launcher
+    launcher = $cmdLauncher
 } | ConvertTo-Json | Set-Content -LiteralPath (Join-Path $root 'experimental-setup.json') -Encoding UTF8
 
 Write-Host ""
 Write-Host 'Experimental CPU health checks passed. This is not a production release.'
 Write-Host "Benchmark: $root\phase28-cpu.json"
-Write-Host "Launch: $launcher"
+Write-Host "Double-click: $cmdLauncher"
 Write-Host 'Studio: http://127.0.0.1:8776/ (separate projects; confirmation required)'
 Write-Host 'Stop the development server with Ctrl+C in its console. The Phase 22 installation is retained.'
 if ($Launch) {
-    Start-Process -FilePath (Join-Path $PSHOME 'powershell.exe') -ArgumentList @('-NoProfile','-ExecutionPolicy','RemoteSigned','-File',('"' + $launcher + '"')) -WorkingDirectory $root
+    Start-Process -FilePath (Join-Path $env:SystemRoot 'System32\WindowsPowerShell\v1.0\powershell.exe') -ArgumentList @('-NoProfile','-ExecutionPolicy','RemoteSigned','-File',('"' + $launcher + '"')) -WorkingDirectory $root
 }
