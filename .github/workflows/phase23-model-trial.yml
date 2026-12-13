@@ -3,7 +3,7 @@ name: Phase 23B semantic feedback research
 on:
   push:
     branches: [research/phase23-semantic-feedback]
-    paths: ['tools/phase23-feedback-*', '.github/workflows/phase23-model-trial.yml']
+    paths: ['.github/workflows/phase23-model-trial.yml']
   workflow_dispatch:
 
 permissions:

@@ -31,6 +31,35 @@ SCHEMA = {
 }
 
 
+CATEGORY_ACTIONS = {}
+for action_id, (category, _) in ACTIONS.items():
+    CATEGORY_ACTIONS.setdefault(category, []).append(action_id)
+FIELD_SCHEMA = {
+    'type': 'object',
+    'properties': {
+        **{category: {'type': 'string', 'enum': ['unchanged', *actions]}
+           for category, actions in CATEGORY_ACTIONS.items()},
+        'limitations': SCHEMA['properties']['limitations'],
+    },
+    'required': [*CATEGORY_ACTIONS, 'limitations'],
+    'additionalProperties': False,
+}
+
+
+def normalize_fields(data):
+    if type(data) is not dict or set(data) != set(FIELD_SCHEMA['required']):
+        raise ValueError('invalid_category_fields')
+    actions = []
+    for category, allowed in CATEGORY_ACTIONS.items():
+        value = data[category]
+        if value == 'unchanged':
+            continue
+        if value not in allowed:
+            raise ValueError('category_value_mismatch')
+        actions.append(value)
+    return {'actions': actions, 'limitations': data['limitations']}
+
+
 def validate(decision, offered):
     if type(decision) is not dict or set(decision) != {'actions', 'limitations'}:
         raise ValueError('invalid_fields')
@@ -86,6 +115,9 @@ def evaluate(args):
         'Return no action on ambiguity or contradiction for that setting. Report unsupported '
         'or ambiguous parts without blocking unrelated explicit supported changes.'
     )
+    if args.field_schema:
+        instruction += (' Each property is one editing category. Use unchanged for categories '
+                        'without an explicit requested change. Most categories should be unchanged.')
     for case in cases:
         row = dict(case)
         try:
@@ -93,8 +125,8 @@ def evaluate(args):
                 'model': args.model,
                 'stream': False,
                 'keep_alive': '10m',
-                'format': SCHEMA,
-                'options': {'temperature': 0, 'seed': 23, 'num_ctx': 1024, 'num_predict': 100},
+                'format': FIELD_SCHEMA if args.field_schema else SCHEMA,
+                'options': {'temperature': 0, 'seed': 23, 'num_ctx': 1024, 'num_predict': 220 if args.field_schema else 100},
                 'messages': [
                     {'role': 'system', 'content': instruction},
                     {'role': 'user', 'content': json.dumps(dict(context, feedback=case['feedback']))},
@@ -103,7 +135,9 @@ def evaluate(args):
             row['measurements'] = {key: reply.get(key) for key in (
                 'total_duration', 'load_duration', 'prompt_eval_count', 'eval_count',
             )}
-            row['decision'] = json.loads(reply['message']['content'])
+            parsed = json.loads(reply['message']['content'])
+            row['raw_decision'] = parsed
+            row['decision'] = normalize_fields(parsed) if args.field_schema else parsed
             row['actual_actions'] = validate(row['decision'], ACTIONS)
             row['incorrect_actions'] = {
                 key: value for key, value in row['actual_actions'].items()
@@ -138,4 +172,5 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser()
     parser.add_argument('model')
     parser.add_argument('output', type=Path)
+    parser.add_argument('--field-schema', action='store_true')
     evaluate(parser.parse_args())
