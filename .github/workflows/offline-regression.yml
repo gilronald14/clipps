@@ -10,6 +10,8 @@ on:
       - editorial.py
       - editorial_memory.py
       - feedback_interpreter.py
+      - feedback_runtime.py
+      - Update-ClippsPreview.ps1
       - workspace.py
       - studio.html
       - tests/**
@@ -226,6 +228,9 @@ jobs:
           }
           if (Compare-Object $hashes ($protected | Get-FileHash | ForEach-Object Hash)) {
             throw 'Rollback changed protected preview files.'
+          }
+          if (!(Test-Path (Join-Path $backup.FullName 'feedback_runtime.py'))) {
+            Remove-Item -LiteralPath (Join-Path $preview 'feedback_runtime.py') -ErrorAction Stop
           }
           & powershell.exe -NoProfile -File $launcher -VerifyOnly
           if ($LASTEXITCODE) { throw 'The rolled-back Phase 22 installation failed verification.' }

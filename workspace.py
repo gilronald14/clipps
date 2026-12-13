@@ -970,7 +970,18 @@ def interpret_feedback(pid, body):
             preferences.update(registry['profiles'].get(profile, {}).get('changes', {}))
         local = editorial_memory.read(folder(pid) / 'editorial-preferences.json', {})
         preferences.update(local.get(profile, {}))
-    return feedback_interpreter.interpret(note, event, plan['transcript'], preferences)
+    quality = {}
+    if os.environ.get('CLIPPS_FEEDBACK_REASONING') == 'outcome':
+        measured = editorial_memory.clip_details(job, clip)
+        quality = {
+            key: {k: values[k] for k in fields if k in values}
+            for key, fields in (
+                ('caption_qc', ('font_phone_px', 'word_timed', 'max_lines', 'subject_overlap_estimate')),
+                ('audio_qc', ('input_i', 'input_tp')),
+            )
+            if isinstance(values := measured.get(key), dict)
+        }
+    return feedback_interpreter.interpret(note, event, plan['transcript'], preferences, quality=quality)
 
 
 def api(handler, method, route, query):
