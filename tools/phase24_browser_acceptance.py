@@ -98,12 +98,14 @@ def exercise(first_source, second_source, out, root):
                 assert response.ok and payload[-1]['status'] != 'unresolved', payload
                 expect(page.get_by_label('Revised', exact=True)).to_be_visible(timeout=150_000)
                 revision_wall_seconds = time.perf_counter() - requested_at
-                page.remove_listener('dialog', confirm)
+                if not confirmations:
+                    page.remove_listener('dialog', confirm)
                 page.screenshot(path=str(out / '02-exact-feedback-result.png'))
                 assert not registry.exists(), 'Unapproved feedback was persisted'
                 changed = json.loads((project / 'project.json').read_text(encoding='utf-8'))['jobs'][-1]
                 revised = Path(changed['files'][0])
                 copy_video(revised, out, '02-revised')
+                print('Revision decoded in seconds', revision_wall_seconds, flush=True)
                 metadata = json.loads(revised.with_suffix('.json').read_text(encoding='utf-8'))
                 assert metadata['caption_qc']['active_word_events'] > 0, metadata
                 assert metadata['caption_qc']['active_word_fallback_phrases'] == 0, metadata
@@ -187,7 +189,7 @@ def exercise(first_source, second_source, out, root):
                 page.once('dialog', confirm_unseen)
                 unseen_started = time.perf_counter()
                 page.get_by_role('button', name='Revise video').click()
-                expect(page.get_by_label('Revised', exact=True)).to_be_visible(timeout=180_000)
+                expect(page.get_by_label('Revised', exact=True)).to_be_visible(timeout=120_000)
                 assert decisions == ['Apply these changes?\n\nMake captions larger'], decisions
                 unseen_job = json.loads((second / 'project.json').read_text(encoding='utf-8'))['jobs'][-1]
                 unseen_file = Path(unseen_job['files'][0])
