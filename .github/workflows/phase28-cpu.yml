@@ -1,0 +1,37 @@
+name: Phase 28 isolated Windows CPU staging rehearsal
+on:
+  push:
+    branches: [research/phase23-semantic-feedback]
+    paths: ['.github/workflows/phase28-cpu.yml', 'tools/Stage-Phase28-Dev.ps1']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  stage:
+    runs-on: windows-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - shell: pwsh
+        run: |
+          $dep = Join-Path $env:RUNNER_TEMP 'phase28-readonly-deps'
+          python -m venv (Join-Path $dep '.venv')
+          New-Item -ItemType Directory -Path (Join-Path $dep 'hf-home') | Out-Null
+          if (!(Get-Command ffmpeg.exe -ErrorAction SilentlyContinue)) { choco install ffmpeg -y --no-progress }
+          $env:PATH += ';C:\ProgramData\chocolatey\bin'
+          & powershell.exe -NoProfile -File tools/Stage-Phase28-Dev.ps1 -DevelopmentRoot "$PWD" -DependencyRoot $dep -RunCpuBenchmark
+          if ($LASTEXITCODE) { throw 'Isolated stage or CPU inference failed.' }
+          $report = Get-Content phase28-cpu.json -Raw | ConvertFrom-Json
+          if (!$report.cleanup -or @($report.probes).Count -ne 6 -or @($report.probes | Where-Object { !$_.valid }).Count) {
+            throw 'Managed runtime did not pass all six health inference probes.'
+          }
+          if (Get-NetTCPConnection -LocalPort 18080 -State Listen -ErrorAction SilentlyContinue) { throw 'Inference listener leaked' }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phase28-hosted-cpu-result
+          path: phase28-cpu.json
+          if-no-files-found: warn
