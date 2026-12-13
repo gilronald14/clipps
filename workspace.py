@@ -20,6 +20,7 @@ import composition
 import editorial
 import editorial_director
 import editorial_memory
+import feedback_interpreter
 import story
 import story_hooks
 import editorial_assets
@@ -310,7 +311,7 @@ def update_job(pid, jid, **values):
         atomic(folder(pid) / 'project.json', p)
 
 
-def start(pid, action, clip_ids=None, language='auto', model='base', count=7, min_sec=20, max_sec=45, profile='auto', platform='YouTube Shorts', resolution='720p', out_dir=None, mode='scan', revision_of=None, feedback_id=None):
+def start(pid, action, clip_ids=None, language='auto', model='base', count=7, min_sec=20, max_sec=45, profile='auto', platform='YouTube Shorts', resolution='720p', out_dir=None, mode='scan', revision_of=None, feedback_id=None, confirm_feedback=False):
     with LOCK:
         if LEGACY_BUSY():
             raise ValueError('The automatic generator is running. Wait or stop it first.')
@@ -379,10 +380,17 @@ def start(pid, action, clip_ids=None, language='auto', model='base', count=7, mi
                     raise ValueError('Save revision feedback first')
                 history = json.loads(history_path.read_text(encoding='utf-8'))
                 feedback = next((entry for entry in history if entry['id'] == feedback_id), None)
-                if not feedback or not feedback['changes']:
+                if not feedback or feedback['verdict'] != 'revise':
+                    raise ValueError('Choose revision feedback')
+                changes = feedback['changes']
+                if feedback.get('status') == 'confirmation':
+                    if confirm_feedback is not True:
+                        raise ValueError('Confirm the proposed changes first')
+                    changes = feedback['semantic_proposal']['changes']
+                if not changes:
                     raise ValueError('Choose feedback with a supported correction')
                 opts.update(revision_of=revision_of, feedback_id=feedback['id'],
-                            revision_clip=feedback['clip'], changes=feedback['changes'],
+                            revision_clip=feedback['clip'], changes=changes,
                             feedback_unhandled=feedback.get('unhandled', []),
                             profile=previous['options']['profile'], count=1)
             for existing in reversed(p['jobs']):
@@ -935,6 +943,36 @@ def global_preferences():
     return {'enabled': False, 'profiles': {}}
 
 
+def interpret_feedback(pid, body):
+    if not feedback_interpreter.enabled() or body.get('verdict') != 'revise':
+        return None
+    note = body.get('note', '')
+    if not isinstance(note, str) or len(note) > 1000:
+        raise ValueError('Feedback must be at most 1,000 characters')
+    if not note.strip():
+        return None
+    project = load(pid)
+    job = next((job for job in project['jobs'] if job['id'] == body['job']
+                and job['action'] == 'auto' and job['state'] == 'completed'), None)
+    clip = body.get('clip')
+    if not job or type(clip) is not int or not 0 <= clip < len(job['files']):
+        raise ValueError('Choose a completed automatic clip')
+    try:
+        plan = editorial.load_checkpoint(folder(pid) / job['id'] / 'plan.json', job)
+        event = plan['clips'][clip]
+    except (OSError, ValueError, KeyError, IndexError, TypeError):
+        return {}, [], ['The source editing plan is unavailable for this delivery.'], False
+    profile = job['options']['profile']
+    registry = global_preferences()
+    preferences = {}
+    if not registry.get('paused'):
+        if registry.get('enabled'):
+            preferences.update(registry['profiles'].get(profile, {}).get('changes', {}))
+        local = editorial_memory.read(folder(pid) / 'editorial-preferences.json', {})
+        preferences.update(local.get(profile, {}))
+    return feedback_interpreter.interpret(note, event, plan['transcript'], preferences)
+
+
 def api(handler, method, route, query):
     """Return True when a workspace route was handled."""
     if route in ('/', '/index.html', '/editor') and method == 'GET':
@@ -1007,7 +1045,7 @@ def api(handler, method, route, query):
             elif op == 'save':
                 result = save(pid, body)
             elif op in ('export', 'preview', 'analyze', 'scan', 'proxy', 'waveform', 'auto'):
-                result = start(pid, op, body.get('clips'), body.get('language', 'auto'), body.get('model', 'base'), body.get('count', 7), body.get('min_sec', 20), body.get('max_sec', 45), body.get('profile','auto'), body.get('platform','YouTube Shorts'), body.get('resolution','720p'), body.get('out_dir'), body.get('mode', 'scan'), body.get('revision_of'), body.get('feedback_id'))
+                result = start(pid, op, body.get('clips'), body.get('language', 'auto'), body.get('model', 'base'), body.get('count', 7), body.get('min_sec', 20), body.get('max_sec', 45), body.get('profile','auto'), body.get('platform','YouTube Shorts'), body.get('resolution','720p'), body.get('out_dir'), body.get('mode', 'scan'), body.get('revision_of'), body.get('feedback_id'), body.get('confirm_feedback'))
             elif op == 'resume':
                 result = resume(pid, body['job'])
             elif op == 'preferences':
@@ -1078,6 +1116,7 @@ def api(handler, method, route, query):
                         raise ValueError('Unknown editorial memory operation')
                     atomic(DATA / 'global-editorial-preferences.json', result)
             elif op == 'feedback':
+                interpretation = interpret_feedback(pid, body)
                 with LOCK:
                     project = load(pid)
                     job = next((j for j in project['jobs'] if j['id'] == body['job'] and j['action'] == 'auto'), None)
@@ -1103,7 +1142,8 @@ def api(handler, method, route, query):
                                 if card.get('layout') == 'panel')
                         except (OSError, ValueError, KeyError, IndexError, TypeError):
                             pass
-                    result = editorial.feedback(path, body, graphics_kinds=graphics_kinds, retain_unresolved=True)
+                    result = editorial.feedback(path, body, graphics_kinds=graphics_kinds, retain_unresolved=True,
+                                                interpretation=interpretation)
                     result[-1].update(project=pid, version=job['id'], recorded_at=time.time(),
                                       technical_verification='completed' if job['state'] == 'completed' else job['state'])
                     atomic(path, result)

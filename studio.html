@@ -303,7 +303,18 @@ async function feedback(verdict) {
         say('Feedback saved. No revision was generated.', 'feedbackStatus');
         return;
       }
-      const change = await api('auto', {...job.options, revision_of:job.id, feedback_id:history.at(-1).id});
+      const latest = history.at(-1);
+      let confirmed = false;
+      if (latest.status === 'confirmation') {
+        confirmed = window.confirm('Apply these changes?\n\n' + latest.semantic_proposal.labels.join('\n')
+          + (limitations.length ? '\n\n' + limitations.join(' ') : ''));
+        if (!confirmed) {
+          say('Feedback saved. The proposed edit was skipped.', 'feedbackStatus');
+          return;
+        }
+      }
+      const change = await api('auto', {...job.options, revision_of:job.id, feedback_id:latest.id,
+        confirm_feedback:confirmed});
       project.jobs.push(change);
       updateFeedback();
     } else say(verdict === 'keep' ? 'Revision approved.' : 'Revision rejected.', 'feedbackStatus');

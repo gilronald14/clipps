@@ -9,6 +9,7 @@ on:
       - captions_professional.py
       - editorial.py
       - editorial_memory.py
+      - feedback_interpreter.py
       - workspace.py
       - studio.html
       - tests/**
@@ -217,6 +218,9 @@ jobs:
             Pop-Location
           }
           Get-ChildItem -LiteralPath $backup.FullName -File | Copy-Item -Destination $preview -Force
+          if (!(Test-Path (Join-Path $backup.FullName 'feedback_interpreter.py'))) {
+            Remove-Item -LiteralPath (Join-Path $preview 'feedback_interpreter.py') -ErrorAction Stop
+          }
           if ((Get-FileHash -LiteralPath $launcher).Hash -ne $oldLauncher) {
             throw 'Rollback did not restore the original launcher.'
           }
