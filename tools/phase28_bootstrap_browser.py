@@ -61,7 +61,7 @@ if __name__ == '__main__':
         dialogs = []
         def review(dialog):
             dialogs.append(dialog.message)
-            if dialog.message == 'Apply these changes?\n\nReplace blurred padding with a solid background':
+            if dialog.message.split('\n\n')[1:2] == ['Replace blurred padding with a solid background']:
                 dialog.accept()
             else:
                 dialog.dismiss()
@@ -74,6 +74,7 @@ if __name__ == '__main__':
         (out / 'feedback.json').write_text(json.dumps(response, indent=2), encoding='utf-8')
         page.screenshot(path=str(out / 'feedback.png'))
         assert response[-1]['semantic_proposal']['changes'] == {'background': 'neutral'}, response
+        assert dialogs and dialogs[0].split('\n\n')[1:2] == ['Replace blurred padding with a solid background'], dialogs
         expect(page.get_by_label('Revised', exact=True)).to_be_visible(timeout=210_000)
         revised_job = json.loads((project / 'project.json').read_text(encoding='utf-8'))['jobs'][-1]
         revised = copy_video(revised_job['files'][0], out, 'revised')
@@ -83,7 +84,7 @@ if __name__ == '__main__':
             return subprocess.check_output(['ffmpeg', '-v', 'error', '-i', str(path),
                 '-map', '0:a:0', '-c', 'copy', '-f', 'hash', '-hash', 'sha256', '-']).strip()
         assert audio_hash(saved) == audio_hash(revised)
-        assert dialogs
+        assert dialogs and dialogs[0].split('\n\n')[1:2] == ['Replace blurred padding with a solid background'], dialogs
         page.screenshot(path=str(out / 'revised.png'))
         print('Complete natural-language revision decoded; original and audio preserved.', flush=True)
         browser.close()
