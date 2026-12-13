@@ -87,8 +87,11 @@ def exercise(first_source, second_source, out, root):
                     confirmations.append(dialog.message)
                     dialog.accept()
                 page.once('dialog', confirm)
+                requested_at = time.perf_counter()
                 page.get_by_role('button', name='Revise video').click()
                 expect(page.get_by_label('Revised', exact=True)).to_be_visible(timeout=240_000)
+                revision_wall_seconds = time.perf_counter() - requested_at
+                page.remove_listener('dialog', confirm)
                 page.screenshot(path=str(out / '02-exact-feedback-result.png'))
                 assert not registry.exists(), 'Unapproved feedback was persisted'
                 changed = json.loads((project / 'project.json').read_text(encoding='utf-8'))['jobs'][-1]
@@ -122,7 +125,7 @@ def exercise(first_source, second_source, out, root):
                 later_qc = json.loads(later.with_suffix('.json').read_text(encoding='utf-8'))['caption_qc']
                 assert later_qc['active_word_events'] > 0, later_qc
                 report = {
-                    'feedback_text': NOTE, 'decision_origin': 'local Phi through browser feedback', 'confirmations': confirmations, 'before_after_same_source_interval': True,
+                    'feedback_text': NOTE, 'decision_origin': 'local Phi through browser feedback', 'confirmations': confirmations, 'revision_wall_seconds': revision_wall_seconds, 'before_after_same_source_interval': True,
                     'original_preserved': True, 'audio_stream_hash': audio_hash(revised), 'revision_qc': metadata['caption_qc'],
                     'later_qc': later_qc, 'approved_preferences': preferences,
                 }
@@ -175,8 +178,10 @@ def exercise(first_source, second_source, out, root):
                     else:
                         dialog.dismiss()
                 page.once('dialog', confirm_unseen)
+                unseen_started = time.perf_counter()
                 page.get_by_role('button', name='Revise video').click()
                 expect(page.get_by_label('Revised', exact=True)).to_be_visible(timeout=180_000)
+                assert decisions == ['Apply these changes?\n\nMake captions larger'], decisions
                 unseen_job = json.loads((second / 'project.json').read_text(encoding='utf-8'))['jobs'][-1]
                 unseen_file = Path(unseen_job['files'][0])
                 unseen_qc = json.loads(unseen_file.with_suffix('.json').read_text(encoding='utf-8'))['caption_qc']
@@ -187,6 +192,7 @@ def exercise(first_source, second_source, out, root):
                 (out / 'unseen-feedback.json').write_text(json.dumps({
                     'confirmation': decisions, 'previous_font': later_qc['font_px'],
                     'revised_font': unseen_qc['font_px'],
+                    'revision_wall_seconds': time.perf_counter() - unseen_started,
                 }, indent=2), encoding='utf-8')
                 browser.close()
         finally:
