@@ -130,11 +130,13 @@ def exercise(first_source, second_source, out, root):
                 copy_video(later, out, '03-later-interview')
                 later_qc = json.loads(later.with_suffix('.json').read_text(encoding='utf-8'))['caption_qc']
                 assert later_qc['active_word_events'] > 0, later_qc
-                (out / 'summary.json').write_text(json.dumps({
+                report = {
                     'feedback_text': NOTE, 'decision_origin': 'explicit fixture action', 'before_after_same_source_interval': True,
                     'original_preserved': True, 'audio_stream_hash': audio_hash(revised), 'revision_qc': metadata['caption_qc'],
                     'later_qc': later_qc, 'approved_preferences': preferences,
-                }, indent=2), encoding='utf-8')
+                }
+                (out / 'summary.json').write_text(json.dumps(report, indent=2), encoding='utf-8')
+                print(json.dumps(report), flush=True)
                 shutil.copyfile(revised.with_suffix('.srt'), out / '02-revised.srt')
                 process.terminate()
                 process.wait(timeout=10)
@@ -151,7 +153,7 @@ def exercise(first_source, second_source, out, root):
                 page.reload()
                 page.get_by_role('button', name='Settings', exact=True).click()
                 page.get_by_text('Editorial memory', exact=True).click()
-                expect(page.get_by_text('Approved · interview · Caption style: active_word')).to_be_visible()
+                expect(page.get_by_text('Approved · interview · Caption style: active word')).to_be_visible()
                 page.screenshot(path=str(out / '04-memory-after-restart.png'))
                 export_state = json.loads(urlopen(url + '/api/workspace/editorial-memory').read())
                 assert any(row.get('rating') == 5 and row.get('rating_before') == 2
@@ -166,7 +168,7 @@ def exercise(first_source, second_source, out, root):
                 assert persisted['paused'] and not persisted['profiles']['interview']['changes']
                 page.once('dialog', lambda prompt: prompt.accept())
                 page.locator('#memoryFile').set_input_files(str(backup))
-                expect(page.get_by_text('Approved · interview · Caption style: active_word')).to_be_visible()
+                expect(page.get_by_text('Approved · interview · Caption style: active word')).to_be_visible()
                 assert json.loads(registry.read_text(encoding='utf-8'))['profiles']['interview']['changes']['captions'] == 'active_word'
                 browser.close()
         finally:
