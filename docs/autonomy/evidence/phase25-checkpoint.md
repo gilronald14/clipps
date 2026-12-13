@@ -23,3 +23,9 @@ The Windows shell succeeded. Observed Ryzen 5 3600 and GTX 1660 SUPER, 6144 MiB,
 ## Release gates
 
 Continue with independent intent annotation and verification on licensed clips, dedicated target-PC CPU/GPU measurements in an isolated checkout, full sound-on video review, and fresh staged update/rollback evidence. Preserve the installed app. Do not promote either backend or provide an owner update on model compatibility alone.
+
+## Verified browser result
+
+- The [passing browser run](https://github.com/gilronald14/clipps/actions/runs/49096134057/artifacts/16668602691) on `b1d94dfa991a0d256219d8f87cceb33c9ab0302b` used ordinary text entry and real local inference. The original report produced 80 measured highlights, zero estimated timings, at most two lines, and finished the revision in 56.48 seconds hosted wall time. It preserved the original byte-for-byte and matched the audio stream and source interval. Declared approval carried the treatment into a new licensed recording, with restart, reset and restore verified.
+- The previously failing phone-readability request proposed only larger captions and rendered after confirmation. The test verified larger measured font size, successful full decode, and identical audio to the second interview baseline. The four videos, captured response, browser screenshot and QC are included. This verifies the caption outcome, not cross-domain release readiness.
+- [93 Windows and Linux regressions](https://github.com/gilronald14/clipps/actions/runs/49096134075) passed. [Direct Phase 22 update and rollback](https://github.com/gilronald14/clipps/actions/runs/49096134075/artifacts/16668118824) passed on the isolated hosted Windows installation. No release package has been issued. The broader cross-domain probe predates the caption fix and is not a current release qualification. Independent sound-on evaluation and physical Phi operation remain open.
