@@ -1,0 +1,54 @@
+name: Phase 23B retained model evidence summary
+
+on:
+  push:
+    branches: [research/phase23-semantic-feedback]
+    paths: ['.github/workflows/phase23-model-summary.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  summarize:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: phase23-qwen-*
+          run-id: 49075085600
+          github-token: ${{ github.token }}
+          path: evidence
+      - name: Summarize already captured outputs
+        run: |
+          python - <<'PY'
+          import collections, json, pathlib, re
+          base = pathlib.Path('evidence')
+          for model in sorted(base.iterdir()):
+              trial = json.loads((model / 'trial.json').read_text())
+              parser = json.loads((model / 'phase22-parser.json').read_text())
+              errors = collections.Counter(
+                  row['error'].split(':', 1)[0] if not row['error'].startswith('ValueError:')
+                  else row['error'] for row in trial['rows'] if 'error' in row
+              )
+              samples = (model / 'container-memory.txt').read_text().splitlines()
+              scales = {'KiB': 1/1024, 'MiB': 1, 'GiB': 1024}
+              used = [float(n)*scales[u] for n,u in
+                      re.findall(r'^([\d.]+)([KMG]iB)\s*/', '\n'.join(samples), re.M)]
+              print(json.dumps({
+                  'model': model.name,
+                  'baseline_count': len(parser),
+                  'baseline_exact_actions': sum(row['action_match'] for row in parser),
+                  'baseline_wrong_actions': sum(bool(row['incorrect_actions']) for row in parser),
+                  'baseline_no_action': sum(not row['actual_actions'] for row in parser),
+                  'model_validation_errors': dict(errors),
+                  'peak_sampled_container_mib': max(used, default=None),
+                  'old_owner_expected': parser[2]['expected_actions'],
+                  'old_owner_baseline': parser[2]['actual_actions'],
+                  'new_owner_expected': parser[0]['expected_actions'],
+                  'new_owner_baseline': parser[0]['actual_actions'],
+                  'new_owner_model': trial['rows'][0].get('actual_actions'),
+                  'new_owner_model_error': trial['rows'][0].get('error', '').split(':')[0],
+              }))
+          PY
