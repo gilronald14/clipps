@@ -29,7 +29,11 @@ jobs:
           container=$(docker create ghcr.io/ggml-org/llama.cpp:server)
           docker cp "$container:/app/." "$PWD/native"
           test -x "$PWD/native/llama-server"
-          ldd "$PWD/native/llama-server"
+          library=$(docker run --rm --entrypoint /bin/sh ghcr.io/ggml-org/llama.cpp:server -c 'find / -name libllama-server-impl.so -print -quit 2>/dev/null')
+          test -n "$library"
+          mkdir -p "$PWD/native/dependencies"
+          docker cp "$container:$(dirname "$library")/." "$PWD/native/dependencies"
+          LD_LIBRARY_PATH="$PWD/native:$PWD/native/dependencies" ldd "$PWD/native/llama-server"
       - name: Run frozen cases through a CLIPPS-owned process
         env:
           CLIPPS_FEEDBACK_BACKEND: managed
@@ -38,7 +42,7 @@ jobs:
         run: |
           export CLIPPS_LLAMA_SERVER="$PWD/native/llama-server"
           export CLIPPS_LLAMA_MODEL="$PWD/native/phi.gguf"
-          export LD_LIBRARY_PATH="$PWD/native"
+          export LD_LIBRARY_PATH="$PWD/native:$PWD/native/dependencies"
           /usr/bin/time -v -o managed-evidence/runner-resources.txt python - <<'PY' > managed-evidence/outcomes.jsonl
           import runpy, sys, time
           import feedback_runtime
