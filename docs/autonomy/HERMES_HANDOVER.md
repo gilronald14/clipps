@@ -1,5 +1,7 @@
 # CLIPPS continuation for Hermes
 
+Start at the [Phase 27 checkpoint](evidence/phase27-checkpoint.md) for target-PC staging limits, the experimental intent-context comparison and the measured pacing reviewer.
+
 For the current experimental branch, start at the [Phase 26 checkpoint](evidence/phase26-checkpoint.md), including the frozen semantic probe and the managed standalone Windows development launcher.
 
 See the [Phase 25 checkpoint](evidence/phase25-checkpoint.md) on `research/phase23-semantic-feedback` for verified natural-language caption revisions, independent verification limits, standalone llama.cpp startup, CPU measurements and direct Phase 22 rollback evidence. Keep Phase 22 as the owner recovery baseline.
