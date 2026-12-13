@@ -1,5 +1,7 @@
 # CLIPPS continuation for Hermes
 
+For the current physical staging blocker and pinned no-Ollama Windows setup, start at the [Phase 28 checkpoint](evidence/phase28-checkpoint.md). Keep Phase 22 installed and freeze editorial expansion pending physical acceptance.
+
 Start at the [Phase 27 checkpoint](evidence/phase27-checkpoint.md) for target-PC staging limits, the experimental intent-context comparison and the measured pacing reviewer.
 
 For the current experimental branch, start at the [Phase 26 checkpoint](evidence/phase26-checkpoint.md), including the frozen semantic probe and the managed standalone Windows development launcher.
