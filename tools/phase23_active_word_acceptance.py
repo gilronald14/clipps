@@ -111,7 +111,7 @@ def exercise(first_source, second_source, out, root):
                     '-c', 'copy', '-f', 'hash', '-hash', 'sha256', '-',
                 ]).decode().strip()
                 assert audio_hash(original_file) == audio_hash(revised)
-                shutil.copyfile(revised.parent / 'captions.ass', out / '02-active-word.ass')
+                (out / '02-revision-qc.json').write_text(json.dumps(metadata['caption_qc'], indent=2), encoding='utf-8')
                 plan = json.loads((project / changed['id'] / 'plan.json').read_text(encoding='utf-8'))
                 assert baseline['transcript'] == plan['transcript']
                 assert [baseline['clips'][0][k] for k in ('start','end')] == [
