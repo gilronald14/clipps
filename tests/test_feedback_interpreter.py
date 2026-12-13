@@ -30,3 +30,13 @@ class FeedbackProtocolTest(unittest.TestCase):
             changes, _, _, auto = adapter.interpret('Feedback', {'render': {}}, [], {})
         self.assertEqual(changes, {'captions': 'active_word'})
         self.assertFalse(auto)
+
+    def test_caption_conflict_review_can_find_a_different_caption_outcome(self):
+        available = {key: adapter.ACTIONS[key] for key in 'ABCDE'}
+        with patch.object(adapter, 'offers', return_value=available), patch.object(
+            adapter, 'infer', side_effect=[{'edits': ['A', 'B'], 'status': 'action'},
+                                           {'outcome': 'larger'}],
+        ):
+            changes, _, _, automatic = adapter.interpret('Feedback', {'render': {}}, [], {})
+        self.assertEqual(changes, {'caption_scale': 1.2})
+        self.assertFalse(automatic)

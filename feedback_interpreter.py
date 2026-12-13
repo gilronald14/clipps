@@ -148,6 +148,12 @@ def resolve_caption_conflict(note, result, available):
 
 
 
+def trace(stage, **details):
+    # Only enable for authorized test recordings. Never print diagnostics by default.
+    if os.environ.get('CLIPPS_FEEDBACK_TRACE') == '1':
+        print('Feedback trace:', json.dumps({'stage': stage, **details}, ensure_ascii=True), flush=True)
+
+
 def interpret(note, event, transcript, preferences):
     available = offers(event, transcript)
     if not available:
