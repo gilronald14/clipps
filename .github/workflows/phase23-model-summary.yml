@@ -14,6 +14,7 @@ jobs:
   summarize:
     runs-on: ubuntu-24.04
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           pattern: phase23-qwen-*
@@ -23,7 +24,10 @@ jobs:
       - name: Summarize already captured outputs
         run: |
           python - <<'PY'
-          import collections, json, pathlib, re
+          import collections, json, pathlib, re, sys
+          sys.path.insert(0, 'tools')
+          from importlib import import_module
+          harness = import_module('phase23-feedback-model')
           base = pathlib.Path('evidence')
           for model in sorted(base.iterdir()):
               trial = json.loads((model / 'trial.json').read_text())
@@ -36,7 +40,21 @@ jobs:
               scales = {'KiB': 1/1024, 'MiB': 1, 'GiB': 1024}
               used = [float(n)*scales[u] for n,u in
                       re.findall(r'^([\d.]+)([KMG]iB)\s*/', '\n'.join(samples), re.M)]
+              unique_rows = []
+              for row in trial['rows']:
+                  decision = row.get('decision', {})
+                  listed = decision.get('actions')
+                  if not isinstance(listed, list) or any(not isinstance(a, str) for a in listed):
+                      continue
+                  try:
+                      actual = harness.validate(dict(decision, actions=list(dict.fromkeys(listed))), harness.ACTIONS)
+                  except ValueError:
+                      continue
+                  unique_rows.append((row, actual))
               print(json.dumps({
+                  'valid_after_identical_id_dedup': len(unique_rows),
+                  'exact_after_identical_id_dedup': sum(actual == row['expected_actions'] for row, actual in unique_rows),
+                  'wrong_after_identical_id_dedup': sum(any(row['expected_actions'].get(k) != v for k,v in actual.items()) for row,actual in unique_rows),
                   'model': model.name,
                   'baseline_count': len(parser),
                   'baseline_exact_actions': sum(row['action_match'] for row in parser),
