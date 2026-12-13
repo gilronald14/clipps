@@ -1,5 +1,7 @@
 # CLIPPS continuation for Hermes
 
+For the current experimental branch, start at the [Phase 26 checkpoint](evidence/phase26-checkpoint.md), including the frozen semantic probe and the managed standalone Windows development launcher.
+
 See the [Phase 25 checkpoint](evidence/phase25-checkpoint.md) on `research/phase23-semantic-feedback` for verified natural-language caption revisions, independent verification limits, standalone llama.cpp startup, CPU measurements and direct Phase 22 rollback evidence. Keep Phase 22 as the owner recovery baseline.
 
 For the unresolved free-text caption request, use the [semantic continuation checkpoint](evidence/feedback-continuation.md) on `research/phase23-semantic-feedback`. It records the installed Phase 22 recovery point, executable model benchmarks, failure thresholds and the browser-to-render release gate.
