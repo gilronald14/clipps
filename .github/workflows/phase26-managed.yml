@@ -1,0 +1,59 @@
+name: Phase 26 managed Phi outcome probe
+on:
+  push:
+    branches: [research/phase23-semantic-feedback]
+    paths: ['.github/workflows/phase26-managed.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  managed:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Stage the same Phi weights and native standalone server
+        run: |
+          mkdir -p managed-evidence native
+          docker run -d --name phase26-weights ollama/ollama:0.6.8
+          docker exec phase26-weights ollama pull phi4-mini:3.8b-q4_K_M
+          model=$(docker exec phase26-weights ollama show phi4-mini:3.8b-q4_K_M --modelfile | awk '/^FROM / { print $2; exit }')
+          docker cp "phase26-weights:$model" "$PWD/native/phi.gguf"
+          sha256sum native/phi.gguf > managed-evidence/weights.sha256
+          docker stop phase26-weights
+          docker pull ghcr.io/ggml-org/llama.cpp:server
+          docker image inspect ghcr.io/ggml-org/llama.cpp:server --format '{{json .RepoDigests}}' > managed-evidence/runtime-image.json
+          container=$(docker create ghcr.io/ggml-org/llama.cpp:server)
+          docker cp "$container:/app/." "$PWD/native"
+          test -x "$PWD/native/llama-server"
+          ldd "$PWD/native/llama-server"
+      - name: Run frozen cases through a CLIPPS-owned process
+        env:
+          CLIPPS_FEEDBACK_BACKEND: managed
+          CLIPPS_FEEDBACK_REASONING: outcome
+          CLIPPS_FEEDBACK_TRACE: '1'
+        run: |
+          export CLIPPS_LLAMA_SERVER="$PWD/native/llama-server"
+          export CLIPPS_LLAMA_MODEL="$PWD/native/phi.gguf"
+          export LD_LIBRARY_PATH="$PWD/native"
+          /usr/bin/time -v -o managed-evidence/runner-resources.txt python - <<'PY' > managed-evidence/outcomes.jsonl
+          import runpy, sys, time
+          import feedback_runtime
+          start = time.perf_counter()
+          feedback_runtime.ensure()
+          print(f"Cold managed startup seconds: {time.perf_counter()-start:.3f}", flush=True)
+          sys.argv = ['tools/phase26-benchmark.py', 'heldout']
+          runpy.run_path(sys.argv[0], run_name='__main__')
+          PY
+          if curl -fsS --max-time 2 http://127.0.0.1:18080/health; then
+            echo 'Managed runtime leaked after exit'; exit 1
+          fi
+          grep -E '^Cold |^{"summary"' managed-evidence/outcomes.jsonl
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phase26-managed-evidence
+          path: managed-evidence/
