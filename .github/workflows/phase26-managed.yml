@@ -24,25 +24,20 @@ jobs:
           docker cp "phase26-weights:$model" "$PWD/native/phi.gguf"
           sha256sum native/phi.gguf > managed-evidence/weights.sha256
           docker stop phase26-weights
-          docker pull ghcr.io/ggml-org/llama.cpp:server
-          docker image inspect ghcr.io/ggml-org/llama.cpp:server --format '{{json .RepoDigests}}' > managed-evidence/runtime-image.json
-          container=$(docker create ghcr.io/ggml-org/llama.cpp:server)
-          docker cp "$container:/app/." "$PWD/native"
-          test -x "$PWD/native/llama-server"
-          library=$(docker run --rm --entrypoint /bin/sh ghcr.io/ggml-org/llama.cpp:server -c 'find / -name libllama-server-impl.so -print -quit 2>/dev/null')
-          test -n "$library"
-          mkdir -p "$PWD/native/dependencies"
-          docker cp "$container:$(dirname "$library")/." "$PWD/native/dependencies"
-          LD_LIBRARY_PATH="$PWD/native:$PWD/native/dependencies" ldd "$PWD/native/llama-server"
+          curl -fsSLo native/runtime.tar.gz https://github.com/ggml-org/llama.cpp/releases/download/b13093/llama-b13093-bin-ubuntu-x64.tar.gz
+          echo '3fd8d1d38eb8e02025edbd4a9e4ce2f68ed35ea8436c1608e68212058abf53ff  native/runtime.tar.gz' | sha256sum -c
+          tar -xf native/runtime.tar.gz -C native
+          find "$PWD/native" -type f -name llama-server -print -quit > managed-evidence/executable.txt
+          test -s managed-evidence/executable.txt
       - name: Run frozen cases through a CLIPPS-owned process
         env:
           CLIPPS_FEEDBACK_BACKEND: managed
           CLIPPS_FEEDBACK_REASONING: outcome
           CLIPPS_FEEDBACK_TRACE: '1'
         run: |
-          export CLIPPS_LLAMA_SERVER="$PWD/native/llama-server"
+          export CLIPPS_LLAMA_SERVER=$(cat managed-evidence/executable.txt)
           export CLIPPS_LLAMA_MODEL="$PWD/native/phi.gguf"
-          export LD_LIBRARY_PATH="$PWD/native:$PWD/native/dependencies"
+          export LD_LIBRARY_PATH=$(dirname "$CLIPPS_LLAMA_SERVER")
           /usr/bin/time -v -o managed-evidence/runner-resources.txt python - <<'PY' > managed-evidence/outcomes.jsonl
           import runpy, sys, time
           import feedback_runtime

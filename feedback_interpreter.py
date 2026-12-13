@@ -82,7 +82,7 @@ def decode(raw, available):
     return changes, labels, status
 
 
-def infer(prompt, evidence, max_tokens=96, response_format='json'):
+def infer(prompt, evidence, max_tokens=96, response_format='json', timeout=30):
     messages = [{'role': 'system', 'content': prompt},
                 {'role': 'user', 'content': json.dumps(evidence)}]
     settings = {'temperature': 0, 'seed': 23}
@@ -105,7 +105,7 @@ def infer(prompt, evidence, max_tokens=96, response_format='json'):
     else:
         raise ValueError('unknown local feedback backend')
     request = Request(url, json.dumps(body).encode(), {'Content-Type': 'application/json'})
-    with urlopen(request, timeout=30) as response:
+    with urlopen(request, timeout=timeout) as response:
         payload = json.loads(response.read(65536))
     message = payload['choices'][0]['message'] if provider in ('llama.cpp', 'managed') else payload['message']
     content = message['content']
@@ -215,7 +215,7 @@ def understand_outcomes(note, event, available, preferences, quality):
                    if key in {entry[0] for entry in available.values()}},
                'quality': quality}
     trace('outcome-context', **context)
-    raw = infer(prompt, context, max_tokens=88)
+    raw = infer(prompt, context, max_tokens=72, timeout=60)
     trace('outcome-response', response=raw)
     return resolve_outcomes(raw, available)
 
