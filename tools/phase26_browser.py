@@ -103,6 +103,7 @@ def exercise(first_source, second_source, out, root):
                     expect(page.get_by_label('Revised', exact=True)).to_be_visible(timeout=150_000)
                     assert dialogs == [f'Apply these changes?\n\n{label}'], dialogs
                     changed = json.loads((project / 'project.json').read_text(encoding='utf-8'))['jobs'][-1]
+                    assert changed['options']['changes'] == expected, changed
                     revised = copy_video(Path(changed['files'][0]), out, f'{source.stem}-revised')
                     assert saved.read_bytes() == original.read_bytes()
                     assert saved.read_bytes() != revised.read_bytes()

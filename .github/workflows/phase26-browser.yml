@@ -3,7 +3,7 @@ name: Phase 26 creative outcome browser validation
 on:
   push:
     branches: [research/phase23-semantic-feedback]
-    paths: ['.github/workflows/phase26-browser.yml', 'tools/phase26_browser.py']
+    paths: ['.github/workflows/phase26-browser.yml', 'tools/phase26_browser.py', 'feedback_interpreter.py']
   workflow_dispatch:
 
 permissions:
