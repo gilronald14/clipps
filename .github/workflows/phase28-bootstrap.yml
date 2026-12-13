@@ -1,0 +1,95 @@
+name: Phase 28 exact wrapper and Studio rehearsal
+on:
+  push:
+    branches: [research/phase28-bootstrap-validation]
+    paths: ['.github/workflows/phase28-bootstrap.yml','tools/Setup-Experimental-AI-Preview.ps1','tools/phase28_bootstrap_browser.py']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  bootstrap:
+    runs-on: windows-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: a96762de22ae3ec473cde2db10b9ddf1ba3273a0
+          path: phase22-fixture
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Prepare disposable E drive and real Phase 22 dependencies
+        shell: pwsh
+        run: |
+          if (Test-Path E:\) { throw 'E: already exists on this runner. Refusing to modify it.' }
+          $drive = Join-Path $env:RUNNER_TEMP 'phase28-disposable'
+          New-Item -ItemType Directory -Path $drive | Out-Null
+          subst.exe E: $drive
+          if ($LASTEXITCODE) { throw 'Disposable E: mapping failed' }
+          choco install ffmpeg -y --no-progress
+          $bin = 'C:\ProgramData\chocolatey\lib\ffmpeg\tools\ffmpeg\bin'
+          $bin | Out-File -FilePath $env:GITHUB_PATH -Append
+          & ./phase22-fixture/Install-ClippsPreview.ps1 -Destination 'E:\CLIPPS-Preview' -FFmpegBin $bin
+          if (!(Test-Path 'E:\CLIPPS-Preview\.venv\Scripts\python.exe')) { throw 'Representative Phase 22 is missing.' }
+          python -m pip install playwright==1.51.0
+          New-Item -ItemType Directory -Path evidence | Out-Null
+          curl.exe --fail --location --retry 2 -A 'CLIPPS editorial benchmark (github.com/gilronald14/clipps)' -o evidence/suzuki.webm 'https://upload.wikimedia.org/wikipedia/commons/b/bb/David_Suzuki%2C_The_Green_Interview.webm'
+          if ($LASTEXITCODE -or (Get-FileHash evidence/suzuki.webm -Algorithm SHA1).Hash -ne '4e00e0eb32acf719997129084911d62f2e1b51d0') { throw 'Interview checksum failed.' }
+          Copy-Item docs/autonomy/evidence/phase20-suzuki-license.md evidence/ATTRIBUTION.md
+      - name: Run bootstrap and prove repeat and partial setup safety
+        shell: pwsh
+        run: |
+          $protected = @(Get-ChildItem 'E:\CLIPPS-Preview\models','E:\CLIPPS-Preview\hf-home' -Recurse -File | Where-Object Extension -in '.bin','.onnx','.tflite') + @(Get-Item 'E:\CLIPPS-Preview\.venv\Scripts\python.exe')
+          $before = @($protected | Get-FileHash | ForEach-Object Hash)
+          $setup = (Resolve-Path tools/Setup-Experimental-AI-Preview.ps1).Path
+          & $setup
+          Copy-Item 'E:\CLIPPS-Development\phase28-cpu.json','E:\CLIPPS-Development\experimental-setup.json' evidence
+          $launcher = 'E:\CLIPPS-Development\Launch-AI-Development.ps1'
+          $hash = (Get-FileHash $launcher).Hash
+          try { & $setup; throw 'Unexpected repeat success' } catch {
+            if ($_.Exception.Message -notlike '*Destination already exists*') { throw }
+          }
+          if ((Get-FileHash $launcher).Hash -ne $hash) { throw 'Repeat changed launcher' }
+          $speech = Get-ChildItem 'E:\CLIPPS-Preview\hf-home' -Filter model.bin -Recurse | Select-Object -First 1
+          if (!$speech) { throw 'Missing speech fixture' }
+          Rename-Item -LiteralPath $speech.FullName -NewName 'model.bin.partial-fixture'
+          try {
+            try { & $setup -DevelopmentRoot 'E:\CLIPPS-Partial'; throw 'Unexpected partial success' } catch {
+              if (!(Test-Path 'E:\CLIPPS-Partial\webapp.py') -or (Test-Path 'E:\CLIPPS-Partial\experimental-setup.json')) { throw }
+            }
+            try { & $setup -DevelopmentRoot 'E:\CLIPPS-Partial'; throw 'Unexpected partial repeat success' } catch {
+              if ($_.Exception.Message -notlike '*Destination already exists*') { throw }
+            }
+          } finally {
+            Rename-Item -LiteralPath (Join-Path $speech.DirectoryName 'model.bin.partial-fixture') -NewName 'model.bin'
+          }
+          if (Compare-Object $before @($protected | Get-FileHash | ForEach-Object Hash)) { throw 'Protected dependency hash changed' }
+          'Complete repeat refused; partial failure retained; partial repeat refused; stable hashes preserved.' | Set-Content evidence/safeguards.txt
+      - name: Run generated development launcher and real Studio revision
+        shell: pwsh
+        run: |
+          $launcher = 'E:\CLIPPS-Development\Launch-AI-Development.ps1'
+          $stdout = Join-Path $PWD 'evidence/studio.log'
+          $stderr = Join-Path $PWD 'evidence/studio-errors.log'
+          $studio = Start-Process powershell.exe -ArgumentList @('-NoProfile','-File',$launcher) -RedirectStandardOutput $stdout -RedirectStandardError $stderr -WindowStyle Hidden -PassThru
+          try {
+            $ready = $false
+            for ($n=0; $n -lt 60; $n++) {
+              try { $ready = (Invoke-WebRequest http://127.0.0.1:8776/ -TimeoutSec 1).StatusCode -eq 200 } catch {}
+              if ($ready -or $studio.HasExited) { break }
+              Start-Sleep -Seconds 1
+            }
+            if (!$ready) { Get-Content $stderr; throw 'Generated Studio launcher failed to start.' }
+            python tools/phase28_bootstrap_browser.py evidence/suzuki.webm 'E:\CLIPPS-Development' evidence
+            if ($LASTEXITCODE) { throw 'Natural-language browser revision failed.' }
+          } finally {
+            if (!$studio.HasExited) { taskkill.exe /PID $studio.Id /T /F }
+          }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: phase28-bootstrap-acceptance
+          path: |
+            evidence/*
+            !evidence/suzuki.webm
