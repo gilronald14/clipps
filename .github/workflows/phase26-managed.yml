@@ -2,7 +2,7 @@ name: Phase 26 managed Phi outcome probe
 on:
   push:
     branches: [research/phase23-semantic-feedback]
-    paths: ['.github/workflows/phase26-managed.yml']
+    paths: ['.github/workflows/phase26-managed.yml', 'feedback_interpreter.py', 'feedback_runtime.py']
   workflow_dispatch:
 permissions:
   contents: read
