@@ -1,0 +1,137 @@
+[
+  {
+    "id": "original",
+    "note": "The washed-out sides pull my eye away. Can the space around the picture just be solid?",
+    "offers": [
+      "A",
+      "B",
+      "C",
+      "D",
+      "E",
+      "F",
+      "G"
+    ],
+    "expected": {
+      "background": "neutral"
+    },
+    "notice": [],
+    "raw": {
+      "outcomes": [
+        "solid_padding"
+      ],
+      "unavailable": [],
+      "status": "action"
+    },
+    "clauses": [
+      {
+        "quote": "Can the space around the picture just be solid?",
+        "intent": "unknown",
+        "force": "negated"
+      }
+    ]
+  },
+  {
+    "id": "paraphrase",
+    "note": "Instead of the blurry fill, give the picture a solid surround.",
+    "offers": [
+      "A",
+      "B",
+      "C",
+      "D",
+      "E",
+      "F",
+      "G"
+    ],
+    "expected": {
+      "background": "neutral"
+    },
+    "notice": [],
+    "raw": {
+      "outcomes": [
+        "solid_padding"
+      ],
+      "unavailable": [],
+      "status": "action"
+    },
+    "clauses": [
+      {
+        "quote": "Give the picture a solid surround",
+        "intent": "solid_padding",
+        "force": "negated"
+      }
+    ]
+  },
+  {
+    "id": "mixed",
+    "note": "Replace the blurred padding with a solid background, and reorder the story so the ending comes first.",
+    "offers": [
+      "A",
+      "B",
+      "C",
+      "D",
+      "E",
+      "F",
+      "G"
+    ],
+    "expected": {
+      "background": "neutral"
+    },
+    "notice": [
+      "narrative"
+    ],
+    "raw": {
+      "outcomes": [
+        "solid_padding"
+      ],
+      "unavailable": [
+        "color",
+        "dialogue"
+      ],
+      "status": "action"
+    },
+    "clauses": [
+      {
+        "quote": "solid padding is a background replacement",
+        "intent": "unknown",
+        "force": "negated"
+      },
+      {
+        "quote": "reorder the story so the ending comes first.",
+        "intent": "unknown",
+        "force": "conditional"
+      }
+    ]
+  },
+  {
+    "id": "unsupported",
+    "note": "Please put the ending first and rearrange the story around it.",
+    "offers": [
+      "A",
+      "B",
+      "C",
+      "D",
+      "E",
+      "F",
+      "G"
+    ],
+    "expected": {},
+    "notice": [
+      "narrative"
+    ],
+    "raw": {
+      "outcomes": [],
+      "unavailable": [
+        "color",
+        "dialogue"
+      ],
+      "status": "conflict"
+    },
+    "clauses": [
+      {
+        "quote": "<unknown>",
+        "intent": "narrative",
+        "force": "negated"
+      }
+    ]
+  }
+]
