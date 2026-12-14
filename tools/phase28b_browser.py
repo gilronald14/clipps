@@ -93,6 +93,10 @@ def exercise(first_source, second_source, out, root):
                         page.evaluate("localStorage.removeItem('clipps.studio')")
                         page.reload()
                         project, job = render(page, source, projects)
+                        uploaded = Path(json.loads((project / 'project.json').read_text(
+                            encoding='utf-8'))['source']['path'])
+                        record['uploaded_sha256_before'] = hashlib.sha256(uploaded.read_bytes()).hexdigest()
+                        assert record['uploaded_sha256_before'] == source_hash
                         original = Path(job['files'][0])
                         saved = copy_video(original, out, name+'-original')
                         page.get_by_role('button', name='Give feedback', exact=True).first.click()
@@ -139,6 +143,10 @@ def exercise(first_source, second_source, out, root):
                                 assert not latest['unhandled'], latest
                         record['source_sha256_after'] = hashlib.sha256(source.read_bytes()).hexdigest()
                         assert record['source_sha256_after'] == source_hash
+                        record['uploaded_sha256_after'] = hashlib.sha256(uploaded.read_bytes()).hexdigest()
+                        assert record['uploaded_sha256_before'] == record['uploaded_sha256_after']
+                        assert not (projects / 'global-editorial-preferences.json').exists()
+                        assert not (project / 'editorial-preferences.json').exists()
                         record['wall_seconds'] = round(time.perf_counter()-started, 3)
                         record['passed'] = True
                     except Exception as error:
