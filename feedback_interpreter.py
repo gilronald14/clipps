@@ -235,6 +235,104 @@ def verify_unavailable(note, domains, labels):
         return ()
 
 
+def apply_reconciliation(note, raw, available, clauses):
+    # The initial response remains the sole source of executable changes.
+    changes, labels, notices, _ = resolve_outcomes(raw, available)
+    accepted = []
+    for clause in clauses if isinstance(clauses, list) and len(clauses) <= 4 else ():
+        if type(clause) is not dict or set(clause) != {'quote', 'intent', 'force'}:
+            continue
+        quote, intent, force = (clause[key] for key in ('quote', 'intent', 'force'))
+        if not all(isinstance(value, str) for value in (quote, intent, force)):
+            continue
+        quote = quote.strip()
+        if len(quote.split()) < 2 or note.count(quote) != 1:
+            continue
+        if intent not in OUTCOMES and intent not in UNAVAILABLE_DOMAINS and intent != 'unknown':
+            continue
+        if force not in ('request', 'negated', 'conditional', 'comparison'):
+            continue
+        offset = note.index(quote)
+        accepted.append((offset, offset + len(quote), intent, force, quote))
+    # Overlapping or duplicate claims cannot independently justify a diagnosis.
+    accepted = [entry for entry in accepted if sum(
+        other[0] < entry[1] and entry[0] < other[1] for other in accepted
+    ) == 1]
+    requested = {intent for _, _, intent, force, _ in accepted if force == 'request'}
+    by_setting = {}
+    for intent in sorted(requested.intersection(OUTCOMES)):
+        key, value, _ = ACTIONS[OUTCOMES[intent]]
+        by_setting.setdefault('graphics' if key == 'graphics_style' else key, set()).add((key, value))
+    if any(len(values) > 1 for values in by_setting.values()):
+        trace('clause-reconciliation', accepted=accepted, decision='conflict')
+        return {}, [], [LIMITS['conflict']], False
+    if raw['status'] != 'action':
+        # A bare model conflict label cannot establish contradictory requests.
+        notices = []
+    unresolved = {intent for _, _, intent, force, _ in accepted
+                  if force == 'conditional' or (force == 'request' and intent == 'unknown')}
+    denied = {intent for _, _, intent, force, _ in accepted if force == 'negated'}
+    denied.update(intent for _, _, intent, force, _ in accepted
+                  if force in ('conditional', 'comparison') and intent not in requested)
+    for intent in denied.intersection(OUTCOMES):
+        key, value, label = ACTIONS[OUTCOMES[intent]]
+        if key in changes and changes[key] == value:
+            del changes[key]
+            labels.remove(label)
+    unsupported = sorted(requested.intersection(UNAVAILABLE_DOMAINS))
+    if unsupported:
+        notices.append('Unavailable editing capability: ' + ', '.join(unsupported).replace('_', ' ') + '.')
+    for intent in sorted(requested.intersection(OUTCOMES)):
+        code = OUTCOMES[intent]
+        key, value, label = ACTIONS[code]
+        if code not in available:
+            notice = 'Unavailable for this clip: ' + label + '.'
+            if notice not in notices:
+                notices.append(notice)
+        elif not changes.get(key) == value:
+            unresolved.add(intent)
+    if unresolved:
+        notices.append('Part of the request needs clarification before it can be applied.')
+    if not changes and not notices:
+        notices.append(LIMITS['ambiguous'])
+    trace('clause-reconciliation', accepted=accepted, unresolved=sorted(unresolved),
+          changes=changes, notices=notices)
+    return changes, labels, notices, False
+
+
+def reconcile_clauses(note, labels):
+    """Read each material instruction without the first model's diagnosis."""
+    catalog = (
+        'narrative = change order of story events or put an ending before an opening; '
+        'hook = add or replace an opener; pacing = cut pauses or change speed; '
+        'new_footage = add footage; transition = change transitions; color = grade the actual image; '
+        'dialogue = alter voice or speech; sound_effects = add effects. '
+    )
+    try:
+        reply = infer(
+            'Return clauses for separate editing requests and instructions to leave something unchanged. '
+            'Copy each exact phrase from the feedback into quote. Use force request for an actual '
+            'change, negated for keep or do not change, conditional for if/when, comparison for a '
+            'comparison that does not itself request a change. Do not repeat or overlap quotes. '
+            'Solid padding is a background replacement, not color grading. Identify unsupported '
+            'requests even when another request is supported. Use unknown when intent is unclear. '
+            + catalog,
+            {'feedback': note, 'already_proposed': labels}, max_tokens=200, timeout=45,
+            response_format={'type': 'object', 'properties': {'clauses': {
+                'type': 'array', 'maxItems': 4, 'items': {'type': 'object', 'properties': {
+                    'quote': {'type': 'string'},
+                    'intent': {'type': 'string', 'enum': [*OUTCOMES, *sorted(UNAVAILABLE_DOMAINS), 'unknown']},
+                    'force': {'type': 'string', 'enum': ['request', 'negated', 'conditional', 'comparison']},
+                }, 'required': ['quote', 'intent', 'force'], 'additionalProperties': False},
+            }}, 'required': ['clauses'], 'additionalProperties': False},
+        )
+        trace('clause-model-response', response=reply)
+        return reply['clauses'] if type(reply) is dict and set(reply) == {'clauses'} else []
+    except (OSError, ValueError, KeyError, TypeError, IndexError) as error:
+        trace('clause-model-failure', error=type(error).__name__)
+        return []
+
+
 def understand_outcomes(note, event, available, preferences, quality):
     # Separate the requested outcome from what this clip can safely implement.
     # The model does not receive the renderer's short action IDs.
@@ -273,10 +371,7 @@ def understand_outcomes(note, event, available, preferences, quality):
     })
     trace('outcome-response', response=raw)
     decision = resolve_outcomes(raw, available)
-    if raw['unavailable']:
-        domains = verify_unavailable(note, sorted(UNAVAILABLE_DOMAINS), decision[1])
-        return resolve_outcomes(raw, available, verified_domains=domains)
-    return decision
+    return apply_reconciliation(note, raw, available, reconcile_clauses(note, decision[1]))
 
 
 def interpret(note, event, transcript, preferences, *, quality=None):
