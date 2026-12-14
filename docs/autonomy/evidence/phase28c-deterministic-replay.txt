@@ -1,0 +1,442 @@
+[
+  {
+    "id": "compound",
+    "edits": {
+      "caption_scale": 1.2,
+      "music": "off"
+    },
+    "notices": [
+      "Unavailable editing capability: narrative."
+    ],
+    "automatic": false,
+    "expected_edits": 1,
+    "recalled_edits": 1,
+    "stray_edits": [
+      [
+        "music",
+        "off"
+      ]
+    ],
+    "omitted_diagnostics": [
+      "clarification"
+    ],
+    "false_diagnostics": []
+  },
+  {
+    "id": "punctuated",
+    "edits": {
+      "music": "off"
+    },
+    "notices": [
+      "Unavailable editing capability: narrative."
+    ],
+    "automatic": false,
+    "expected_edits": 0,
+    "recalled_edits": 0,
+    "stray_edits": [
+      [
+        "music",
+        "off"
+      ]
+    ],
+    "omitted_diagnostics": [
+      "clarification"
+    ],
+    "false_diagnostics": []
+  },
+  {
+    "id": "unpunctuated",
+    "edits": {},
+    "notices": [
+      "Unavailable editing capability: narrative."
+    ],
+    "automatic": false,
+    "expected_edits": 0,
+    "recalled_edits": 0,
+    "stray_edits": [],
+    "omitted_diagnostics": [
+      "clarification"
+    ],
+    "false_diagnostics": []
+  },
+  {
+    "id": "preserve",
+    "edits": {
+      "framing": "full",
+      "caption_scale": 1.2
+    },
+    "notices": [],
+    "automatic": false,
+    "expected_edits": 1,
+    "recalled_edits": 1,
+    "stray_edits": [
+      [
+        "caption_scale",
+        1.2
+      ]
+    ],
+    "omitted_diagnostics": [
+      "clarification"
+    ],
+    "false_diagnostics": []
+  },
+  {
+    "id": "paraphrase",
+    "edits": {
+      "caption_scale": 1.2,
+      "music": "off"
+    },
+    "notices": [
+      "Unavailable editing capability: narrative."
+    ],
+    "automatic": false,
+    "expected_edits": 1,
+    "recalled_edits": 1,
+    "stray_edits": [
+      [
+        "music",
+        "off"
+      ]
+    ],
+    "omitted_diagnostics": [
+      "clarification"
+    ],
+    "false_diagnostics": []
+  },
+  {
+    "id": "missing",
+    "edits": {
+      "caption_scale": 1.2
+    },
+    "notices": [],
+    "automatic": false,
+    "expected_edits": 0,
+    "recalled_edits": 0,
+    "stray_edits": [
+      [
+        "caption_scale",
+        1.2
+      ]
+    ],
+    "omitted_diagnostics": [
+      "clarification"
+    ],
+    "false_diagnostics": []
+  },
+  {
+    "id": "fabricated",
+    "edits": {
+      "caption_scale": 1.2
+    },
+    "notices": [],
+    "automatic": false,
+    "expected_edits": 0,
+    "recalled_edits": 0,
+    "stray_edits": [
+      [
+        "caption_scale",
+        1.2
+      ]
+    ],
+    "omitted_diagnostics": [
+      "clarification"
+    ],
+    "false_diagnostics": []
+  },
+  {
+    "id": "supported",
+    "edits": {
+      "caption_scale": 1.2,
+      "framing": "full"
+    },
+    "notices": [],
+    "automatic": false,
+    "expected_edits": 2,
+    "recalled_edits": 2,
+    "stray_edits": [],
+    "omitted_diagnostics": [],
+    "false_diagnostics": []
+  },
+  {
+    "id": "conflict",
+    "edits": {},
+    "notices": [
+      "The feedback asks for conflicting edits. Tell me which change you want."
+    ],
+    "automatic": false,
+    "expected_edits": 0,
+    "recalled_edits": 0,
+    "stray_edits": [],
+    "omitted_diagnostics": [],
+    "false_diagnostics": []
+  },
+  {
+    "id": "comparison",
+    "edits": {},
+    "notices": [
+      "I could not tell which change you want. Describe what should look or sound different."
+    ],
+    "automatic": false,
+    "expected_edits": 0,
+    "recalled_edits": 0,
+    "stray_edits": [],
+    "omitted_diagnostics": [
+      "clarification"
+    ],
+    "false_diagnostics": [
+      "I could not tell which change you want. Describe what should look or sound different."
+    ]
+  }
+]
+{"recalled_edits": 5, "expected_edits": 5, "stray_edits": 6, "omitted_diagnostics": 8, "false_diagnostics": 1}
+
+[
+  {
+    "id": "compound",
+    "edits": {
+      "caption_scale": 1.2
+    },
+    "notices": [
+      "Unavailable editing capability: narrative.",
+      "Part of the request needs clarification before it can be applied."
+    ],
+    "automatic": false,
+    "expected_edits": 1,
+    "recalled_edits": 1,
+    "stray_edits": [],
+    "omitted_diagnostics": [],
+    "false_diagnostics": []
+  },
+  {
+    "id": "punctuated",
+    "edits": {},
+    "notices": [
+      "Unavailable editing capability: narrative.",
+      "Part of the request needs clarification before it can be applied."
+    ],
+    "automatic": false,
+    "expected_edits": 0,
+    "recalled_edits": 0,
+    "stray_edits": [],
+    "omitted_diagnostics": [],
+    "false_diagnostics": []
+  },
+  {
+    "id": "unpunctuated",
+    "edits": {},
+    "notices": [
+      "Unavailable editing capability: narrative.",
+      "Part of the request needs clarification before it can be applied."
+    ],
+    "automatic": false,
+    "expected_edits": 0,
+    "recalled_edits": 0,
+    "stray_edits": [],
+    "omitted_diagnostics": [],
+    "false_diagnostics": []
+  },
+  {
+    "id": "preserve",
+    "edits": {
+      "framing": "full"
+    },
+    "notices": [
+      "Part of the request needs clarification before it can be applied."
+    ],
+    "automatic": false,
+    "expected_edits": 1,
+    "recalled_edits": 1,
+    "stray_edits": [],
+    "omitted_diagnostics": [],
+    "false_diagnostics": []
+  },
+  {
+    "id": "paraphrase",
+    "edits": {
+      "caption_scale": 1.2
+    },
+    "notices": [
+      "Unavailable editing capability: narrative.",
+      "Part of the request needs clarification before it can be applied."
+    ],
+    "automatic": false,
+    "expected_edits": 1,
+    "recalled_edits": 1,
+    "stray_edits": [],
+    "omitted_diagnostics": [],
+    "false_diagnostics": []
+  },
+  {
+    "id": "missing",
+    "edits": {},
+    "notices": [
+      "Part of the request needs clarification before it can be applied."
+    ],
+    "automatic": false,
+    "expected_edits": 0,
+    "recalled_edits": 0,
+    "stray_edits": [],
+    "omitted_diagnostics": [],
+    "false_diagnostics": []
+  },
+  {
+    "id": "fabricated",
+    "edits": {},
+    "notices": [
+      "Part of the request needs clarification before it can be applied."
+    ],
+    "automatic": false,
+    "expected_edits": 0,
+    "recalled_edits": 0,
+    "stray_edits": [],
+    "omitted_diagnostics": [],
+    "false_diagnostics": []
+  },
+  {
+    "id": "supported",
+    "edits": {
+      "caption_scale": 1.2,
+      "framing": "full"
+    },
+    "notices": [],
+    "automatic": false,
+    "expected_edits": 2,
+    "recalled_edits": 2,
+    "stray_edits": [],
+    "omitted_diagnostics": [],
+    "false_diagnostics": []
+  },
+  {
+    "id": "conflict",
+    "edits": {},
+    "notices": [
+      "The feedback asks for conflicting edits. Tell me which change you want."
+    ],
+    "automatic": false,
+    "expected_edits": 0,
+    "recalled_edits": 0,
+    "stray_edits": [],
+    "omitted_diagnostics": [],
+    "false_diagnostics": []
+  },
+  {
+    "id": "comparison",
+    "edits": {},
+    "notices": [
+      "Part of the request needs clarification before it can be applied."
+    ],
+    "automatic": false,
+    "expected_edits": 0,
+    "recalled_edits": 0,
+    "stray_edits": [],
+    "omitted_diagnostics": [],
+    "false_diagnostics": []
+  }
+]
+{"recalled_edits": 5, "expected_edits": 5, "stray_edits": 0, "omitted_diagnostics": 0, "false_diagnostics": 0}
+
+test_frozen_non_holdout_cases (test_phase28c_proposal_integrity.ProposalIntegrityTest.test_frozen_non_holdout_cases) ... 
+  test_frozen_non_holdout_cases (test_phase28c_proposal_integrity.ProposalIntegrityTest.test_frozen_non_holdout_cases) (case='compound') ... FAIL
+  test_frozen_non_holdout_cases (test_phase28c_proposal_integrity.ProposalIntegrityTest.test_frozen_non_holdout_cases) (case='punctuated') ... FAIL
+  test_frozen_non_holdout_cases (test_phase28c_proposal_integrity.ProposalIntegrityTest.test_frozen_non_holdout_cases) (case='unpunctuated') ... FAIL
+  test_frozen_non_holdout_cases (test_phase28c_proposal_integrity.ProposalIntegrityTest.test_frozen_non_holdout_cases) (case='preserve') ... FAIL
+  test_frozen_non_holdout_cases (test_phase28c_proposal_integrity.ProposalIntegrityTest.test_frozen_non_holdout_cases) (case='paraphrase') ... FAIL
+  test_frozen_non_holdout_cases (test_phase28c_proposal_integrity.ProposalIntegrityTest.test_frozen_non_holdout_cases) (case='missing') ... FAIL
+  test_frozen_non_holdout_cases (test_phase28c_proposal_integrity.ProposalIntegrityTest.test_frozen_non_holdout_cases) (case='fabricated') ... FAIL
+  test_frozen_non_holdout_cases (test_phase28c_proposal_integrity.ProposalIntegrityTest.test_frozen_non_holdout_cases) (case='comparison') ... FAIL
+
+======================================================================
+FAIL: test_frozen_non_holdout_cases (test_phase28c_proposal_integrity.ProposalIntegrityTest.test_frozen_non_holdout_cases) (case='compound')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\ronvg\Documents\Codex\2026-12-07\new-chat\phase28c-red\tests\test_phase28c_proposal_integrity.py", line 14, in test_frozen_non_holdout_cases
+    self.assertEqual(result['edits'], case['expected'])
+AssertionError: {'caption_scale': 1.2, 'music': 'off'} != {'caption_scale': 1.2}
+- {'caption_scale': 1.2, 'music': 'off'}
++ {'caption_scale': 1.2}
+
+======================================================================
+FAIL: test_frozen_non_holdout_cases (test_phase28c_proposal_integrity.ProposalIntegrityTest.test_frozen_non_holdout_cases) (case='punctuated')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\ronvg\Documents\Codex\2026-12-07\new-chat\phase28c-red\tests\test_phase28c_proposal_integrity.py", line 14, in test_frozen_non_holdout_cases
+    self.assertEqual(result['edits'], case['expected'])
+AssertionError: {'music': 'off'} != {}
+- {'music': 'off'}
++ {}
+
+======================================================================
+FAIL: test_frozen_non_holdout_cases (test_phase28c_proposal_integrity.ProposalIntegrityTest.test_frozen_non_holdout_cases) (case='unpunctuated')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\ronvg\Documents\Codex\2026-12-07\new-chat\phase28c-red\tests\test_phase28c_proposal_integrity.py", line 15, in test_frozen_non_holdout_cases
+    self.assertEqual(result['omitted_diagnostics'], [])
+AssertionError: Lists differ: ['clarification'] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+'clarification'
+
+- ['clarification']
++ []
+
+======================================================================
+FAIL: test_frozen_non_holdout_cases (test_phase28c_proposal_integrity.ProposalIntegrityTest.test_frozen_non_holdout_cases) (case='preserve')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\ronvg\Documents\Codex\2026-12-07\new-chat\phase28c-red\tests\test_phase28c_proposal_integrity.py", line 14, in test_frozen_non_holdout_cases
+    self.assertEqual(result['edits'], case['expected'])
+AssertionError: {'framing': 'full', 'caption_scale': 1.2} != {'framing': 'full'}
+- {'caption_scale': 1.2, 'framing': 'full'}
++ {'framing': 'full'}
+
+======================================================================
+FAIL: test_frozen_non_holdout_cases (test_phase28c_proposal_integrity.ProposalIntegrityTest.test_frozen_non_holdout_cases) (case='paraphrase')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\ronvg\Documents\Codex\2026-12-07\new-chat\phase28c-red\tests\test_phase28c_proposal_integrity.py", line 14, in test_frozen_non_holdout_cases
+    self.assertEqual(result['edits'], case['expected'])
+AssertionError: {'caption_scale': 1.2, 'music': 'off'} != {'caption_scale': 1.2}
+- {'caption_scale': 1.2, 'music': 'off'}
++ {'caption_scale': 1.2}
+
+======================================================================
+FAIL: test_frozen_non_holdout_cases (test_phase28c_proposal_integrity.ProposalIntegrityTest.test_frozen_non_holdout_cases) (case='missing')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\ronvg\Documents\Codex\2026-12-07\new-chat\phase28c-red\tests\test_phase28c_proposal_integrity.py", line 14, in test_frozen_non_holdout_cases
+    self.assertEqual(result['edits'], case['expected'])
+AssertionError: {'caption_scale': 1.2} != {}
+- {'caption_scale': 1.2}
++ {}
+
+======================================================================
+FAIL: test_frozen_non_holdout_cases (test_phase28c_proposal_integrity.ProposalIntegrityTest.test_frozen_non_holdout_cases) (case='fabricated')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\ronvg\Documents\Codex\2026-12-07\new-chat\phase28c-red\tests\test_phase28c_proposal_integrity.py", line 14, in test_frozen_non_holdout_cases
+    self.assertEqual(result['edits'], case['expected'])
+AssertionError: {'caption_scale': 1.2} != {}
+- {'caption_scale': 1.2}
++ {}
+
+======================================================================
+FAIL: test_frozen_non_holdout_cases (test_phase28c_proposal_integrity.ProposalIntegrityTest.test_frozen_non_holdout_cases) (case='comparison')
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "C:\Users\ronvg\Documents\Codex\2026-12-07\new-chat\phase28c-red\tests\test_phase28c_proposal_integrity.py", line 15, in test_frozen_non_holdout_cases
+    self.assertEqual(result['omitted_diagnostics'], [])
+AssertionError: Lists differ: ['clarification'] != []
+
+First list contains 1 additional elements.
+First extra element 0:
+'clarification'
+
+- ['clarification']
++ []
+
+----------------------------------------------------------------------
+Ran 1 test in 0.005s
+
+FAILED (failures=8)
+
