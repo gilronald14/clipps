@@ -1,0 +1,166 @@
+[
+  {
+    "note": "The washed-out sides pull my eye away. Can the space around the picture just be solid?",
+    "raw": {
+      "outcomes": [
+        "solid_padding"
+      ],
+      "unavailable": [],
+      "status": "action"
+    },
+    "offers": [
+      "A",
+      "B",
+      "C",
+      "D",
+      "E",
+      "F",
+      "G"
+    ],
+    "changes": {
+      "background": "neutral"
+    },
+    "labels": [
+      "Replace blurred padding with a solid background"
+    ],
+    "notices": [],
+    "automatic": false,
+    "annotated_clauses": [
+      {
+        "quote": "Can the space around the picture just be solid?",
+        "outcome": "solid_padding"
+      }
+    ],
+    "annotated_omissions": [],
+    "clauses_supplied": [],
+    "previous_verifier": null
+  },
+  {
+    "note": "Instead of the blurry fill, give the picture a solid surround.",
+    "raw": {
+      "outcomes": [
+        "solid_padding"
+      ],
+      "unavailable": [],
+      "status": "action"
+    },
+    "offers": [
+      "A",
+      "B",
+      "C",
+      "D",
+      "E",
+      "F",
+      "G"
+    ],
+    "changes": {
+      "background": "neutral"
+    },
+    "labels": [
+      "Replace blurred padding with a solid background"
+    ],
+    "notices": [],
+    "automatic": false,
+    "annotated_clauses": [
+      {
+        "quote": "Instead of the blurry fill, give the picture a solid surround.",
+        "outcome": "solid_padding"
+      }
+    ],
+    "annotated_omissions": [],
+    "clauses_supplied": [],
+    "previous_verifier": null
+  },
+  {
+    "note": "Replace the blurred padding with a solid background, and reorder the story so the ending comes first.",
+    "raw": {
+      "outcomes": [
+        "solid_padding"
+      ],
+      "unavailable": [
+        "color",
+        "dialogue"
+      ],
+      "status": "action"
+    },
+    "offers": [
+      "A",
+      "B",
+      "C",
+      "D",
+      "E",
+      "F",
+      "G"
+    ],
+    "changes": {
+      "background": "neutral"
+    },
+    "labels": [
+      "Replace blurred padding with a solid background"
+    ],
+    "notices": [],
+    "automatic": false,
+    "annotated_clauses": [
+      {
+        "quote": "Replace the blurred padding with a solid background",
+        "outcome": "solid_padding"
+      },
+      {
+        "quote": "reorder the story so the ending comes first.",
+        "outcome": "narrative"
+      }
+    ],
+    "annotated_omissions": [
+      {
+        "quote": "reorder the story so the ending comes first.",
+        "outcome": "narrative"
+      }
+    ],
+    "clauses_supplied": [],
+    "previous_verifier": {
+      "claims": []
+    }
+  },
+  {
+    "note": "Please put the ending first and rearrange the story around it.",
+    "raw": {
+      "outcomes": [],
+      "unavailable": [
+        "color",
+        "dialogue"
+      ],
+      "status": "conflict"
+    },
+    "offers": [
+      "A",
+      "B",
+      "C",
+      "D",
+      "E",
+      "F",
+      "G"
+    ],
+    "changes": {},
+    "labels": [],
+    "notices": [
+      "The feedback asks for conflicting edits. Tell me which change you want."
+    ],
+    "automatic": false,
+    "annotated_clauses": [
+      {
+        "quote": "Please put the ending first and rearrange the story around it.",
+        "outcome": "narrative"
+      }
+    ],
+    "annotated_omissions": [
+      {
+        "quote": "Please put the ending first and rearrange the story around it.",
+        "outcome": "narrative"
+      }
+    ],
+    "clauses_supplied": [],
+    "previous_verifier": {
+      "claims": []
+    }
+  }
+]
