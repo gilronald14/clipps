@@ -8,7 +8,7 @@ ROWS = json.loads((Path(__file__).resolve().parents[1] /
 
 
 def annotated(row):
-    return dict(row, clauses=[dict(item, force='request') for item in row['expected_clauses']])
+    return dict(row, clauses=[dict(quote=item['quote'], intent=item['outcome'], force='request') for item in row['expected_clauses']])
 
 
 class RecordedDiagnosticMisses(unittest.TestCase):
