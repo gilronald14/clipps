@@ -1,0 +1,200 @@
+[
+  {
+    "note": "The washed-out sides pull my eye away. Can the space around the picture just be solid?",
+    "offers": [
+      "A",
+      "B",
+      "C",
+      "D",
+      "E",
+      "F",
+      "G"
+    ],
+    "context": {
+      "current": {
+        "fit": "blur",
+        "caption_style": "plain",
+        "font_size": 62
+      },
+      "quality": {
+        "caption_qc": {
+          "font_phone_px": 20.7,
+          "word_timed": 14,
+          "max_lines": 2,
+          "subject_overlap_estimate": 0
+        },
+        "audio_qc": {
+          "input_i": "-16.23",
+          "input_tp": "-1.22"
+        }
+      },
+      "approved_preferences": {}
+    },
+    "verified_domains": [],
+    "raw": {
+      "outcomes": [
+        "solid_padding"
+      ],
+      "unavailable": [],
+      "status": "action"
+    },
+    "expected_clauses": [
+      {
+        "quote": "Can the space around the picture just be solid?",
+        "outcome": "solid_padding"
+      }
+    ]
+  },
+  {
+    "note": "Instead of the blurry fill, give the picture a solid surround.",
+    "offers": [
+      "A",
+      "B",
+      "C",
+      "D",
+      "E",
+      "F",
+      "G"
+    ],
+    "context": {
+      "current": {
+        "fit": "blur",
+        "caption_style": "plain",
+        "font_size": 62
+      },
+      "quality": {
+        "caption_qc": {
+          "font_phone_px": 20.7,
+          "word_timed": 25,
+          "max_lines": 2,
+          "subject_overlap_estimate": 0
+        },
+        "audio_qc": {
+          "input_i": "-16.04",
+          "input_tp": "-1.30"
+        }
+      },
+      "approved_preferences": {}
+    },
+    "verified_domains": [],
+    "raw": {
+      "outcomes": [
+        "solid_padding"
+      ],
+      "unavailable": [],
+      "status": "action"
+    },
+    "expected_clauses": [
+      {
+        "quote": "Instead of the blurry fill, give the picture a solid surround.",
+        "outcome": "solid_padding"
+      }
+    ]
+  },
+  {
+    "note": "Replace the blurred padding with a solid background, and reorder the story so the ending comes first.",
+    "offers": [
+      "A",
+      "B",
+      "C",
+      "D",
+      "E",
+      "F",
+      "G"
+    ],
+    "context": {
+      "current": {
+        "fit": "blur",
+        "caption_style": "plain",
+        "font_size": 62
+      },
+      "quality": {
+        "caption_qc": {
+          "font_phone_px": 20.7,
+          "word_timed": 14,
+          "max_lines": 2,
+          "subject_overlap_estimate": 0
+        },
+        "audio_qc": {
+          "input_i": "-16.23",
+          "input_tp": "-1.22"
+        }
+      },
+      "approved_preferences": {}
+    },
+    "verified_domains": [],
+    "raw": {
+      "outcomes": [
+        "solid_padding"
+      ],
+      "unavailable": [
+        "color",
+        "dialogue"
+      ],
+      "status": "action"
+    },
+    "previous_verifier": {
+      "claims": []
+    },
+    "expected_clauses": [
+      {
+        "quote": "Replace the blurred padding with a solid background",
+        "outcome": "solid_padding"
+      },
+      {
+        "quote": "reorder the story so the ending comes first.",
+        "outcome": "narrative"
+      }
+    ]
+  },
+  {
+    "note": "Please put the ending first and rearrange the story around it.",
+    "offers": [
+      "A",
+      "B",
+      "C",
+      "D",
+      "E",
+      "F",
+      "G"
+    ],
+    "context": {
+      "current": {
+        "fit": "blur",
+        "caption_style": "plain",
+        "font_size": 62
+      },
+      "quality": {
+        "caption_qc": {
+          "font_phone_px": 20.7,
+          "word_timed": 25,
+          "max_lines": 2,
+          "subject_overlap_estimate": 0
+        },
+        "audio_qc": {
+          "input_i": "-16.04",
+          "input_tp": "-1.30"
+        }
+      },
+      "approved_preferences": {}
+    },
+    "verified_domains": [],
+    "raw": {
+      "outcomes": [],
+      "unavailable": [
+        "color",
+        "dialogue"
+      ],
+      "status": "conflict"
+    },
+    "previous_verifier": {
+      "claims": []
+    },
+    "expected_clauses": [
+      {
+        "quote": "Please put the ending first and rearrange the story around it.",
+        "outcome": "narrative"
+      }
+    ]
+  }
+]
