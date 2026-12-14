@@ -1,6 +1,7 @@
 """Opt-in local feedback proposals. The model only selects server-owned edit IDs."""
 import json
 import os
+import time
 from urllib.request import Request, urlopen
 
 ACTIONS = {
@@ -237,7 +238,8 @@ def verify_unavailable(note, domains, labels):
 
 def apply_reconciliation(note, raw, available, clauses):
     # The initial response remains the sole source of executable changes.
-    changes, labels, notices, _ = resolve_outcomes(raw, available)
+    changes, labels, _, _ = resolve_outcomes(raw, available)
+    notices = []
     accepted = []
     for clause in clauses if isinstance(clauses, list) and len(clauses) <= 4 else ():
         if type(clause) is not dict or set(clause) != {'quote', 'intent', 'force'}:
@@ -266,11 +268,19 @@ def apply_reconciliation(note, raw, available, clauses):
     if any(len(values) > 1 for values in by_setting.values()):
         trace('clause-reconciliation', accepted=accepted, decision='conflict')
         return {}, [], [LIMITS['conflict']], False
-    if raw['status'] != 'action':
-        # A bare model conflict label cannot establish contradictory requests.
-        notices = []
     unresolved = {intent for _, _, intent, force, _ in accepted
                   if force == 'conditional' or (force == 'request' and intent == 'unknown')}
+    # A different request spanning the entire feedback excludes a stray initial edit.
+    exclusive = next((intent for start, end, intent, force, _ in accepted
+                      if force == 'request' and not note[:start].strip() and not note[end:].strip()), None)
+    if exclusive:
+        permitted = OUTCOMES.get(exclusive)
+        for candidate in list(changes):
+            if permitted is None or ACTIONS[permitted][:2] != (candidate, changes[candidate]):
+                label = next(label for key, value, label in ACTIONS.values()
+                             if (key, value) == (candidate, changes[candidate]))
+                del changes[candidate]
+                labels.remove(label)
     denied = {intent for _, _, intent, force, _ in accepted if force == 'negated'}
     denied.update(intent for _, _, intent, force, _ in accepted
                   if force in ('conditional', 'comparison') and intent not in requested)
@@ -308,6 +318,7 @@ def reconcile_clauses(note, labels):
         'new_footage = add footage; transition = change transitions; color = grade the actual image; '
         'dialogue = alter voice or speech; sound_effects = add effects. '
     )
+    started = time.perf_counter()
     try:
         reply = infer(
             'Return clauses for separate editing requests and instructions to leave something unchanged. '
@@ -331,6 +342,8 @@ def reconcile_clauses(note, labels):
     except (OSError, ValueError, KeyError, TypeError, IndexError) as error:
         trace('clause-model-failure', error=type(error).__name__)
         return []
+    finally:
+        trace('clause-overhead', seconds=round(time.perf_counter() - started, 3))
 
 
 def understand_outcomes(note, event, available, preferences, quality):

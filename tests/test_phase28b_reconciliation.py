@@ -45,7 +45,7 @@ class RecordedDiagnosticMisses(unittest.TestCase):
         row = dict(ROWS[0], note='Make captions bigger.', clauses=[
             {'quote':'Make captions bigger.', 'intent':'larger_text','force':'request'}])
         result = evaluate(row, True)
-        self.assertNotIn('caption_scale', result['changes'])
+        self.assertEqual(result['changes'], {})
         self.assertTrue(result['notices'])
 
     def test_supported_single_and_multiple(self):
