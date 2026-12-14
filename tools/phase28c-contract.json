@@ -1,0 +1,316 @@
+[
+  {
+    "id": "compound",
+    "note": "Enlarge the captions and reorder the story.",
+    "raw": {
+      "outcomes": [
+        "larger_text",
+        "remove_music"
+      ],
+      "unavailable": [],
+      "status": "action"
+    },
+    "offers": [
+      "E",
+      "D",
+      "F",
+      "K"
+    ],
+    "clauses": [
+      {
+        "quote": "Enlarge the captions",
+        "intent": "larger_text",
+        "force": "request"
+      },
+      {
+        "quote": "reorder the story",
+        "intent": "narrative",
+        "force": "request"
+      }
+    ],
+    "expected": {
+      "caption_scale": 1.2
+    },
+    "notice": [
+      "narrative",
+      "clarification"
+    ]
+  },
+  {
+    "id": "punctuated",
+    "note": "Reorder the story.",
+    "raw": {
+      "outcomes": [
+        "remove_music"
+      ],
+      "unavailable": [],
+      "status": "action"
+    },
+    "offers": [
+      "E",
+      "D",
+      "F",
+      "K"
+    ],
+    "clauses": [
+      {
+        "quote": "Reorder the story",
+        "intent": "narrative",
+        "force": "request"
+      }
+    ],
+    "expected": {},
+    "notice": [
+      "narrative",
+      "clarification"
+    ]
+  },
+  {
+    "id": "unpunctuated",
+    "note": "Reorder the story",
+    "raw": {
+      "outcomes": [
+        "remove_music"
+      ],
+      "unavailable": [],
+      "status": "action"
+    },
+    "offers": [
+      "E",
+      "D",
+      "F",
+      "K"
+    ],
+    "clauses": [
+      {
+        "quote": "Reorder the story",
+        "intent": "narrative",
+        "force": "request"
+      }
+    ],
+    "expected": {},
+    "notice": [
+      "narrative",
+      "clarification"
+    ]
+  },
+  {
+    "id": "preserve",
+    "note": "Widen the framing and leave the captions unchanged.",
+    "raw": {
+      "outcomes": [
+        "wider_framing",
+        "larger_text"
+      ],
+      "unavailable": [],
+      "status": "action"
+    },
+    "offers": [
+      "E",
+      "D",
+      "F",
+      "K"
+    ],
+    "clauses": [
+      {
+        "quote": "Widen the framing",
+        "intent": "wider_framing",
+        "force": "request"
+      },
+      {
+        "quote": "leave the captions unchanged",
+        "intent": "unknown",
+        "force": "negated"
+      }
+    ],
+    "expected": {
+      "framing": "full"
+    },
+    "notice": [
+      "clarification"
+    ]
+  },
+  {
+    "id": "paraphrase",
+    "note": "Make the letters easier to read by sizing them up; move the payoff to the opening.",
+    "raw": {
+      "outcomes": [
+        "larger_text",
+        "remove_music"
+      ],
+      "unavailable": [],
+      "status": "action"
+    },
+    "offers": [
+      "E",
+      "D",
+      "F",
+      "K"
+    ],
+    "clauses": [
+      {
+        "quote": "Make the letters easier to read by sizing them up",
+        "intent": "larger_text",
+        "force": "request"
+      },
+      {
+        "quote": "move the payoff to the opening",
+        "intent": "narrative",
+        "force": "request"
+      }
+    ],
+    "expected": {
+      "caption_scale": 1.2
+    },
+    "notice": [
+      "narrative",
+      "clarification"
+    ]
+  },
+  {
+    "id": "missing",
+    "note": "Make the captions larger.",
+    "raw": {
+      "outcomes": [
+        "larger_text"
+      ],
+      "unavailable": [],
+      "status": "action"
+    },
+    "offers": [
+      "E",
+      "D",
+      "F",
+      "K"
+    ],
+    "clauses": [],
+    "expected": {},
+    "notice": [
+      "clarification"
+    ]
+  },
+  {
+    "id": "fabricated",
+    "note": "Make the captions larger.",
+    "raw": {
+      "outcomes": [
+        "larger_text"
+      ],
+      "unavailable": [],
+      "status": "action"
+    },
+    "offers": [
+      "E",
+      "D",
+      "F",
+      "K"
+    ],
+    "clauses": [
+      {
+        "quote": "Make the captions smaller",
+        "intent": "larger_text",
+        "force": "request"
+      }
+    ],
+    "expected": {},
+    "notice": [
+      "clarification"
+    ]
+  },
+  {
+    "id": "supported",
+    "note": "Make the captions larger and widen the framing.",
+    "raw": {
+      "outcomes": [
+        "larger_text",
+        "wider_framing"
+      ],
+      "unavailable": [],
+      "status": "action"
+    },
+    "offers": [
+      "E",
+      "D",
+      "F",
+      "K"
+    ],
+    "clauses": [
+      {
+        "quote": "Make the captions larger",
+        "intent": "larger_text",
+        "force": "request"
+      },
+      {
+        "quote": "widen the framing",
+        "intent": "wider_framing",
+        "force": "request"
+      }
+    ],
+    "expected": {
+      "caption_scale": 1.2,
+      "framing": "full"
+    },
+    "notice": []
+  },
+  {
+    "id": "conflict",
+    "note": "Make the captions bigger but also make the captions smaller.",
+    "raw": {
+      "outcomes": [
+        "larger_text"
+      ],
+      "unavailable": [],
+      "status": "action"
+    },
+    "offers": [
+      "E",
+      "D",
+      "F",
+      "K"
+    ],
+    "clauses": [
+      {
+        "quote": "Make the captions bigger",
+        "intent": "larger_text",
+        "force": "request"
+      },
+      {
+        "quote": "make the captions smaller",
+        "intent": "smaller_text",
+        "force": "request"
+      }
+    ],
+    "expected": {},
+    "notice": [
+      "conflicting"
+    ]
+  },
+  {
+    "id": "comparison",
+    "note": "The captions look larger in my reference.",
+    "raw": {
+      "outcomes": [
+        "larger_text"
+      ],
+      "unavailable": [],
+      "status": "action"
+    },
+    "offers": [
+      "E",
+      "D",
+      "F",
+      "K"
+    ],
+    "clauses": [
+      {
+        "quote": "captions look larger in my reference",
+        "intent": "larger_text",
+        "force": "comparison"
+      }
+    ],
+    "expected": {},
+    "notice": [
+      "clarification"
+    ]
+  }
+]
