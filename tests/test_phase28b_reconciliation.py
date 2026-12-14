@@ -22,9 +22,11 @@ class RecordedDiagnosticMisses(unittest.TestCase):
         self.assertEqual(result['changes'], {})
         self.assertFalse(result['annotated_omissions'])
 
-    def test_reconciler_discards_fabricated_evidence_and_keeps_valid_action(self):
+    def test_reconciler_discards_fabricated_evidence_and_withholds_action(self):
         row = dict(ROWS[0], clauses=[{'quote':'invented request', 'intent':'narrative','force':'request'}])
-        self.assertEqual(evaluate(row, True)['notices'], [])
+        result = evaluate(row, True)
+        self.assertEqual(result['changes'], {})
+        self.assertIn('clarification', result['notices'][0])
 
     def test_negative_conditional_and_comparative_do_not_authorize_edit(self):
         for force in ('negated', 'conditional', 'comparison'):

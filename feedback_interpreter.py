@@ -238,7 +238,7 @@ def verify_unavailable(note, domains, labels):
 
 def apply_reconciliation(note, raw, available, clauses):
     # The initial response remains the sole source of executable changes.
-    changes, labels, _, _ = resolve_outcomes(raw, available)
+    hypotheses, _, _, _ = resolve_outcomes(raw, available)
     notices = []
     accepted = []
     for clause in clauses if isinstance(clauses, list) and len(clauses) <= 4 else ():
@@ -255,6 +255,10 @@ def apply_reconciliation(note, raw, available, clauses):
         if force not in ('request', 'negated', 'conditional', 'comparison'):
             continue
         offset = note.index(quote)
+        end = offset + len(quote)
+        if ((offset and note[offset - 1].isalnum() and quote[0].isalnum())
+                or (end < len(note) and note[end].isalnum() and quote[-1].isalnum())):
+            continue
         accepted.append((offset, offset + len(quote), intent, force, quote))
     # Overlapping or duplicate claims cannot independently justify a diagnosis.
     accepted = [entry for entry in accepted if sum(
@@ -265,30 +269,22 @@ def apply_reconciliation(note, raw, available, clauses):
     for intent in sorted(requested.intersection(OUTCOMES)):
         key, value, _ = ACTIONS[OUTCOMES[intent]]
         by_setting.setdefault('graphics' if key == 'graphics_style' else key, set()).add((key, value))
-    if any(len(values) > 1 for values in by_setting.values()):
+    denied = {intent for _, _, intent, force, _ in accepted if force == 'negated'}
+    if requested.intersection(denied) or any(len(values) > 1 for values in by_setting.values()):
         trace('clause-reconciliation', accepted=accepted, decision='conflict')
         return {}, [], [LIMITS['conflict']], False
     unresolved = {intent for _, _, intent, force, _ in accepted
                   if force == 'conditional' or (force == 'request' and intent == 'unknown')}
-    # A different request spanning the entire feedback excludes a stray initial edit.
-    exclusive = next((intent for start, end, intent, force, _ in accepted
-                      if force == 'request' and not note[:start].strip() and not note[end:].strip()), None)
-    if exclusive:
-        permitted = OUTCOMES.get(exclusive)
-        for candidate in list(changes):
-            if permitted is None or ACTIONS[permitted][:2] != (candidate, changes[candidate]):
-                label = next(label for key, value, label in ACTIONS.values()
-                             if (key, value) == (candidate, changes[candidate]))
-                del changes[candidate]
-                labels.remove(label)
-    denied = {intent for _, _, intent, force, _ in accepted if force == 'negated'}
-    denied.update(intent for _, _, intent, force, _ in accepted
-                  if force in ('conditional', 'comparison') and intent not in requested)
-    for intent in denied.intersection(OUTCOMES):
-        key, value, label = ACTIONS[OUTCOMES[intent]]
-        if key in changes and changes[key] == value:
-            del changes[key]
-            labels.remove(label)
+    # Only the intersection can reach confirmation. Punctuation, unsupported
+    # evidence and verbs in other clauses cannot promote an ungrounded hypothesis.
+    changes, labels = {}, []
+    for intent in sorted(requested.intersection(OUTCOMES)):
+        code = OUTCOMES[intent]
+        key, value, label = ACTIONS[code]
+        if code in available and key in hypotheses and hypotheses[key] == value:
+            changes[key] = value
+            labels.append(label)
+    withheld = sorted(set(hypotheses) - set(changes))
     unsupported = sorted(requested.intersection(UNAVAILABLE_DOMAINS))
     if unsupported:
         notices.append('Unavailable editing capability: ' + ', '.join(unsupported).replace('_', ' ') + '.')
@@ -301,11 +297,11 @@ def apply_reconciliation(note, raw, available, clauses):
                 notices.append(notice)
         elif not changes.get(key) == value:
             unresolved.add(intent)
-    if unresolved:
+    if unresolved or withheld:
         notices.append('Part of the request needs clarification before it can be applied.')
     if not changes and not notices:
         notices.append(LIMITS['ambiguous'])
-    trace('clause-reconciliation', accepted=accepted, unresolved=sorted(unresolved),
+    trace('clause-reconciliation', accepted=accepted, unresolved=sorted(unresolved), withheld=withheld,
           changes=changes, notices=notices)
     return changes, labels, notices, False
 
